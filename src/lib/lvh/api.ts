@@ -2,9 +2,20 @@
 // NEXT_PUBLIC_API_URL está definida; livros, respostas e o resto ainda ficam no localStorage do
 // navegador e vão migrando para o backend aos poucos, só trocando o miolo destas funções.
 
-import { API_URL, ApiError, apiFetch, hasBackend, type ApiUser } from './backend'
+import {
+  API_URL,
+  ApiError,
+  apiFetch,
+  apiGetIfChanged,
+  hasBackend,
+  type ApiAnswer,
+  type ApiBook,
+  type ApiCatalog,
+  type ApiMe,
+  type ApiUser
+} from './backend'
 import { bookTitle, DEFAULT_COVER_TITLE } from './livros'
-import { chaptersFor } from './perguntas'
+import { chaptersFor, setBank, type BankChapter } from './perguntas'
 import type {
   Answer,
   AudioRecording,
@@ -31,6 +42,9 @@ import type {
 const USER_KEY = 'lvh:user'
 const ACCOUNTS_KEY = 'lvh:accounts'
 const ANSWERS_KEY = 'lvh:answers'
+// Respostas gravadas aqui que ainda não chegaram na API (sem conexão, por exemplo)
+const PENDING_ANSWERS_KEY = 'lvh:answers-pending'
+const CATALOG_KEY = 'lvh:catalog'
 const SHARES_KEY = 'lvh:shares'
 const ROLE_REQUESTS_KEY = 'lvh:role-requests'
 const COLLABORATORS_KEY = 'lvh:collaborators'
@@ -43,6 +57,7 @@ const PRINT_INTEREST_KEY = 'lvh:livro-impresso'
 // Tudo o que é de um livro (respostas, leitores, colaboradores, voz) fica numa chave com o id dele
 const PER_BOOK_KEYS = [
   ANSWERS_KEY,
+  PENDING_ANSWERS_KEY,
   BOOKMARKS_KEY,
   SHARES_KEY,
   COLLABORATORS_KEY,
@@ -203,21 +218,86 @@ const findAccount = (email: string) => {
 
 export type LoginResult = { user: User; isNew: boolean }
 
-// Junta a conta que veio da API com o que este navegador já guarda dela (livros, preferências).
-// E-mail e nome valem os do servidor
-const adoptRemoteUser = (remote: ApiUser): User => {
+// ─── Cache local da API ──────────────────────────────────────────────────────
+// Com backend, o servidor é a fonte da verdade e o localStorage é um espelho dele: o app lê daqui
+// (instantâneo, sem rede), toda mudança passa pela API e a resposta substitui o que estava aqui.
+// GET /me, ao abrir o app, recarrega tudo de uma vez
+
+// Livro como o app usa: null da API vira campo ausente. A foto da capa ainda é só deste navegador
+// (vai para o storage de mídia junto com áudio e fotos), então vem do cache
+const fromApiBook = (remote: ApiBook, local?: UserBook): UserBook => ({
+  id: remote.id,
+  role: remote.role,
+  recipientName: remote.recipientName,
+  recipientGender: remote.recipientGender,
+  childOf: remote.childOf ?? undefined,
+  coverTitle: remote.coverTitle ?? undefined,
+  bookName: remote.bookName ?? undefined,
+  dedication: remote.dedication ?? undefined,
+  coverColor: remote.coverColor ?? undefined,
+  coverPhoto: local?.coverPhoto,
+  status: remote.status,
+  concludedAt: remote.concludedAt ?? undefined,
+  createdAt: remote.createdAt
+})
+
+const cacheBooks = (remote: ApiBook[]) => {
+  const local = new Map(readBooks().map(book => [book.id, book]))
+
+  saveBooks(remote.map(book => fromApiBook(book, local.get(book.id))))
+}
+
+const cacheBook = (remote: ApiBook) => {
+  const books = readBooks()
+  const book = fromApiBook(remote, books.find(item => item.id === remote.id))
+  const exists = books.some(item => item.id === remote.id)
+
+  saveBooks(exists ? books.map(item => (item.id === remote.id ? book : item)) : [...books, book])
+
+  return book
+}
+
+// Junta a conta que veio da API com o que este navegador já guarda dela (preferências locais).
+// E-mail, nome, livro aberto e vagas valem os do servidor
+const adoptRemoteUser = (remote: ApiUser, books?: ApiBook[]): User => {
+  if (books) cacheBooks(books)
+
   const local = findAccount(remote.email)
   const user: User = {
     ...local,
     email: remote.email,
     name: remote.name ?? local?.name ?? nameFromEmail(remote.email),
-    providers: remote.providers.length ? remote.providers : local?.providers
+    providers: remote.providers.length ? remote.providers : local?.providers,
+    activeBookId: remote.activeBookId ?? undefined,
+    extraSlots: Math.max(0, remote.slots.total - 1)
   }
 
   saveUser(user)
 
   return withActiveBook(user)
 }
+
+// Campos opcionais do livro: ausente/vazio no app vira null na API (volta ao padrão)
+const BOOK_API_FIELDS = [
+  'role',
+  'recipientName',
+  'recipientGender',
+  'childOf',
+  'coverTitle',
+  'bookName',
+  'dedication',
+  'coverColor'
+] as const
+const NULLABLE_BOOK_FIELDS = new Set(['childOf', 'coverTitle', 'bookName', 'dedication', 'coverColor'])
+
+const toApiBookChanges = (changes: UserBookChanges) =>
+  Object.fromEntries(
+    BOOK_API_FIELDS.filter(field => field in changes).map(field => {
+      const value = changes[field]
+
+      return [field, NULLABLE_BOOK_FIELDS.has(field) ? (value || null) : value]
+    })
+  )
 
 const forgetSession = () => {
   try {
@@ -239,12 +319,17 @@ export async function verifyLoginCode(email: string, code: string): Promise<Logi
   if (!/^\d{6}$/.test(code)) throw new Error('O código tem 6 números. Confira o e-mail que enviamos.')
 
   if (hasBackend) {
-    const { user, isNew } = await apiFetch<{ user: ApiUser; isNew: boolean }>('/auth/email/verify', {
+    const { isNew } = await apiFetch<{ user: ApiUser; isNew: boolean }>('/auth/email/verify', {
       method: 'POST',
       body: { email, code }
     })
+    // Sessão aberta: traz a conta, os livros e o catálogo de uma vez para o cache
+    const [me] = await Promise.all([apiFetch<ApiMe>('/me'), loadCatalog()])
+    const user = adoptRemoteUser(me.user, me.books)
 
-    return { user: adoptRemoteUser(user), isNew }
+    if (user.activeBookId) await syncAnswers(user.activeBookId)
+
+    return { user, isNew }
   }
 
   const address = normalizeEmail(email)
@@ -335,9 +420,12 @@ export async function syncSession(): Promise<User | null> {
   if (!hasBackend) return getCurrentUser()
 
   try {
-    const { user } = await apiFetch<{ user: ApiUser }>('/me')
+    const [{ user, books }] = await Promise.all([apiFetch<ApiMe>('/me'), loadCatalog()])
+    const current = adoptRemoteUser(user, books)
 
-    return adoptRemoteUser(user)
+    if (current.activeBookId) await syncAnswers(current.activeBookId)
+
+    return current
   } catch (reason) {
     if (reason instanceof ApiError && reason.status === 401) {
       forgetSession()
@@ -428,6 +516,40 @@ export async function createBook({ copyFrom, ...input }: NewBookInput): Promise<
 
   if (!user) throw new Error('Sessão expirada. Entre de novo.')
 
+  if (hasBackend) {
+    // O servidor confere a vaga (de forma atômica) e já deixa o livro novo aberto
+    const created = await apiFetch<{ book: ApiBook; user: ApiUser }>('/books', {
+      method: 'POST',
+      body: {
+        role: input.role,
+        recipientName: input.recipientName,
+        recipientGender: input.recipientGender,
+        ...(input.childOf && { childOf: input.childOf })
+      }
+    })
+    const book = cacheBook(created.book)
+
+    // Respostas ainda moram no navegador: a cópia continua local, agora com o id do servidor
+    if (copyFrom) {
+      const now = new Date().toISOString()
+      const copied = Object.fromEntries(
+        copyableAnswers(copyFrom, book.role).map(answer => [answer.questionId, { ...answer, updatedAt: now }])
+      )
+
+      if (!write(bookKey(ANSWERS_KEY, book.id), copied)) {
+        await apiFetch(`/books/${book.id}`, { method: 'DELETE' }).catch(() => {})
+        saveBooks(readBooks().filter(item => item.id !== book.id))
+        throw new Error('Não deu para copiar as respostas: o espaço do navegador acabou.')
+      }
+
+      // As copiadas sobem para a API aos poucos, sem segurar a tela
+      writePending(book.id, Object.keys(copied).map(Number))
+      void flushPendingAnswers(book.id)
+    }
+
+    return adoptRemoteUser(created.user)
+  }
+
   if (!(await hasFreeSlot())) {
     throw new Error('Todas as vagas estão em uso. Conclua um livro ou adicione uma vaga.')
   }
@@ -460,6 +582,27 @@ export async function createBook({ copyFrom, ...input }: NewBookInput): Promise<
 }
 
 export async function updateBook(id: string, changes: UserBookChanges): Promise<UserBook> {
+  if (hasBackend) {
+    const apiChanges = toApiBookChanges(changes)
+    let book = readBooks().find(item => item.id === id)
+
+    if (!book) throw new Error('Livro não encontrado.')
+
+    // Só manda o que mudou e o que a API guarda; concluir e reabrir têm rotas próprias
+    if (Object.keys(apiChanges).length) {
+      const { book: remote } = await apiFetch<{ book: ApiBook }>(`/books/${id}`, { method: 'PATCH', body: apiChanges })
+
+      book = cacheBook(remote)
+    }
+
+    if ('coverPhoto' in changes) {
+      book = { ...book, coverPhoto: changes.coverPhoto }
+      saveBooks(readBooks().map(item => (item.id === id ? book! : item)))
+    }
+
+    return book
+  }
+
   const books = readBooks()
   const current = books.find(book => book.id === id)
 
@@ -477,6 +620,15 @@ export async function setActiveBook(id: string): Promise<User> {
 
   if (!user) throw new Error('Sessão expirada. Entre de novo.')
 
+  if (hasBackend) {
+    const { user: remote } = await apiFetch<{ user: ApiUser }>('/me', { method: 'PATCH', body: { activeBookId: id } })
+    const next = adoptRemoteUser(remote)
+
+    await syncAnswers(id).catch(() => {})
+
+    return next
+  }
+
   saveUser({ ...user, activeBookId: id })
 
   return withActiveBook({ ...user, activeBookId: id })
@@ -488,12 +640,16 @@ export async function deleteBook(id: string): Promise<User> {
 
   if (!user) throw new Error('Sessão expirada. Entre de novo.')
 
+  const remote = hasBackend ? (await apiFetch<{ user: ApiUser }>(`/books/${id}`, { method: 'DELETE' })).user : null
+
   saveBooks(readBooks().filter(book => book.id !== id))
   PER_BOOK_KEYS.forEach(key => {
     try {
       window.localStorage.removeItem(bookKey(key, id))
     } catch {}
   })
+
+  if (remote) return adoptRemoteUser(remote)
 
   const next = { ...user, activeBookId: user.activeBookId === id ? undefined : user.activeBookId }
 
@@ -550,6 +706,11 @@ export async function getBilling(): Promise<Billing> {
 
 // Vagas a mais: só tira uma vaga que está livre, nunca a de um livro em andamento
 export async function setExtraSlots(extraSlots: number): Promise<User> {
+  // Vaga extra é paga: com backend, só o pagamento muda isso (a API recusa vindo do app)
+  if (hasBackend) {
+    throw new Error('Vagas extras chegam junto com o pagamento. Por enquanto, conclua um livro para liberar a vaga.')
+  }
+
   const { inProgress } = slotInfo()
 
   if (extraSlots < 0 || 1 + extraSlots < inProgress) {
@@ -561,11 +722,27 @@ export async function setExtraSlots(extraSlots: number): Promise<User> {
 
 // Concluir: o livro fica pronto, continua online para quem lê e libera a vaga
 export async function concludeBook(id: string): Promise<UserBook> {
+  if (hasBackend) {
+    const { book, user } = await apiFetch<{ book: ApiBook; user: ApiUser }>(`/books/${id}/conclude`, { method: 'POST' })
+
+    adoptRemoteUser(user)
+
+    return cacheBook(book)
+  }
+
   return updateBook(id, { status: 'concluido', concludedAt: new Date().toISOString() })
 }
 
 // Reabrir para mudar algo: volta a ocupar uma vaga
 export async function reopenBook(id: string): Promise<UserBook> {
+  if (hasBackend) {
+    const { book, user } = await apiFetch<{ book: ApiBook; user: ApiUser }>(`/books/${id}/reopen`, { method: 'POST' })
+
+    adoptRemoteUser(user)
+
+    return cacheBook(book)
+  }
+
   if (!(await hasFreeSlot())) {
     throw new Error('Todas as vagas estão em uso. Conclua outro livro ou adicione uma vaga.')
   }
@@ -626,15 +803,170 @@ export async function getAnswer(questionId: number): Promise<Answer | undefined>
 }
 
 export async function saveAnswer(questionId: number, changes: AnswerChanges): Promise<Answer> {
-  const answers = read<Record<number, Answer>>(bookKey(ANSWERS_KEY), {})
+  const bookId = activeBookId()
+  const answers = read<Record<number, Answer>>(bookKey(ANSWERS_KEY, bookId), {})
   const current = answers[questionId] ?? { questionId, text: '', photos: [], updatedAt: '' }
   const answer: Answer = { ...current, ...changes, updatedAt: new Date().toISOString() }
 
-  if (!write(bookKey(ANSWERS_KEY), { ...answers, [questionId]: answer })) {
+  // Primeiro neste aparelho (a tela não espera a rede), depois na API
+  if (!write(bookKey(ANSWERS_KEY, bookId), { ...answers, [questionId]: answer })) {
     throw new Error('Não foi possível salvar. O espaço do navegador pode ter acabado.')
   }
 
+  if (hasBackend && bookId) {
+    writePending(bookId, [questionId])
+    await pushAnswer(bookId, questionId)
+
+    // A conexão está de pé: aproveita para enviar o que tinha ficado pendente, sem segurar a tela
+    if (readPending(bookId).size) void flushPendingAnswers(bookId)
+  }
+
   return answer
+}
+
+// ─── Respostas na API ────────────────────────────────────────────────────────
+// A resposta é gravada no aparelho na hora e enviada logo em seguida. O que não chega (sem
+// conexão) fica marcado como pendente e sobe na próxima gravação ou ao abrir o app. Cada pergunta
+// tem uma fila própria: uma gravação antiga nunca chega à API depois de uma mais nova, e cada envio
+// manda o estado mais recente do aparelho, não o do momento em que foi pedido
+
+const readPending = (bookId: string) => new Set(read<number[]>(bookKey(PENDING_ANSWERS_KEY, bookId), []))
+
+const writePending = (bookId: string, add: number[] = [], remove: number[] = []) => {
+  const pending = readPending(bookId)
+
+  add.forEach(id => pending.add(id))
+  remove.forEach(id => pending.delete(id))
+  write(bookKey(PENDING_ANSWERS_KEY, bookId), [...pending])
+}
+
+const answerQueues = new Map<string, Promise<void>>()
+
+const pushAnswer = (bookId: string, questionId: number) => {
+  const key = `${bookId}:${questionId}`
+
+  const run = (answerQueues.get(key) ?? Promise.resolve())
+    .catch(() => {})
+    .then(async () => {
+      const answer = read<Record<number, Answer>>(bookKey(ANSWERS_KEY, bookId), {})[questionId]
+
+      try {
+        await apiFetch(`/books/${bookId}/answers/${questionId}`, {
+          method: 'PUT',
+          body: {
+            text: answer?.text ?? '',
+            hasMedia: Boolean(answer && (answer.photos.length || answer.audio))
+          }
+        })
+        writePending(bookId, [], [questionId])
+      } catch (reason) {
+        // Recusada pela API (pergunta que saiu do livro, texto grande demais): não adianta reenviar
+        if (reason instanceof ApiError && reason.status >= 400 && reason.status < 500 && ![401, 409, 429].includes(reason.status)) {
+          writePending(bookId, [], [questionId])
+        }
+
+        if (reason instanceof ApiError && reason.status === 0) {
+          throw new Error('Salvo neste aparelho. Enviamos assim que a conexão voltar.')
+        }
+
+        throw reason
+      }
+    })
+
+  answerQueues.set(key, run)
+  void run.finally(() => {
+    if (answerQueues.get(key) === run) answerQueues.delete(key)
+  }).catch(() => {})
+
+  return run
+}
+
+// Reenvia o que ficou pendente. Para no primeiro erro de conexão (o resto fica para depois)
+async function flushPendingAnswers(bookId: string) {
+  for (const questionId of readPending(bookId)) {
+    try {
+      await pushAnswer(bookId, questionId)
+    } catch (reason) {
+      if (!(reason instanceof ApiError) || reason.status === 0 || reason.status === 429) return
+    }
+  }
+}
+
+// Traz as respostas do livro da API para o aparelho. O texto vem do servidor; fotos e áudio ainda
+// moram só no aparelho. Respostas com alteração pendente aqui não são sobrescritas
+async function syncAnswers(bookId: string) {
+  const { answers: remote } = await apiFetch<{ answers: ApiAnswer[]; answeredCount: number }>(
+    `/books/${bookId}/answers`
+  )
+  const local = read<Record<number, Answer>>(bookKey(ANSWERS_KEY, bookId), {})
+  const pending = readPending(bookId)
+  const merged: Record<number, Answer> = { ...local }
+  const remoteIds = new Set(remote.map(answer => answer.questionId))
+
+  remote.forEach(answer => {
+    if (pending.has(answer.questionId)) return
+
+    const mine = local[answer.questionId]
+
+    merged[answer.questionId] = {
+      questionId: answer.questionId,
+      text: answer.text,
+      photos: mine?.photos ?? [],
+      photoCaptions: mine?.photoCaptions,
+      audio: mine?.audio,
+      updatedAt: answer.updatedAt
+    }
+  })
+
+  // Respondidas aqui que a API não conhece (gravadas sem conexão ou antes do backend): sobem agora
+  const unsent = Object.values(local)
+    .filter(answer => isAnswered(answer) && !remoteIds.has(answer.questionId))
+    .map(answer => answer.questionId)
+
+  write(bookKey(ANSWERS_KEY, bookId), merged)
+  if (unsent.length) writePending(bookId, unsent)
+
+  await flushPendingAnswers(bookId)
+}
+
+// ─── Catálogo na API ─────────────────────────────────────────────────────────
+// Guardado no aparelho com a ETag: ao abrir o app, a API só manda de novo se a versão mudou (304)
+
+type CachedCatalog = { etag?: string; chapters: BankChapter[] }
+
+const toBank = (catalog: ApiCatalog): BankChapter[] =>
+  catalog.chapters.map(chapter => ({
+    id: chapter.id,
+    title: chapter.title,
+    ...(chapter.titleFor && { titleFor: chapter.titleFor }),
+    questions: chapter.questions.map(question => ({
+      id: question.id,
+      text: question.text,
+      ...(question.textFor && { textFor: question.textFor }),
+      ...(question.roles && { roles: question.roles }),
+      ...(question.needs && { needs: question.needs }),
+      ...(question.optional && { optional: true }),
+      ...(question.aboutRecipient && { aboutRecipient: true })
+    }))
+  }))
+
+async function loadCatalog() {
+  const cached = read<CachedCatalog | null>(CATALOG_KEY, null)
+
+  if (cached) setBank(cached.chapters)
+
+  try {
+    const result = await apiGetIfChanged<ApiCatalog>('/catalog', cached?.etag)
+
+    if (!result.changed) return
+
+    const chapters = toBank(result.data)
+
+    setBank(chapters)
+    write(CATALOG_KEY, { etag: result.etag, chapters } satisfies CachedCatalog)
+  } catch {
+    // Sem a API, segue com o catálogo guardado ou com o embutido no app
+  }
 }
 
 // Livro impresso pela gráfica parceira: enquanto o pedido não existe, guardamos quem quer ser avisado.

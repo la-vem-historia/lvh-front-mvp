@@ -2,7 +2,7 @@
 // sozinho (credentials: 'include'): o JavaScript da página nunca vê o token.
 // Sem NEXT_PUBLIC_API_URL o app continua no modo protótipo, tudo no localStorage
 
-import type { LoginProvider } from './types'
+import type { BookStatus, CoverColor, LoginProvider, RecipientGender, Role } from './types'
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '')
 
@@ -24,13 +24,65 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production' && ha
   }
 }
 
-// Usuário como a API devolve (sem os campos do livro, que ainda moram no navegador)
+// Tipos do contrato (lvh-services/docs/openapi.yaml). Campos opcionais chegam como null
 export type ApiUser = {
   id: string
   email: string
   name: string | null
   providers: LoginProvider[]
   createdAt: string
+  activeBookId: string | null
+  slots: { total: number; inProgress: number }
+}
+
+export type ApiBook = {
+  id: string
+  role: Role
+  recipientName: string
+  recipientGender: RecipientGender
+  childOf: 'filho' | 'filha' | null
+  coverTitle: string | null
+  bookName: string | null
+  dedication: string | null
+  coverColor: CoverColor | null
+  status: BookStatus
+  concludedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+// GET /me: bootstrap do app, conta e livros numa ida só
+export type ApiMe = { user: ApiUser; books: ApiBook[] }
+
+type RoleTexts = Partial<Record<Role, string>> | null
+
+export type ApiCatalog = {
+  version: number
+  chapters: {
+    id: string
+    order: number
+    title: string
+    titleFor: RoleTexts
+    questions: {
+      id: number
+      order: number
+      text: string
+      textFor: RoleTexts
+      roles: Role[] | null
+      needs: 'parceiro' | 'gravidez' | null
+      optional: boolean
+      aboutRecipient: boolean
+    }[]
+  }[]
+}
+
+export type ApiAnswer = {
+  questionId: number
+  text: string
+  hasMedia: boolean
+  answered: boolean
+  version: number
+  updatedAt: string
 }
 
 export class ApiError extends Error {
@@ -62,6 +114,10 @@ export async function apiFetch<T>(path: string, { method = 'GET', body }: { meth
     throw new ApiError(0, 'NETWORK', 'Sem conexão com o servidor. Confira a internet e tente de novo.')
   }
 
+  return readResponse<T>(response)
+}
+
+async function readResponse<T>(response: Response) {
   if (response.status === 204) return undefined as T
 
   const data = await response.json().catch(() => null)
@@ -72,4 +128,23 @@ export async function apiFetch<T>(path: string, { method = 'GET', body }: { meth
   }
 
   return data as T
+}
+
+// GET que só traz o corpo quando mudou: manda a ETag guardada e recebe 304 (sem corpo) se não mudou
+export async function apiGetIfChanged<T>(path: string, etag?: string) {
+  let response: Response
+
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      credentials: 'include',
+      cache: 'no-store',
+      headers: etag ? { 'If-None-Match': etag } : undefined
+    })
+  } catch {
+    throw new ApiError(0, 'NETWORK', 'Sem conexão com o servidor. Confira a internet e tente de novo.')
+  }
+
+  if (response.status === 304) return { changed: false as const }
+
+  return { changed: true as const, data: await readResponse<T>(response), etag: response.headers.get('ETag') ?? undefined }
 }
