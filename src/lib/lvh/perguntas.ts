@@ -474,6 +474,14 @@ export const bank: BankChapter[] = [
   },
 ]
 
+// Banco em uso: o da API quando há backend (api.ts troca depois de carregar), senão o embutido acima,
+// que também serve de reserva se a API não responder
+let activeBank: BankChapter[] = bank
+
+export const setBank = (chapters: BankChapter[]) => {
+  if (chapters.length) activeBank = chapters
+}
+
 const writesAsWoman = (role?: string) => role !== 'Pai' && role !== 'Avô'
 
 type Reader = { recipientGender?: RecipientGender; childOf?: UserBook['childOf'] }
@@ -488,7 +496,7 @@ const resolve = (text: string, role: string | undefined, reader: Reader) =>
 
 // Os capítulos de um livro: só as perguntas do papel de quem escreve, já com o texto final
 export function chaptersFor(role?: string, reader: Reader = {}): Chapter[] {
-  return bank
+  return activeBank
     .map(chapter => ({
       id: chapter.id,
       title: resolve(chapter.titleFor?.[role as Role] ?? chapter.title, role, reader),

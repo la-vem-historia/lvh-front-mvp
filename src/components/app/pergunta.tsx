@@ -34,7 +34,8 @@ import { cn } from '@/lib/utils'
 
 // Uma foto por resposta: para trocar, a pessoa remove a atual
 const MAX_PHOTOS = 1
-const SAVE_DELAY = 700
+// Pausa na digitação antes de salvar. Sair da tela salva na hora, sem esperar
+const SAVE_DELAY = 2000
 
 type Status = 'idle' | 'saving' | 'saved' | 'error'
 
@@ -505,6 +506,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
             value={text}
             onChange={event => updateText(event.target.value)}
             aria-label='Sua resposta'
+            maxLength={10000}
             placeholder={`Conte como se estivesse falando com ${user.activeBook ? recipientOf(user.activeBook) : 'a sua família'}…`}
             className='placeholder:text-muted-foreground/70 min-h-0 w-full flex-1 scrollbar-musgo resize-none overflow-y-auto bg-transparent px-6 pt-6 font-(family-name:--font-fell) text-xl leading-relaxed outline-none sm:px-8 sm:pt-8 sm:text-2xl'
           />
