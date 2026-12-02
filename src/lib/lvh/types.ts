@@ -31,6 +31,8 @@ export type UserBook = {
   // Em andamento ocupa uma vaga da assinatura. Concluído fica pronto, online e sem custo
   status?: BookStatus
   concludedAt?: string
+  // Perguntas respondidas, contadas pela API
+  answeredCount?: number
 }
 
 export type BookStatus = 'em-andamento' | 'concluido'

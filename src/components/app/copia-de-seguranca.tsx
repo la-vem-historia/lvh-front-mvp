@@ -13,6 +13,7 @@ import {
   exportMyData,
   parseBackup,
   restoreBackup,
+  RESTORE_AVAILABLE,
   summarizeBackup,
   type Backup,
   type BackupSummary
@@ -112,27 +113,26 @@ const CopiaDeSeguranca = () => {
           <DownloadIcon className='size-4' aria-hidden='true' />
           Baixar cópia
         </Button>
-        <Button
-          type='button'
-          variant='outline'
-          size='md'
-          onClick={() => input.current?.click()}
-        >
-          <UploadIcon className='size-4' aria-hidden='true' />
-          Restaurar de uma cópia
-        </Button>
-        <input
-          ref={input}
-          type='file'
-          accept='application/json,.json'
-          className='hidden'
-          onChange={event => choose(event.target.files?.[0])}
-        />
+        {RESTORE_AVAILABLE && (
+          <>
+            <Button type='button' variant='outline' size='md' onClick={() => input.current?.click()}>
+              <UploadIcon className='size-4' aria-hidden='true' />
+              Restaurar de uma cópia
+            </Button>
+            <input
+              ref={input}
+              type='file'
+              accept='application/json,.json'
+              className='hidden'
+              onChange={event => choose(event.target.files?.[0])}
+            />
+          </>
+        )}
       </div>
 
       <p className='text-muted-foreground text-sm text-pretty'>
         A cópia leva as suas respostas, fotos e vozes. Guarde o arquivo num lugar seguro, como guardaria um documento
-        pessoal.
+        pessoal.{!RESTORE_AVAILABLE && ' Restaurar a partir de uma cópia volta em breve.'}
       </p>
 
       {summary && (

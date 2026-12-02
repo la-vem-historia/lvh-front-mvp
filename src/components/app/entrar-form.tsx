@@ -64,14 +64,22 @@ const socialProviders = [
 
 // Login sem senha: a pessoa informa o e-mail (ou usa Google, Apple, Facebook) e recebe um código.
 // Nós decidimos se é conta nova ou existente; conta nova só pede o nome depois do código
-const EntrarForm = ({ initialMode = 'entrar' }: { initialMode?: Mode }) => {
+// Motivos que a API devolve em /entrar?erro=... quando o login social não dá certo
+const socialErrors: Record<string, string> = {
+  google: 'Não conseguimos entrar com o Google. Tente de novo.',
+  'google-cancelado': 'O login com o Google foi cancelado.',
+  'google-email': 'Não conseguimos confirmar o e-mail da sua conta Google. Entre com o código por e-mail.',
+  'google-indisponivel': 'Entrar com o Google ainda não está disponível. Use o código por e-mail.'
+}
+
+const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mode; initialError?: string }) => {
   const router = useRouter()
   const emailInput = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<Step>('email')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [pending, setPending] = useState<'email' | 'codigo' | 'nome' | LoginProvider | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(initialError ? (socialErrors[initialError] ?? null) : null)
   const [resendIn, setResendIn] = useState(0)
   // Só a equipe (quem passou pela senha do site) cria conta e entra de verdade por enquanto
   // O cookie só existe no navegador: no servidor a página sai como para o público
@@ -94,6 +102,16 @@ const EntrarForm = ({ initialMode = 'entrar' }: { initialMode?: Mode }) => {
 
     return (await response.json()) as LeadResult
   }
+
+  // Aviso de erro do login social já mostrado: tira o ?erro= da barra para não reaparecer ao recarregar
+  useEffect(() => {
+    if (!initialError) return
+
+    const url = new URL(window.location.href)
+
+    url.searchParams.delete('erro')
+    window.history.replaceState(null, '', url)
+  }, [initialError])
 
   // E-mail digitado no cadastro da landing: preenche o campo uma vez e é descartado
   useEffect(() => {
@@ -147,7 +165,15 @@ const EntrarForm = ({ initialMode = 'entrar' }: { initialMode?: Mode }) => {
       return
     }
 
-    await requestCode(address)
+    try {
+      await requestCode(address)
+    } catch (reason) {
+      // Ex.: e-mail inválido, muitos pedidos seguidos, servidor fora do ar
+      setError((reason as Error).message)
+      setPending(null)
+      return
+    }
+
     setEmail(address)
     setCode('')
     setError(null)
@@ -186,17 +212,31 @@ const EntrarForm = ({ initialMode = 'entrar' }: { initialMode?: Mode }) => {
     }
 
     setPending(provider)
+    setError(null)
 
     // A conta do Google, Apple ou Facebook já traz o nome, então não passa pela etapa do nome;
-    // conta nova cai no onboarding pelo próprio /app
-    await signInWithProvider(provider)
-    router.push('/app')
+    // conta nova cai no onboarding pelo próprio /app. Com backend, a página sai para o Google
+    try {
+      await signInWithProvider(provider)
+      router.push('/app')
+    } catch (reason) {
+      setError((reason as Error).message)
+      setPending(null)
+    }
   }
 
   const handleName = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setPending('nome')
-    await updateUser({ name: String(new FormData(event.currentTarget).get('name') ?? '').trim() })
+
+    try {
+      await updateUser({ name: String(new FormData(event.currentTarget).get('name') ?? '').trim() })
+    } catch (reason) {
+      setError((reason as Error).message)
+      setPending(null)
+      return
+    }
+
     router.push('/app')
   }
 
@@ -294,7 +334,12 @@ const EntrarForm = ({ initialMode = 'entrar' }: { initialMode?: Mode }) => {
             <button
               type='button'
               disabled={resendIn > 0}
-              onClick={() => requestCode(email)}
+              onClick={() =>
+                requestCode(email).then(
+                  () => setError(null),
+                  reason => setError((reason as Error).message)
+                )
+              }
               className='text-foreground cursor-pointer underline underline-offset-4 disabled:cursor-default disabled:no-underline disabled:opacity-60'
             >
               {resendIn > 0 ? `Reenviar código em ${resendIn}s` : 'Reenviar código'}
@@ -307,7 +352,6 @@ const EntrarForm = ({ initialMode = 'entrar' }: { initialMode?: Mode }) => {
               Usar outro e-mail
             </button>
           </div>
-          <PrototypeNote>Protótipo: nenhum e-mail é enviado, e qualquer código de 6 números funciona.</PrototypeNote>
         </div>
       </MotionPreset>
     )
@@ -329,8 +373,10 @@ const EntrarForm = ({ initialMode = 'entrar' }: { initialMode?: Mode }) => {
               autoComplete='given-name'
               autoFocus
               required
+              maxLength={80}
             />
           </div>
+          {error && <p className='text-destructive text-sm'>{error}</p>}
           <Button type='submit' variant='honey' size='cta' disabled={pending === 'nome'} className='mt-2 w-full'>
             Começar a minha história
           </Button>
@@ -400,7 +446,7 @@ const EntrarForm = ({ initialMode = 'entrar' }: { initialMode?: Mode }) => {
         </p>
         {team && (
           <PrototypeNote>
-            Protótipo: nada sai do seu navegador, e Google, Apple e Facebook entram com uma conta de exemplo.
+            Apple e Facebook chegam em breve. Por enquanto, entre com o Google ou com o código por e-mail.
           </PrototypeNote>
         )}
       </div>
