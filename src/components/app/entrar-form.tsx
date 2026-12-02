@@ -1,16 +1,7 @@
 'use client'
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ChangeEvent,
-  type FormEvent,
-  type ReactNode
-} from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/button'
@@ -22,7 +13,6 @@ import { AppleIcon, FacebookIcon, GoogleIcon } from '@/components/app/social-ico
 
 import { sendLoginCode, signInWithProvider, updateUser, verifyLoginCode, type LoginProvider } from '@/lib/lvh/api'
 import { CADASTRO_EMAIL_KEY } from '@/lib/lvh/cadastro'
-import { isTeam, type LeadResult } from '@/lib/lvh/pre-abertura'
 import { cn } from '@/lib/utils'
 
 // Mesma entrada suave dos blocos da landing
@@ -32,15 +22,11 @@ const reveal = {
   transition: { duration: 0.6, ease: 'easeOut' as const }
 }
 
-// O cookie da equipe não muda enquanto a página está aberta
-const subscribeToNothing = () => () => {}
-
 // Tempo até poder pedir outro código
 const RESEND_SECONDS = 30
 
 type Mode = 'entrar' | 'criar'
-// aviso: antes da abertura, quem não é da equipe deixa o e-mail e fica sabendo que avisaremos
-type Step = 'email' | 'codigo' | 'nome' | 'aviso'
+type Step = 'email' | 'codigo' | 'nome'
 
 const Heading = ({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) => (
   <div className='flex flex-col gap-4'>
@@ -51,8 +37,7 @@ const Heading = ({ eyebrow, title, children }: { eyebrow: string; title: string;
   </div>
 )
 
-const PrototypeNote = ({ children }: { children: ReactNode }) => (
-  // Login simulado: some quando o backend de contas existir
+const Note = ({ children }: { children: ReactNode }) => (
   <p className='text-muted-foreground border-border border-t pt-3 text-xs'>{children}</p>
 )
 
@@ -81,27 +66,6 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
   const [pending, setPending] = useState<'email' | 'codigo' | 'nome' | LoginProvider | null>(null)
   const [error, setError] = useState<string | null>(initialError ? (socialErrors[initialError] ?? null) : null)
   const [resendIn, setResendIn] = useState(0)
-  // Só a equipe (quem passou pela senha do site) cria conta e entra de verdade por enquanto
-  // O cookie só existe no navegador: no servidor a página sai como para o público
-  const team = useSyncExternalStore(subscribeToNothing, isTeam, () => false)
-
-  // Guarda o e-mail na lista de interessados e mostra o aviso da reforma final
-  const joinWaitlist = async (address: string) => {
-    const response = await fetch('/api/leads', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: address })
-    })
-
-    if (!response.ok) {
-      // Mensagem do servidor quando existe (ex.: muitas tentativas seguidas); senão, a genérica
-      const body = await response.json().catch(() => null)
-
-      throw new Error(body?.error ?? 'Não conseguimos guardar o seu e-mail agora. Tente de novo em instantes.')
-    }
-
-    return (await response.json()) as LeadResult
-  }
 
   // Aviso de erro do login social já mostrado: tira o ?erro= da barra para não reaparecer ao recarregar
   useEffect(() => {
@@ -152,19 +116,6 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
 
     setPending('email')
 
-    if (!team) {
-      try {
-        await joinWaitlist(address)
-        setEmail(address)
-        setError(null)
-        setStep('aviso')
-      } catch (reason) {
-        setError((reason as Error).message)
-      }
-      setPending(null)
-      return
-    }
-
     try {
       await requestCode(address)
     } catch (reason) {
@@ -204,13 +155,6 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
   }
 
   const handleProvider = async (provider: LoginProvider) => {
-    // Antes da abertura, Google, Apple e Facebook levam ao aviso, que pede o e-mail para avisarmos
-    if (!team) {
-      setEmail('')
-      setError(null)
-      return setStep('aviso')
-    }
-
     setPending(provider)
     setError(null)
 
@@ -238,47 +182,6 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
     }
 
     router.push('/app')
-  }
-
-  if (step === 'aviso') {
-    return (
-      <MotionPreset key='aviso' {...reveal} className='flex w-full max-w-md flex-col gap-10'>
-        <Heading eyebrow='Quase lá' title='Estamos dando os últimos retoques.'>
-          O Lá Vem História está passando pela reforma final antes de abrir para o público.{' '}
-          {email ? (
-            <>
-              Guardamos o seu e-mail, <span className='text-foreground font-medium'>{email}</span>, e avisamos assim que
-              estiver pronto.
-            </>
-          ) : (
-            'Deixe o seu e-mail e avisamos assim que estiver pronto.'
-          )}
-        </Heading>
-
-        {!email && (
-          <form onSubmit={handleEmail} className='flex flex-col gap-5'>
-            <div className='flex flex-col gap-2'>
-              <Label htmlFor='aviso-email'>E-mail</Label>
-              <Input
-                id='aviso-email'
-                name='email'
-                type='email'
-                autoComplete='email'
-                required
-              />
-            </div>
-            {error && <p className='text-destructive text-sm'>{error}</p>}
-            <Button type='submit' variant='honey' size='cta' disabled={pending !== null} className='w-full'>
-              Quero ser avisado
-            </Button>
-          </form>
-        )}
-
-        <Button render={<Link href='/' />} nativeButton={false} variant='outline' size='cta' className='w-fit'>
-          Voltar para o início
-        </Button>
-      </MotionPreset>
-    )
   }
 
   if (step === 'codigo') {
@@ -444,11 +347,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
         <p className='text-muted-foreground text-pretty'>
           Sem senha: mandamos um código para o seu e-mail. Se ainda não tiver conta, criamos uma para você.
         </p>
-        {team && (
-          <PrototypeNote>
-            Apple e Facebook chegam em breve. Por enquanto, entre com o Google ou com o código por e-mail.
-          </PrototypeNote>
-        )}
+        <Note>Apple e Facebook chegam em breve. Por enquanto, entre com o Google ou com o código por e-mail.</Note>
       </div>
     </MotionPreset>
   )
