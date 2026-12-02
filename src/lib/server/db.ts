@@ -1,13 +1,8 @@
 // MongoDB (Atlas) apontado por MONGODB_URI, no database MONGODB_DB (padrão: site).
-// Guarda a lista de interessados (leads), as mensagens do formulário de dúvidas (contacts)
-// e os contadores do limite de envios por IP (rate_limits)
+// Guarda as mensagens do formulário de dúvidas (contacts) e os contadores do limite de envios por
+// IP (rate_limits). A antiga lista de interessados (leads) continua no banco, mas o site não grava mais nela
 import { MongoClient } from 'mongodb'
 import type { Collection } from 'mongodb'
-
-export type Lead = {
-  email: string
-  createdAt: Date
-}
 
 export type Contact = {
   name: string
@@ -24,7 +19,6 @@ export type RateLimit = {
 }
 
 type Database = {
-  leads: Collection<Lead>
   contacts: Collection<Contact>
   rateLimits: Collection<RateLimit>
 }
@@ -43,20 +37,15 @@ const connect = async (uri: string): Promise<Database> => {
   await client.connect()
 
   const db = client.db(process.env.MONGODB_DB || 'site')
-  const leads = db.collection<Lead>('leads')
   const contacts = db.collection<Contact>('contacts')
   const rateLimits = db.collection<RateLimit>('rate_limits')
 
   // createIndex não faz nada se o índice já existe. O terceiro argumento (opções do comando) é
   // obrigatório na assinatura nova do driver 7; sem ele cai na versão de dois argumentos, que está obsoleta
-  await Promise.all([
-    // Um e-mail só aparece uma vez na lista
-    leads.createIndex({ email: 1 }, { unique: true }, undefined),
-    // Índice TTL: o Mongo remove os contadores vencidos (roda a cada ~60 s)
-    rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }, undefined)
-  ])
+  // Índice TTL: o Mongo remove os contadores vencidos (roda a cada ~60 s)
+  await rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }, undefined)
 
-  return { leads, contacts, rateLimits }
+  return { contacts, rateLimits }
 }
 
 export const getDatabase = () => {

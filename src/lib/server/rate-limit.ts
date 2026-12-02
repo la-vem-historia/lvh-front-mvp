@@ -16,7 +16,6 @@ type Rule = {
   windowMs: number
 }
 
-export const LEAD_LIMIT: Rule = { scope: 'leads', limit: 5, windowMs: 10 * 60 * 1000 }
 export const CONTACT_LIMIT: Rule = { scope: 'contacts', limit: 3, windowMs: 10 * 60 * 1000 }
 
 // Os formulários mandam poucos campos curtos: qualquer coisa acima disso não é uso normal
