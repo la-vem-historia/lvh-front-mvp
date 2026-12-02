@@ -21,7 +21,6 @@ import { eyebrowClassName, pageTitleClassName } from '@/components/app/page-head
 import { AppleIcon, FacebookIcon, GoogleIcon } from '@/components/app/social-icons'
 
 import { sendLoginCode, signInWithProvider, updateUser, verifyLoginCode, type LoginProvider } from '@/lib/lvh/api'
-import { hasBackend } from '@/lib/lvh/backend'
 import { CADASTRO_EMAIL_KEY } from '@/lib/lvh/cadastro'
 import { isTeam, type LeadResult } from '@/lib/lvh/pre-abertura'
 import { cn } from '@/lib/utils'
@@ -353,9 +352,6 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
               Usar outro e-mail
             </button>
           </div>
-          {!hasBackend && (
-            <PrototypeNote>Protótipo: nenhum e-mail é enviado, e qualquer código de 6 números funciona.</PrototypeNote>
-          )}
         </div>
       </MotionPreset>
     )
@@ -450,9 +446,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
         </p>
         {team && (
           <PrototypeNote>
-            {hasBackend
-              ? 'Apple e Facebook chegam em breve. Por enquanto, entre com o Google ou com o código por e-mail.'
-              : 'Protótipo: nada sai do seu navegador, e Google, Apple e Facebook entram com uma conta de exemplo.'}
+            Apple e Facebook chegam em breve. Por enquanto, entre com o Google ou com o código por e-mail.
           </PrototypeNote>
         )}
       </div>

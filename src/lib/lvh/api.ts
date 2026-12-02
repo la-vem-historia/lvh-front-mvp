@@ -1,13 +1,14 @@
-// Camada de dados do app. A conta (login, sessão, nome) já vem do backend quando
-// NEXT_PUBLIC_API_URL está definida; livros, respostas e o resto ainda ficam no localStorage do
-// navegador e vão migrando para o backend aos poucos, só trocando o miolo destas funções.
+// Camada de dados do app.
+// - Conta, livros, catálogo e respostas vêm da API (lvh-services). O localStorage guarda um espelho
+//   deles: o app lê daqui na hora e toda mudança passa pela API.
+// - Leitores, colaboradores, links de voz, marcadores, presente, preferências da conta, fotos e
+//   áudio ainda moram só no navegador, até ganharem rota na API.
 
 import {
   API_URL,
   ApiError,
   apiFetch,
   apiGetIfChanged,
-  hasBackend,
   type ApiAnswer,
   type ApiBook,
   type ApiCatalog,
@@ -125,61 +126,9 @@ const saveUser = (user: User) => {
   return write(USER_KEY, raw)
 }
 
-// Antes havia um livro só, guardado no próprio usuário. Na primeira leitura, a conta vira o
-// primeiro livro e as chaves antigas passam a ter o id dele
-const migrateToBooks = () => {
-  try {
-    if (window.localStorage.getItem(BOOKS_KEY) !== null) return
-  } catch {
-    return
-  }
+const readBooks = () => read<UserBook[]>(BOOKS_KEY, [])
 
-  const legacy = read<User | null>(USER_KEY, null)
-
-  if (!legacy?.profile) {
-    write(BOOKS_KEY, [])
-
-    return
-  }
-
-  const book: UserBook = {
-    id: crypto.randomUUID(),
-    role: legacy.profile as Role,
-    recipientName: '',
-    recipientGender: 'menino',
-    bookName: legacy.bookName,
-    dedication: legacy.dedication,
-    coverColor: legacy.coverColor,
-    coverPhoto: legacy.coverPhoto,
-    createdAt: new Date().toISOString()
-  }
-
-  PER_BOOK_KEYS.forEach(key => {
-    try {
-      const value = window.localStorage.getItem(key)
-
-      if (value !== null) {
-        window.localStorage.setItem(`${key}:${book.id}`, value)
-        window.localStorage.removeItem(key)
-      }
-    } catch {}
-  })
-
-  write(BOOKS_KEY, [book])
-  saveUser({ ...legacy, activeBookId: book.id })
-}
-
-const readBooks = () => {
-  migrateToBooks()
-
-  return read<UserBook[]>(BOOKS_KEY, [])
-}
-
-const rawUser = () => {
-  migrateToBooks()
-
-  return read<User | null>(USER_KEY, null)
-}
+const rawUser = () => read<User | null>(USER_KEY, null)
 
 // O usuário que o app enxerga: a conta mais os campos do livro aberto
 const withActiveBook = (user: User): User => {
@@ -208,8 +157,6 @@ const activeBookId = () => {
 
 const bookKey = (key: string, bookId = activeBookId()) => `${key}:${bookId ?? 'sem-livro'}`
 
-const normalizeEmail = (email: string) => email.trim().toLowerCase()
-
 const findAccount = (email: string) => {
   const current = read<User | null>(USER_KEY, null)
 
@@ -219,8 +166,8 @@ const findAccount = (email: string) => {
 export type LoginResult = { user: User; isNew: boolean }
 
 // ─── Cache local da API ──────────────────────────────────────────────────────
-// Com backend, o servidor é a fonte da verdade e o localStorage é um espelho dele: o app lê daqui
-// (instantâneo, sem rede), toda mudança passa pela API e a resposta substitui o que estava aqui.
+// O servidor é a fonte da verdade e o localStorage é um espelho dele: o app lê daqui (instantâneo,
+// sem rede), toda mudança passa pela API e a resposta substitui o que estava aqui.
 // GET /me, ao abrir o app, recarrega tudo de uma vez
 
 // Livro como o app usa: null da API vira campo ausente. A foto da capa ainda é só deste navegador
@@ -238,6 +185,7 @@ const fromApiBook = (remote: ApiBook, local?: UserBook): UserBook => ({
   coverPhoto: local?.coverPhoto,
   status: remote.status,
   concludedAt: remote.concludedAt ?? undefined,
+  answeredCount: remote.answeredCount,
   createdAt: remote.createdAt
 })
 
@@ -305,71 +253,40 @@ const forgetSession = () => {
   } catch {}
 }
 
-// Login sem senha: a pessoa só informa o e-mail e nós decidimos se é conta nova ou existente.
-// A resposta do servidor é a mesma exista a conta ou não (ninguém descobre quem é cliente), então
-// isNew aqui é só um palpite pelo que este navegador conhece
-export async function sendLoginCode(email: string): Promise<{ isNew: boolean }> {
-  if (hasBackend) await apiFetch('/auth/email/start', { method: 'POST', body: { email } })
-
-  return { isNew: !findAccount(normalizeEmail(email)) }
+// Login sem senha: a pessoa só informa o e-mail e recebe um código. A resposta da API é a mesma
+// exista a conta ou não (ninguém descobre quem é cliente)
+export async function sendLoginCode(email: string): Promise<void> {
+  await apiFetch('/auth/email/start', { method: 'POST', body: { email } })
 }
 
-// Sem backend (protótipo), qualquer código de 6 números vale
 export async function verifyLoginCode(email: string, code: string): Promise<LoginResult> {
   if (!/^\d{6}$/.test(code)) throw new Error('O código tem 6 números. Confira o e-mail que enviamos.')
 
-  if (hasBackend) {
-    const { isNew } = await apiFetch<{ user: ApiUser; isNew: boolean }>('/auth/email/verify', {
-      method: 'POST',
-      body: { email, code }
-    })
-    // Sessão aberta: traz a conta, os livros e o catálogo de uma vez para o cache
-    const [me] = await Promise.all([apiFetch<ApiMe>('/me'), loadCatalog()])
-    const user = adoptRemoteUser(me.user, me.books)
+  const { isNew } = await apiFetch<{ user: ApiUser; isNew: boolean }>('/auth/email/verify', {
+    method: 'POST',
+    body: { email, code }
+  })
+  // Sessão aberta: traz a conta, os livros e o catálogo de uma vez para o cache
+  const [me] = await Promise.all([apiFetch<ApiMe>('/me'), loadCatalog()])
+  const user = adoptRemoteUser(me.user, me.books)
 
-    if (user.activeBookId) await syncAnswers(user.activeBookId)
+  if (user.activeBookId) await syncAnswers(user.activeBookId)
 
-    return { user, isNew }
-  }
-
-  const address = normalizeEmail(email)
-  const existing = findAccount(address)
-  const user = existing ?? { email: address, name: nameFromEmail(address) }
-
-  saveUser(user)
-
-  return { user: withActiveBook(user), isNew: !existing }
-}
-
-// Contas de exemplo no lugar do OAuth de cada serviço (só no modo protótipo, sem backend)
-const providerProfiles: Record<LoginProvider, { email: string; name: string }> = {
-  google: { email: 'maria.oliveira@gmail.com', name: 'Maria' },
-  apple: { email: 'maria.oliveira@icloud.com', name: 'Maria' },
-  facebook: { email: 'maria.oliveira@facebook.com', name: 'Maria' }
+  return { user, isNew }
 }
 
 const providerNames: Record<LoginProvider, string> = { google: 'Google', apple: 'Apple', facebook: 'Facebook' }
 
-// Com backend, entrar com Google sai do site: a API leva ao Google e, na volta, abre a sessão no
-// cookie e devolve a pessoa para returnTo. A promessa não resolve porque a página é trocada
+// Entrar com Google sai do site: a API leva ao Google e, na volta, abre a sessão no cookie e
+// devolve a pessoa para returnTo. A promessa não resolve porque a página é trocada
 export async function signInWithProvider(provider: LoginProvider, returnTo = '/app'): Promise<LoginResult> {
-  if (hasBackend) {
-    if (provider !== 'google') {
-      throw new Error(`Entrar com ${providerNames[provider]} chega em breve. Use o Google ou o código por e-mail.`)
-    }
-
-    window.location.assign(`${API_URL}/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`)
-
-    return new Promise<LoginResult>(() => {})
+  if (provider !== 'google') {
+    throw new Error(`Entrar com ${providerNames[provider]} chega em breve. Use o Google ou o código por e-mail.`)
   }
 
-  const profile = providerProfiles[provider]
-  const existing = findAccount(profile.email)
-  const user = { ...(existing ?? profile), providers: [...new Set([...(existing?.providers ?? []), provider])] }
+  window.location.assign(`${API_URL}/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`)
 
-  saveUser(user)
-
-  return { user: withActiveBook(user), isNew: !existing }
+  return new Promise<LoginResult>(() => {})
 }
 
 export type { LoginProvider }
@@ -408,7 +325,7 @@ export async function changeProfile(profile: string): Promise<User> {
 
 export async function signOut() {
   // Encerra a sessão no servidor (o cookie para de valer); se a rede falhar, sai do mesmo jeito
-  if (hasBackend) await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {})
+  await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {})
 
   forgetSession()
 }
@@ -417,8 +334,6 @@ export async function signOut() {
 // atualizada. Sessão vencida ou encerrada em outro aparelho: devolve null e quem chamou manda
 // para /entrar. Sem conexão: segue com o que o navegador já tem
 export async function syncSession(): Promise<User | null> {
-  if (!hasBackend) return getCurrentUser()
-
   try {
     const [{ user, books }] = await Promise.all([apiFetch<ApiMe>('/me'), loadCatalog()])
     const current = adoptRemoteUser(user, books)
@@ -455,7 +370,7 @@ export async function updateUser(changes: UserChanges): Promise<User> {
   delete accountChanges.onboarded
 
   // O nome é da conta no servidor; o resto da conta ainda fica só no navegador
-  if (hasBackend && typeof accountChanges.name === 'string' && accountChanges.name.trim()) {
+  if (typeof accountChanges.name === 'string' && accountChanges.name.trim()) {
     const { user: remote } = await apiFetch<{ user: ApiUser }>('/me', {
       method: 'PATCH',
       body: { name: accountChanges.name.trim() }
@@ -474,9 +389,8 @@ export async function updateUser(changes: UserChanges): Promise<User> {
   const bookId = withActiveBook(current).activeBookId
 
   if (Object.keys(bookChanges).length) {
-    if (bookId) await updateBook(bookId, bookChanges)
-    // Onboarding antigo (app mobile): escolhe só o papel, sem dizer para quem é o livro
-    else if (profile) await createBook({ role: profile as Role, recipientName: '', recipientGender: 'menino' })
+    if (!bookId) throw new Error('Crie um livro antes de personalizar.')
+    await updateBook(bookId, bookChanges)
   }
 
   const user = { ...rawUser()!, ...accountChanges }
@@ -516,54 +430,19 @@ export async function createBook({ copyFrom, ...input }: NewBookInput): Promise<
 
   if (!user) throw new Error('Sessão expirada. Entre de novo.')
 
-  if (hasBackend) {
-    // O servidor confere a vaga (de forma atômica) e já deixa o livro novo aberto
-    const created = await apiFetch<{ book: ApiBook; user: ApiUser }>('/books', {
-      method: 'POST',
-      body: {
-        role: input.role,
-        recipientName: input.recipientName,
-        recipientGender: input.recipientGender,
-        ...(input.childOf && { childOf: input.childOf })
-      }
-    })
-    const book = cacheBook(created.book)
-
-    // Respostas ainda moram no navegador: a cópia continua local, agora com o id do servidor
-    if (copyFrom) {
-      const now = new Date().toISOString()
-      const copied = Object.fromEntries(
-        copyableAnswers(copyFrom, book.role).map(answer => [answer.questionId, { ...answer, updatedAt: now }])
-      )
-
-      if (!write(bookKey(ANSWERS_KEY, book.id), copied)) {
-        await apiFetch(`/books/${book.id}`, { method: 'DELETE' }).catch(() => {})
-        saveBooks(readBooks().filter(item => item.id !== book.id))
-        throw new Error('Não deu para copiar as respostas: o espaço do navegador acabou.')
-      }
-
-      // As copiadas sobem para a API aos poucos, sem segurar a tela
-      writePending(book.id, Object.keys(copied).map(Number))
-      void flushPendingAnswers(book.id)
+  // O servidor confere a vaga (de forma atômica) e já deixa o livro novo aberto
+  const created = await apiFetch<{ book: ApiBook; user: ApiUser }>('/books', {
+    method: 'POST',
+    body: {
+      role: input.role,
+      recipientName: input.recipientName,
+      recipientGender: input.recipientGender,
+      ...(input.childOf && { childOf: input.childOf })
     }
+  })
+  const book = cacheBook(created.book)
 
-    return adoptRemoteUser(created.user)
-  }
-
-  if (!(await hasFreeSlot())) {
-    throw new Error('Todas as vagas estão em uso. Conclua um livro ou adicione uma vaga.')
-  }
-
-  const book: UserBook = {
-    ...input,
-    recipientName: input.recipientName.trim(),
-    id: crypto.randomUUID(),
-    createdAt: new Date().toISOString(),
-    status: 'em-andamento'
-  }
-
-  saveBooks([...readBooks(), book])
-
+  // A cópia das respostas é feita no aparelho (fotos e voz ainda moram aqui), com o id do servidor
   if (copyFrom) {
     const now = new Date().toISOString()
     const copied = Object.fromEntries(
@@ -571,46 +450,37 @@ export async function createBook({ copyFrom, ...input }: NewBookInput): Promise<
     )
 
     if (!write(bookKey(ANSWERS_KEY, book.id), copied)) {
+      await apiFetch(`/books/${book.id}`, { method: 'DELETE' }).catch(() => {})
       saveBooks(readBooks().filter(item => item.id !== book.id))
       throw new Error('Não deu para copiar as respostas: o espaço do navegador acabou.')
     }
+
+    // As copiadas sobem para a API aos poucos, sem segurar a tela
+    writePending(book.id, Object.keys(copied).map(Number))
+    void flushPendingAnswers(book.id)
   }
 
-  saveUser({ ...user, activeBookId: book.id })
-
-  return withActiveBook({ ...user, activeBookId: book.id })
+  return adoptRemoteUser(created.user)
 }
 
 export async function updateBook(id: string, changes: UserBookChanges): Promise<UserBook> {
-  if (hasBackend) {
-    const apiChanges = toApiBookChanges(changes)
-    let book = readBooks().find(item => item.id === id)
+  const apiChanges = toApiBookChanges(changes)
+  let book = readBooks().find(item => item.id === id)
 
-    if (!book) throw new Error('Livro não encontrado.')
+  if (!book) throw new Error('Livro não encontrado.')
 
-    // Só manda o que mudou e o que a API guarda; concluir e reabrir têm rotas próprias
-    if (Object.keys(apiChanges).length) {
-      const { book: remote } = await apiFetch<{ book: ApiBook }>(`/books/${id}`, { method: 'PATCH', body: apiChanges })
+  // Só manda o que mudou e o que a API guarda; concluir e reabrir têm rotas próprias
+  if (Object.keys(apiChanges).length) {
+    const { book: remote } = await apiFetch<{ book: ApiBook }>(`/books/${id}`, { method: 'PATCH', body: apiChanges })
 
-      book = cacheBook(remote)
-    }
-
-    if ('coverPhoto' in changes) {
-      book = { ...book, coverPhoto: changes.coverPhoto }
-      saveBooks(readBooks().map(item => (item.id === id ? book! : item)))
-    }
-
-    return book
+    book = cacheBook(remote)
   }
 
-  const books = readBooks()
-  const current = books.find(book => book.id === id)
-
-  if (!current) throw new Error('Livro não encontrado.')
-
-  const book = { ...current, ...changes }
-
-  saveBooks(books.map(item => (item.id === id ? book : item)))
+  // A foto da capa ainda fica só no aparelho
+  if ('coverPhoto' in changes) {
+    book = { ...book, coverPhoto: changes.coverPhoto }
+    saveBooks(readBooks().map(item => (item.id === id ? book! : item)))
+  }
 
   return book
 }
@@ -620,18 +490,12 @@ export async function setActiveBook(id: string): Promise<User> {
 
   if (!user) throw new Error('Sessão expirada. Entre de novo.')
 
-  if (hasBackend) {
-    const { user: remote } = await apiFetch<{ user: ApiUser }>('/me', { method: 'PATCH', body: { activeBookId: id } })
-    const next = adoptRemoteUser(remote)
+  const { user: remote } = await apiFetch<{ user: ApiUser }>('/me', { method: 'PATCH', body: { activeBookId: id } })
+  const next = adoptRemoteUser(remote)
 
-    await syncAnswers(id).catch(() => {})
+  await syncAnswers(id).catch(() => {})
 
-    return next
-  }
-
-  saveUser({ ...user, activeBookId: id })
-
-  return withActiveBook({ ...user, activeBookId: id })
+  return next
 }
 
 // Exclusão definitiva do livro: respostas, leitores, colaboradores e voz somem junto
@@ -640,7 +504,7 @@ export async function deleteBook(id: string): Promise<User> {
 
   if (!user) throw new Error('Sessão expirada. Entre de novo.')
 
-  const remote = hasBackend ? (await apiFetch<{ user: ApiUser }>(`/books/${id}`, { method: 'DELETE' })).user : null
+  const { user: remote } = await apiFetch<{ user: ApiUser }>(`/books/${id}`, { method: 'DELETE' })
 
   saveBooks(readBooks().filter(book => book.id !== id))
   PER_BOOK_KEYS.forEach(key => {
@@ -649,22 +513,23 @@ export async function deleteBook(id: string): Promise<User> {
     } catch {}
   })
 
-  if (remote) return adoptRemoteUser(remote)
-
-  const next = { ...user, activeBookId: user.activeBookId === id ? undefined : user.activeBookId }
-
-  saveUser(next)
-
-  return withActiveBook(next)
+  return adoptRemoteUser(remote)
 }
 
-// Quantas perguntas cada livro já tem respondidas, para a lista de livros
+// Quantas perguntas cada livro já tem respondidas, para a lista de livros. A API conta (só o livro
+// aberto tem as respostas no aparelho); no livro aberto, o aparelho pode estar mais à frente
+// (resposta pendente, sem conexão)
 export async function countAnsweredByBook(): Promise<Record<string, number>> {
+  const openId = activeBookId()
+
   return Object.fromEntries(
     readBooks().map(book => {
-      const answers = read<Record<number, Answer>>(bookKey(ANSWERS_KEY, book.id), {})
+      if (book.id !== openId) return [book.id, book.answeredCount ?? 0]
 
-      return [book.id, questionsFor(book.role).filter(question => isAnswered(answers[question.id])).length]
+      const answers = read<Record<number, Answer>>(bookKey(ANSWERS_KEY, book.id), {})
+      const local = questionsFor(book.role).filter(question => isAnswered(answers[question.id])).length
+
+      return [book.id, Math.max(local, book.answeredCount ?? 0)]
     })
   )
 }
@@ -704,50 +569,28 @@ export async function getBilling(): Promise<Billing> {
   }
 }
 
-// Vagas a mais: só tira uma vaga que está livre, nunca a de um livro em andamento
-export async function setExtraSlots(extraSlots: number): Promise<User> {
-  // Vaga extra é paga: com backend, só o pagamento muda isso (a API recusa vindo do app)
-  if (hasBackend) {
-    throw new Error('Vagas extras chegam junto com o pagamento. Por enquanto, conclua um livro para liberar a vaga.')
-  }
-
-  const { inProgress } = slotInfo()
-
-  if (extraSlots < 0 || 1 + extraSlots < inProgress) {
-    throw new Error('Conclua um livro em andamento antes de tirar essa vaga.')
-  }
-
-  return updateUser({ extraSlots })
+// Vaga extra é paga: só o pagamento muda isso (a API recusa vindo do app)
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function setExtraSlots(_extraSlots: number): Promise<User> {
+  throw new Error('Vagas extras chegam junto com o pagamento. Por enquanto, conclua um livro para liberar a vaga.')
 }
 
 // Concluir: o livro fica pronto, continua online para quem lê e libera a vaga
 export async function concludeBook(id: string): Promise<UserBook> {
-  if (hasBackend) {
-    const { book, user } = await apiFetch<{ book: ApiBook; user: ApiUser }>(`/books/${id}/conclude`, { method: 'POST' })
+  const { book, user } = await apiFetch<{ book: ApiBook; user: ApiUser }>(`/books/${id}/conclude`, { method: 'POST' })
 
-    adoptRemoteUser(user)
+  adoptRemoteUser(user)
 
-    return cacheBook(book)
-  }
-
-  return updateBook(id, { status: 'concluido', concludedAt: new Date().toISOString() })
+  return cacheBook(book)
 }
 
 // Reabrir para mudar algo: volta a ocupar uma vaga
 export async function reopenBook(id: string): Promise<UserBook> {
-  if (hasBackend) {
-    const { book, user } = await apiFetch<{ book: ApiBook; user: ApiUser }>(`/books/${id}/reopen`, { method: 'POST' })
+  const { book, user } = await apiFetch<{ book: ApiBook; user: ApiUser }>(`/books/${id}/reopen`, { method: 'POST' })
 
-    adoptRemoteUser(user)
+  adoptRemoteUser(user)
 
-    return cacheBook(book)
-  }
-
-  if (!(await hasFreeSlot())) {
-    throw new Error('Todas as vagas estão em uso. Conclua outro livro ou adicione uma vaga.')
-  }
-
-  return updateBook(id, { status: 'em-andamento', concludedAt: undefined })
+  return cacheBook(book)
 }
 
 export async function getChapters(user: User): Promise<Chapter[]> {
@@ -813,7 +656,7 @@ export async function saveAnswer(questionId: number, changes: AnswerChanges): Pr
     throw new Error('Não foi possível salvar. O espaço do navegador pode ter acabado.')
   }
 
-  if (hasBackend && bookId) {
+  if (bookId) {
     writePending(bookId, [questionId])
     await pushAnswer(bookId, questionId)
 
@@ -1387,82 +1230,19 @@ export function summarizeBackup(backup: Backup): BackupSummary {
 // Juntar: os livros da cópia entram ao lado dos que já existem (com id novo se o mesmo livro já estiver aqui).
 // Substituir: os livros daqui saem e a conta fica como estava na cópia, mantendo o e-mail de quem está entrando.
 // Se faltar espaço no meio do caminho, tudo volta ao que era antes: nunca fica pela metade
-export async function restoreBackup(backup: Backup, mode: 'juntar' | 'substituir'): Promise<User> {
-  const user = rawUser()
+// Restaurar precisa recriar livros e respostas pela API (respeitando as vagas): volta quando essa rota
+// existir. Baixar a cópia (exportMyData) continua funcionando
+export const RESTORE_AVAILABLE = false
 
-  if (!user) throw new Error('Sessão expirada. Entre de novo.')
-
-  const snapshot: Record<string, string> = {}
-
-  Object.keys(window.localStorage)
-    .filter(key => key.startsWith('lvh:'))
-    .forEach(key => {
-      snapshot[key] = window.localStorage.getItem(key) ?? ''
-    })
-
-  const rollback = () => {
-    Object.keys(window.localStorage)
-      .filter(key => key.startsWith('lvh:'))
-      .forEach(key => window.localStorage.removeItem(key))
-    Object.entries(snapshot).forEach(([key, value]) => {
-      try {
-        window.localStorage.setItem(key, value)
-      } catch {}
-    })
-  }
-
-  const current = readBooks()
-
-  if (mode === 'substituir') {
-    current.forEach(book => PER_BOOK_KEYS.forEach(key => window.localStorage.removeItem(bookKey(key, book.id))))
-  }
-
-  const existingIds = new Set(mode === 'juntar' ? current.map(book => book.id) : [])
-  const restored: UserBook[] = []
-  let ok = true
-
-  for (const { answers, bookmarks, collaborators, contributions, readers, audioLinks, printInterest, ...book } of backup.books) {
-    const id = existingIds.has(book.id) ? crypto.randomUUID() : book.id
-    const parts = { answers, bookmarks, collaborators, contributions, readers, audioLinks, printInterest }
-
-    restored.push({ ...book, id })
-    BACKUP_FIELDS.forEach(([key, field]) => {
-      const value = parts[field]
-
-      if (ok && value !== undefined && value !== null) ok = write(bookKey(key, id), value)
-    })
-  }
-
-  const books = mode === 'juntar' ? [...current, ...restored] : restored
-  const backupActive = restored[backup.books.findIndex(book => book.id === backup.user?.activeBookId)]?.id
-  const activeId =
-    mode === 'substituir'
-      ? (backupActive ?? restored[0]?.id)
-      : (books.find(book => book.id === user.activeBookId)?.id ?? restored[0]?.id)
-
-  // Da conta da cópia vêm as preferências; e-mail e forma de entrar continuam os de quem está aqui agora
-  const nextUser: User =
-    mode === 'substituir' && backup.user
-      ? { ...stripBookFields(backup.user), email: user.email, providers: user.providers, activeBookId: activeId }
-      : { ...user, activeBookId: activeId }
-
-  if (ok) ok = write(BOOKS_KEY, books)
-  if (ok) ok = saveUser(nextUser)
-
-  if (!ok) {
-    rollback()
-    throw new Error(
-      'A cópia não coube no espaço do navegador, então nada foi alterado. Vozes e fotos são o que mais ocupa espaço.'
-    )
-  }
-
-  return withActiveBook(nextUser)
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function restoreBackup(_backup: Backup, _mode: 'juntar' | 'substituir'): Promise<User> {
+  throw new Error('Restaurar uma cópia volta em breve. Baixar a cópia continua funcionando.')
 }
 
 // Exclusão definitiva: conta, respostas, convites e links somem juntos
 export async function deleteAccount() {
   // Apaga a conta e encerra todas as sessões no servidor antes de limpar o navegador
-  if (hasBackend) await apiFetch('/me', { method: 'DELETE' })
+  await apiFetch('/me', { method: 'DELETE' })
 
   try {
     Object.keys(window.localStorage)

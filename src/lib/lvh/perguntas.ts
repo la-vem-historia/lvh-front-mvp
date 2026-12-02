@@ -474,9 +474,9 @@ export const bank: BankChapter[] = [
   },
 ]
 
-// Banco em uso: o da API quando há backend (api.ts troca depois de carregar), senão o embutido acima,
-// que também serve de reserva se a API não responder
-let activeBank: BankChapter[] = bank
+// Banco em uso: vem da API (api.ts carrega e guarda no aparelho com a ETag). O `bank` acima não entra
+// mais no app: fica como fonte para gerar o seed do catálogo e os docs
+let activeBank: BankChapter[] = []
 
 export const setBank = (chapters: BankChapter[]) => {
   if (chapters.length) activeBank = chapters

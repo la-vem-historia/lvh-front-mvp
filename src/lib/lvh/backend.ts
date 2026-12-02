@@ -1,17 +1,18 @@
 // Cliente da API (lvh-services). A sessão vai num cookie HttpOnly que o navegador guarda e manda
 // sozinho (credentials: 'include'): o JavaScript da página nunca vê o token.
-// Sem NEXT_PUBLIC_API_URL o app continua no modo protótipo, tudo no localStorage
+// O app precisa de NEXT_PUBLIC_API_URL (local: http://localhost:3001)
 
 import type { BookStatus, CoverColor, LoginProvider, RecipientGender, Role } from './types'
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '')
 
-export const hasBackend = Boolean(API_URL)
+const missingApi = () =>
+  new ApiError(0, 'NO_API', 'O app está sem endereço da API (NEXT_PUBLIC_API_URL). Fale com o suporte.')
 
 // localhost e 127.0.0.1 são sites diferentes para o navegador: o cookie de sessão (SameSite=Strict)
 // criado num não vai para o outro, e tudo depois do login dá 401. Em produção vale o mesmo: a API
 // fica em api.lavemhistoria.com.br, no mesmo site do front
-if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production' && hasBackend) {
+if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production' && API_URL) {
   const loopback = ['localhost', '127.0.0.1', '[::1]']
   const apiHost = new URL(API_URL).hostname
   const pageHost = window.location.hostname
@@ -36,6 +37,7 @@ export type ApiUser = {
 }
 
 export type ApiBook = {
+  answeredCount: number
   id: string
   role: Role
   recipientName: string
@@ -99,6 +101,8 @@ export class ApiError extends Error {
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
 
 export async function apiFetch<T>(path: string, { method = 'GET', body }: { method?: Method; body?: unknown } = {}) {
+  if (!API_URL) throw missingApi()
+
   let response: Response
 
   try {
@@ -132,6 +136,8 @@ async function readResponse<T>(response: Response) {
 
 // GET que só traz o corpo quando mudou: manda a ETag guardada e recebe 304 (sem corpo) se não mudou
 export async function apiGetIfChanged<T>(path: string, etag?: string) {
+  if (!API_URL) throw missingApi()
+
   let response: Response
 
   try {

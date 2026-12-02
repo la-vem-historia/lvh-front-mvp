@@ -191,8 +191,14 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
   const addSlot = async () => {
     if (!billing) return
 
-    await setExtraSlots(billing.extraSlots + 1)
-    setBilling(await getBilling())
+    try {
+      setError(null)
+      await setExtraSlots(billing.extraSlots + 1)
+      setBilling(await getBilling())
+    } catch (reason) {
+      // Vaga extra depende do pagamento: a mensagem explica o que fazer por enquanto
+      setError((reason as Error).message)
+    }
   }
 
   // Sem vaga livre: antes do formulário, as duas saídas. Concluir o livro atual ou pagar uma vaga a mais
@@ -239,6 +245,11 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
             </Button>
           </div>
         </div>
+        {error && (
+          <p role='alert' className='text-destructive text-sm text-pretty'>
+            {error}
+          </p>
+        )}
       </div>
     )
   }
