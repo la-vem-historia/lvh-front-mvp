@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 
 import Image from 'next/image'
 import type { StaticImageData } from 'next/image'
-import { LockIcon } from 'lucide-react'
 
 import { MotionPreset } from '@/components/ui/motion-preset'
 import { WordsReveal } from '@/components/landing/motion'
@@ -28,32 +27,29 @@ const reveal = {
 }
 
 // Cada passo mostra a tela de verdade, com a conta de exemplo da Maria preenchida
-const steps: { title: string; text: string; image: StaticImageData; alt: string; url: string }[] = [
+const steps: { title: string; text: string; image: StaticImageData; alt: string }[] = [
   {
     title: 'Responda pensando em quem vai ler',
     text: 'Toda semana chega uma pergunta que a sua neta talvez nunca tenha feito: como era a sua infância, como você conheceu o amor da sua vida, o que aprendeu no trabalho. Você responde no seu tempo, como se estivesse contando para ela.',
     image: responderImage,
-    alt: 'A pergunta “Como era a casa onde você passou a infância?” respondida no computador, com os botões Ditar, Gravar sua voz e Adicionar foto',
-    url: 'lavemhistoria.com.br/app/pergunta/1032'
+    alt: 'A pergunta “Como era a casa onde você passou a infância?” respondida no computador, com os botões Ditar, Gravar sua voz e Adicionar foto'
   },
   {
     title: 'Acrescente fotos e voz',
     text: 'Junte fotos antigas às respostas e, se preferir falar a escrever, grave a sua voz. Cada lembrança fica guardada do jeito que ela merece.',
     image: fotosEVozImage,
-    alt: 'Resposta com uma gravação de voz de 1 minuto e 34 segundos e uma foto antiga de uma criança num triciclo vermelho, com legenda',
-    url: 'lavemhistoria.com.br/app/pergunta/1034'
+    alt: 'Resposta com uma gravação de voz de 1 minuto e 34 segundos e uma foto antiga de uma criança num triciclo vermelho, com legenda'
   },
   {
     title: 'Entregue o livro para quem você escreveu',
     text: 'Suas histórias viram um livro digital. Só lê quem você convidar, e você pode tirar o acesso de qualquer pessoa quando quiser.',
     image: compartilharImage,
-    alt: 'O livro de Maria, de capa de tecido verde, aberto em duas páginas: as lembranças da casa da infância e das brincadeiras, a foto dela no triciclo vermelho e um comentário do irmão Paulo',
-    url: 'lavemhistoria.com.br/ler/a-vida-de-maria'
+    alt: 'O livro de Maria, de capa de tecido verde, aberto em duas páginas: as lembranças da casa da infância e das brincadeiras, a foto dela no triciclo vermelho e um comentário do irmão Paulo'
   }
 ]
 
 // Leitores do livro que aparecem flutuando em volta da janela no passo de compartilhar.
-// Posição em % da janela do navegador, para acompanhar qualquer largura
+// Posição em % da janela, para acompanhar qualquer largura
 // No carrossel do celular (janela curta) ficam só três: um à esquerda e dois à direita
 const readers = [
   { image: voImage, position: '-left-[6%] top-[62%]', delay: '0s', celular: true },
@@ -66,8 +62,8 @@ const readers = [
 // O passo em que os leitores aparecem
 const SHARE_STEP = 2
 
-// A janela do navegador com a tela do passo; as três telas ficam empilhadas e trocam com um fade.
-// Sem moldura em volta: só a janela, com uma sombra longa e suave, como um objeto sobre a página
+// A janela com a tela do passo; as três telas ficam empilhadas e trocam com um fade.
+// Sem barra de navegador nem moldura em volta: só a tela, com uma sombra longa e suave, como um objeto sobre a página
 // curta: no carrossel do celular a sombra longa seria cortada pela borda do trilho, então fica só a de perto
 const Janela = ({ active, curta = false }: { active: number; curta?: boolean }) => (
   <div className='relative'>
@@ -79,19 +75,6 @@ const Janela = ({ active, curta = false }: { active: number; curta?: boolean }) 
           : 'shadow-[0_60px_120px_-40px_rgb(50_38_24/0.45),0_24px_48px_-24px_rgb(50_38_24/0.3)]'
       )}
     >
-      {/* Barra do navegador, de enfeite, para a imagem ler como uma tela e não como botões */}
-      <div aria-hidden='true' className='bg-stone/70 flex items-center gap-4 px-4 py-2.5'>
-        <span className='flex gap-1.5'>
-          <span className='bg-foreground/20 size-2.5 rounded-full' />
-          <span className='bg-foreground/20 size-2.5 rounded-full' />
-          <span className='bg-foreground/20 size-2.5 rounded-full' />
-        </span>
-        <span className='bg-cream/80 text-muted-foreground mx-auto flex max-w-xs min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1 text-[0.6875rem]'>
-          <LockIcon className='size-2.5 shrink-0' />
-          <span className='truncate'>{steps[active].url}</span>
-        </span>
-        <span className='w-[2.625rem]' />
-      </div>
       <div className='relative aspect-[4/3]'>
         {steps.map((step, index) => (
           <Image
@@ -370,7 +353,8 @@ const ComoFunciona = () => {
         </div>
       </div>
 
-      <div className='mx-auto hidden max-w-7xl px-16 pb-24 lg:block'>
+      {/* O CTA fecha a seção no meio da tela, depois dos três passos */}
+      <div className='mx-auto hidden max-w-7xl justify-center px-16 pb-24 lg:flex'>
         <Cta>Responder a primeira pergunta</Cta>
       </div>
 
