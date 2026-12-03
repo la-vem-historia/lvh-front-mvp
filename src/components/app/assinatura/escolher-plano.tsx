@@ -33,7 +33,8 @@ const options: {
   }
 ]
 
-// Mensal ou anual, em dois cartões que funcionam como rádio. Começa no anual, onde está o desconto
+// Mensal ou anual, em dois cartões que funcionam como rádio. Começam sem nenhum escolhido: quem está no teste ou no
+// presente não tem plano, e um cartão marcado pareceria o plano atual. O botão só assina depois da escolha
 const EscolherPlano = ({
   onChoose,
   chargeNote,
@@ -44,7 +45,7 @@ const EscolherPlano = ({
   chargeNote: string
   pending?: boolean
 }) => {
-  const [interval, setInterval] = useState<PlanInterval>('anual')
+  const [interval, setInterval] = useState<PlanInterval | null>(null)
 
   return (
     <div className='flex flex-col gap-6'>
@@ -103,13 +104,15 @@ const EscolherPlano = ({
           type='button'
           variant='honey'
           size='cta'
-          disabled={pending}
-          onClick={() => onChoose(interval)}
+          disabled={pending || !interval}
+          onClick={() => interval && onChoose(interval)}
           className='w-full sm:w-fit'
         >
           {interval === 'anual'
             ? `Assinar o anual · ${formatPrice(PLAN_PRICES.anual)}`
-            : `Assinar o mensal · ${formatPrice(PLAN_PRICES.mensal)}/mês`}
+            : interval === 'mensal'
+              ? `Assinar o mensal · ${formatPrice(PLAN_PRICES.mensal)}/mês`
+              : 'Escolha um plano'}
         </Button>
         <p className='text-muted-foreground text-xs text-pretty'>
           {chargeNote} Livros a mais ao mesmo tempo: + {formatPrice(subscription.extra)}/mês cada.{' '}

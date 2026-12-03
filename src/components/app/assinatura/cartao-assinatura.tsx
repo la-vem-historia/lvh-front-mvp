@@ -2,11 +2,12 @@
 
 import { useState, type ReactNode } from 'react'
 
-import { CreditCardIcon, TriangleAlertIcon } from 'lucide-react'
+import { CreditCardIcon, GiftIcon, TriangleAlertIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { textLinkClassName } from '@/components/app/page-heading'
 import type { AssinaturaActions } from '@/components/app/assinatura/acesso'
+import { AvisoAssinaturaView, bannerOf } from '@/components/app/assinatura/aviso'
 
 import { ANNUAL_SAVINGS, PLAN_PRICES, formatDay, type Access, type Card } from '@/lib/lvh/assinatura'
 import { formatPrice } from '@/lib/lvh/livros'
@@ -21,7 +22,7 @@ const priceLine = (interval: 'mensal' | 'anual') =>
 
 const CardLine = ({ card, refused }: { card?: Card; refused?: boolean }) =>
   card ? (
-    <span className={cn('flex items-center gap-2', refused && 'text-clay')}>
+    <span className={cn('flex items-center gap-2', refused && 'text-destructive')}>
       <CreditCardIcon aria-hidden='true' className='size-4' strokeWidth={1.75} />
       {card.brand} final {card.last4}
       {refused && ' · recusado'}
@@ -154,44 +155,33 @@ const ConviteAnual = ({ access, actions }: { access: Extract<Access, { kind: 'at
 // O plano na página Assinatura: como está, quanto custa, quando cobra e o que dá para fazer
 const CartaoAssinatura = ({ access, actions }: { access: Access; actions: AssinaturaActions }) => {
   switch (access.kind) {
+    // Quem ainda não assina não tem plano para mostrar num cartão: vê a situação no mesmo aviso do topo do app,
+    // e os planos logo abaixo, sem nenhum escolhido
     case 'trial':
     case 'trial-acabando':
-      return (
-        <Frame
-          title='Teste grátis'
-          badge={access.kind === 'trial' ? 'Em teste' : 'Acabando'}
-          badgeClassName={access.kind === 'trial' ? 'bg-sand' : 'bg-honey'}
-        >
-          <Detail>
-            <span>
-              Faltam {plural(access.daysLeft, 'dia', 'dias')} ou {plural(access.answersLeft, 'resposta', 'respostas')},
-              o que vier primeiro.
-            </span>
-            <span>Assine antes de acabar para não parar no meio. A primeira cobrança é só em {formatDay(access.endsAt)}.</span>
-          </Detail>
-        </Frame>
-      )
-
     case 'trial-encerrado':
-    case 'expirada':
-      return (
-        <Frame title='Sem assinatura' badge='Fechado para edição' badgeClassName='bg-moss text-cream'>
-          <Detail>
-            <span>
-              {access.kind === 'trial-encerrado'
-                ? 'O teste grátis acabou.'
-                : `A assinatura terminou em ${formatDay(access.endedAt)}.`}{' '}
-              O livro continua online para ler, compartilhar e baixar. Para escrever de novo, escolha um plano abaixo.
-            </span>
-          </Detail>
-        </Frame>
-      )
+    case 'expirada': {
+      const banner = bannerOf(access)
 
+      return banner && <AvisoAssinaturaView banner={banner} semBotao />
+    }
+
+    // Presente é assinatura: alguém já pagou o período. Sem cartão, não renova sozinha; a escolha de como continuar
+    // vem logo abaixo do cartão, na página
     case 'presente':
       return (
-        <Frame title='Presente' badge={access.ending ? 'Acabando' : 'Pago'} badgeClassName={access.ending ? 'bg-honey' : 'bg-sand'}>
+        <Frame
+          title='Assinatura de presente'
+          badge={access.ending ? 'Termina em breve' : 'Ativa'}
+          badgeClassName={access.ending ? 'bg-honey' : 'bg-olive text-cream'}
+        >
           <Detail>
-            <span>A assinatura está paga até {formatDay(access.until)}. Depois, só continua se você quiser.</span>
+            <span className='text-foreground flex items-center gap-2'>
+              <GiftIcon aria-hidden='true' className='size-4' strokeWidth={1.75} />
+              Paga até {formatDay(access.until)}
+              {access.ending && ` (${plural(access.daysLeft, 'dia', 'dias')})`}
+            </span>
+            <span>Sem cartão cadastrado: não renova sozinha.</span>
           </Detail>
         </Frame>
       )
@@ -232,7 +222,7 @@ const CartaoAssinatura = ({ access, actions }: { access: Access; actions: Assina
       return (
         <Frame
           title={access.interval === 'anual' ? 'Plano anual' : 'Plano mensal'}
-          badge='Não vai renovar'
+          badge='Não renova'
           badgeClassName='bg-sand'
         >
           <Detail>
@@ -253,7 +243,7 @@ const CartaoAssinatura = ({ access, actions }: { access: Access; actions: Assina
         <Frame
           title={access.interval === 'anual' ? 'Plano anual' : 'Plano mensal'}
           badge='Pagamento recusado'
-          badgeClassName='bg-clay text-cream'
+          badgeClassName='bg-destructive text-white'
         >
           <Detail>
             <CardLine card={access.card} refused />
