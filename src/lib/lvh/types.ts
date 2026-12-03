@@ -27,6 +27,10 @@ export type UserBook = {
   dedication?: string
   coverColor?: CoverColor
   coverPhoto?: string
+  // Papel das páginas do livro; sem escolha, vale o DEFAULT_PAPER
+  paper?: Paper
+  // Cantoneiras que seguram as fotos (na capa e nas páginas); sem escolha, couro preto
+  photoCorners?: PhotoCorners
   createdAt: string
   // Em andamento ocupa uma vaga da assinatura. Concluído fica pronto, online e sem custo
   status?: BookStatus
@@ -54,6 +58,8 @@ export type UserBookChanges = Partial<
     | 'dedication'
     | 'coverColor'
     | 'coverPhoto'
+    | 'paper'
+    | 'photoCorners'
     | 'status'
     | 'concludedAt'
   >
@@ -99,6 +105,10 @@ export type User = {
   avatar?: string
   coverColor?: CoverColor
   coverPhoto?: string
+  paper?: Paper
+  photoCorners?: PhotoCorners
+  // Papel do cartão de resposta. Sem escolha, segue o papel do livro aberto
+  answerPaper?: Paper
   // Contas sociais ligadas a este login (Google, Apple, Facebook)
   providers?: LoginProvider[]
   // E-mail semanal com a próxima pergunta
@@ -114,6 +124,16 @@ export type LoginProvider = 'google' | 'apple' | 'facebook'
 
 export type CoverColor = 'verde' | 'terracota' | 'marinho' | 'areia'
 
+// Cantoneiras das fotos: couro preto ou papel kraft
+export type PhotoCorners = 'couro' | 'kraft'
+
+export type PaperColor = 'creme' | 'marfim' | 'branco'
+
+// Tipo de papel: a textura por cima da cor
+export type PaperType = 'datilografia' | 'reciclado'
+
+export type Paper = { color: PaperColor; type: PaperType }
+
 export type UserChanges = Partial<
   Pick<
     User,
@@ -127,6 +147,9 @@ export type UserChanges = Partial<
     | 'avatar'
     | 'coverColor'
     | 'coverPhoto'
+    | 'paper'
+    | 'photoCorners'
+    | 'answerPaper'
     | 'providers'
     | 'emailReminder'
     | 'extraSlots'
@@ -183,6 +206,8 @@ export type Book = {
   dedication?: string
   coverColor: CoverColor
   coverPhoto?: string
+  paper: Paper
+  photoCorners: PhotoCorners
   year: number
   // Quem teve lembranças aprovadas no livro, para o colofão
   contributors: string[]

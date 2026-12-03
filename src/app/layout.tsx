@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, IM_Fell_English, Inter } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import TintaFiltro from "@/components/livro/tinta-filtro";
 import "./globals.css";
 
 // Tipografia inspirada na Aesop: Suisse Int'l (texto) e Zapf Humanist (títulos) são
@@ -44,6 +45,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         {/* Blocks do shadcn/studio usam Tooltip e quebram sem o provider */}
         <TooltipProvider>{children}</TooltipProvider>
+        <TintaFiltro />
       </body>
     </html>
   );

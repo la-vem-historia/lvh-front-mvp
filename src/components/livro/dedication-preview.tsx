@@ -1,4 +1,5 @@
-import { PAPER_STYLE } from '@/lib/lvh/paper'
+import { paperStyle } from '@/lib/lvh/paper'
+import type { Paper } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
 
 const INK = '#2f2a24'
@@ -10,12 +11,14 @@ const DedicationPreview = ({
   title,
   author,
   placeholder,
+  paper,
   className
 }: {
   dedication: string
   title: string
   author: string
   placeholder: string
+  paper?: Paper
   className?: string
 }) => {
   const empty = !dedication.trim()
@@ -29,7 +32,7 @@ const DedicationPreview = ({
       {/* Página da esquerda: dedicatória */}
       <div
         className='@container relative aspect-[440/622] flex-1 shadow-[-2px_1px_0_-0.5px_#f5f0e3,-3.5px_2px_0_-0.5px_#e6dfcd]'
-        style={PAPER_STYLE}
+        style={paperStyle(paper)}
       >
         <div className='flex h-full items-start justify-center px-[14cqw] pt-[30%] text-center'>
           <p
@@ -52,7 +55,7 @@ const DedicationPreview = ({
       {/* Página da direita: folha de rosto */}
       <div
         className='@container relative aspect-[440/622] flex-1 shadow-[2px_1px_0_-0.5px_#f5f0e3,3.5px_2px_0_-0.5px_#e6dfcd]'
-        style={PAPER_STYLE}
+        style={paperStyle(paper)}
       >
         <div className='flex h-full flex-col items-center px-[10cqw] pt-[10cqw] pb-[8cqw] text-center'>
           <div className='flex flex-1 flex-col items-center justify-center gap-[3cqw]'>

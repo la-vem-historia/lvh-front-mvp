@@ -254,12 +254,10 @@
 /* Tinta do livro: o texto se mistura ao papel (o relevo aparece dentro das letras), engorda um fio como
    tinta em papel poroso e tem densidade irregular, como numa impressão offset */
 .book-ink {
+  /* Tinta de gráfica: o filtro (components/livro/tinta-filtro.tsx) espalha e granula a letra, e a multiplicação
+     deixa a textura do papel aparecer por baixo */
   mix-blend-mode: multiply;
-  text-shadow: 0 0 0.45px currentColor;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.32 0 0 0 0.74'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.32 0 0 0 0.74'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3C/svg%3E");
-  -webkit-mask-size: 240px;
-  mask-size: 240px;
+  filter: url(#lvh-tinta);
 }
 
 /* Tipografia de livro: números clássicos, ligaduras e kerning */
@@ -308,6 +306,7 @@
     mask-image: none;
     mix-blend-mode: normal;
     text-shadow: none;
+    filter: none;
   }
 }
 
