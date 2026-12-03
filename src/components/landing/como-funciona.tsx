@@ -10,7 +10,7 @@ import { MotionPreset } from '@/components/ui/motion-preset'
 import { WordsReveal } from '@/components/landing/motion'
 import Cta from '@/components/landing/cta'
 
-import compartilharImage from '@/assets/landing/produto/compartilhar.png'
+import compartilharImage from '@/assets/landing/livro/janela-aberto.jpg'
 import fotosEVozImage from '@/assets/landing/produto/fotos-e-voz.png'
 import responderImage from '@/assets/landing/produto/responder.png'
 import jovemImage from '@/assets/landing/leitores/jovem.jpg'
@@ -47,7 +47,7 @@ const steps: { title: string; text: string; image: StaticImageData; alt: string;
     title: 'Entregue o livro para quem você escreveu',
     text: 'Suas histórias viram um livro digital. Só lê quem você convidar, e você pode tirar o acesso de qualquer pessoa quando quiser.',
     image: compartilharImage,
-    alt: 'O livro de Maria aberto em duas páginas sobre a mesa, com as respostas da infância, a foto do triciclo e a voz da Maria',
+    alt: 'O livro de Maria, de capa de tecido verde, aberto em duas páginas: as lembranças da casa da infância e das brincadeiras, a foto dela no triciclo vermelho e um comentário do irmão Paulo',
     url: 'lavemhistoria.com.br/ler/a-vida-de-maria'
   }
 ]

@@ -81,9 +81,9 @@ const questions = [
       'Pode. Você compra um cartão-presente de 1, 3, 6 ou 12 meses, e quanto mais meses, menor o preço por mês. O cartão vai direto para o e-mail de quem ganha, ou chega para você em PDF, para imprimir e entregar em mãos. Quem ganha digita o código e usa tudo pelos meses do presente; a assinatura só é cobrada depois, se a pessoa quiser continuar.'
   },
   {
-    question: 'Terminei o livro. E agora?',
+    question: 'Por que continuar assinando depois que o livro fica pronto?',
     answer:
-      'Agora ele continua vivo. A vida não para, e sempre aparece uma história nova, uma lembrança que tinha ficado de fora ou um detalhe que vale corrigir. Enquanto a assinatura estiver ativa, a gente manda um lembrete de tempos em tempos e convida você a rever as suas respostas, revisitar as fotos e as gravações e acrescentar o que faltou, para o livro estar sempre em dia com a sua história.'
+      'Porque a vida continua depois da última página. Nasce um neto, alguém se casa, vem uma mudança de cidade, uma viagem, uma perda. Enquanto a assinatura estiver ativa, a gente lembra você de tempos em tempos e pergunta o que mudou desde a última vez, para contar enquanto ainda está fresco. Dá também para voltar às respostas antigas e acrescentar o que tinha ficado de fora, com fotos e gravações. Assim o livro fica vivo, sempre em dia com a sua história, e a família lê cada novidade no mesmo link. Se decidir parar, o livro pronto continua online para leitura, sem custo.'
   },
   {
     question: 'Posso cancelar?',

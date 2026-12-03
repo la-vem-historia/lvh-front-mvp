@@ -729,7 +729,8 @@ const BookReader = ({
   // O livro fica sempre no meio da tela, com ou sem o índice aberto: o painel abre por cima, no canto direito
   const padRight = padX
   const padTop = immersive ? (narrow ? 72 : IMMERSIVE_PAD_TOP) : STAGE_PAD_Y
-  const padBottom = immersive ? (narrow ? 72 : IMMERSIVE_PAD_BOTTOM) : STAGE_PAD_Y
+  // A régua de páginas e o texto dela ficam embaixo também no celular: a mesma folga, para não cobrirem o pé da página
+  const padBottom = immersive ? IMMERSIVE_PAD_BOTTOM : STAGE_PAD_Y
   const flipStartRef = useRef(onFlipStart)
 
   flipStartRef.current = onFlipStart
