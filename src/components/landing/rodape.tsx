@@ -11,6 +11,7 @@ const email = 'ola@lavemhistoria.com.br'
 
 // Links para as outras páginas do site: ajudam quem procura e o Google a achar cada uma
 const links = [
+  { label: 'Perguntas para a família', href: '/perguntas' },
   { label: 'Dar de presente', href: '/presente' },
   { label: 'Resgatar presente', href: '/presente/resgatar' },
   { label: 'Entrar', href: '/entrar' }
