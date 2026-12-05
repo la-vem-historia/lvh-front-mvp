@@ -2,10 +2,19 @@
 
 import { useState } from 'react'
 
+import Link from 'next/link'
+
 import Logo from '@/components/shadcn-studio/logo'
 import Simbolo from '@/components/landing/simbolo'
 
 const email = 'ola@lavemhistoria.com.br'
+
+// Links para as outras páginas do site: ajudam quem procura e o Google a achar cada uma
+const links = [
+  { label: 'Dar de presente', href: '/presente' },
+  { label: 'Resgatar presente', href: '/presente/resgatar' },
+  { label: 'Entrar', href: '/entrar' }
+]
 
 const Rodape = () => {
   const [copied, setCopied] = useState(false)
@@ -25,7 +34,19 @@ const Rodape = () => {
       <div className='mx-auto flex max-w-7xl flex-col gap-8 px-4 py-12 max-sm:items-center max-sm:gap-6 max-sm:text-center sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-16'>
         <Logo />
         <Simbolo className='size-7 max-sm:hidden' />
-        <div className='flex flex-col gap-1 text-sm max-sm:items-center sm:items-end'>
+        <div className='flex flex-col gap-3 text-sm max-sm:items-center sm:items-end'>
+          <nav aria-label='Rodapé'>
+            <ul className='flex flex-wrap gap-x-5 gap-y-2 max-sm:justify-center'>
+              {links.map(link => (
+                <li key={link.href}>
+                  <Link href={link.href} className='hover:text-earth transition-colors'>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className='flex flex-col gap-1 max-sm:items-center sm:items-end'>
           <button
             type='button'
             onClick={copyEmail}
@@ -35,6 +56,7 @@ const Rodape = () => {
             {copied ? 'Copiado!' : email}
           </button>
           <span className='text-muted-foreground'>© {new Date().getFullYear()} Lá Vem História</span>
+          </div>
         </div>
       </div>
     </footer>

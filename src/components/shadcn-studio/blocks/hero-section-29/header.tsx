@@ -49,9 +49,9 @@ const Header = ({ navigationData, className }: HeaderProps) => {
       <div className='mx-auto flex h-full max-w-7xl items-center px-4 sm:px-6 lg:px-8'>
         <div className='flex w-full items-center justify-between gap-6'>
           {/* Logo */}
-          <a href='#'>
+          <Link href='/'>
             <Logo className='gap-3 [&_svg]:h-[2.125rem]' />
-          </a>
+          </Link>
 
           <div className='flex items-center gap-7.5'>
             {/* Navigation: os links já têm 12px de respiro, então o espaço até os botões fica em 30px */}
