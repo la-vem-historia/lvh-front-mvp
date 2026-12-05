@@ -4,7 +4,7 @@ import { MotionPreset } from '@/components/ui/motion-preset'
 import { DrawLine, WordsReveal } from '@/components/landing/motion'
 import Cta from '@/components/landing/cta'
 
-import livroTelas from '@/assets/landing/livro-telas.jpg'
+import livroTelas from '@/assets/landing/livro-telas.webp'
 
 const reveal = {
   fade: true,
