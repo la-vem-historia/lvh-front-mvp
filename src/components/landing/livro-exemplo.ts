@@ -2,9 +2,9 @@ import type { StaticImageData } from 'next/image'
 
 import type { Book, BookEntry } from '@/lib/lvh/types'
 
-import fotoAmigos from '@/assets/landing/fotos/amigos.jpg'
-import fotoIrmaos from '@/assets/landing/fotos/irmaos.jpg'
-import fotoTriciclo from '@/assets/landing/fotos/triciclo.jpg'
+import fotoAmigos from '@/assets/landing/fotos/amigos.webp'
+import fotoIrmaos from '@/assets/landing/fotos/irmaos.webp'
+import fotoTriciclo from '@/assets/landing/fotos/triciclo.webp'
 
 // O livro de exemplo da landing: a Maria, a mesma da conta de exemplo das telas do "Como funciona".
 // Pessoa e histórias inventadas. Serve para quem visita folhear um livro de verdade antes de começar o seu

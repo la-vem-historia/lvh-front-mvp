@@ -9,7 +9,7 @@ import { MotionPreset } from '@/components/ui/motion-preset'
 import { WordsReveal } from '@/components/landing/motion'
 import Cta from '@/components/landing/cta'
 
-import compartilharImage from '@/assets/landing/livro/janela-aberto.jpg'
+import compartilharImage from '@/assets/landing/livro/janela-aberto.webp'
 import fotosEVozImage from '@/assets/landing/produto/fotos-e-voz.png'
 import responderImage from '@/assets/landing/produto/responder.png'
 import jovemImage from '@/assets/landing/leitores/jovem.webp'

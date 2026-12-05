@@ -10,9 +10,9 @@ import { motion, useReducedMotion } from 'motion/react'
 
 import { cn } from '@/lib/utils'
 
-import capas from '@/assets/landing/livro/capas.jpg'
-import abertoDia from '@/assets/landing/livro/aberto-dia.jpg'
-import abertoNoite from '@/assets/landing/livro/aberto-noite.jpg'
+import capas from '@/assets/landing/livro/capas.webp'
+import abertoDia from '@/assets/landing/livro/aberto-dia.webp'
+import abertoNoite from '@/assets/landing/livro/aberto-noite.webp'
 
 // O livro de verdade, fotografado do próprio leitor com o livro de exemplo: as capas em cada cor, o livro aberto e
 // o mesmo livro no modo noite. As imagens saem da página /vitrine-livro (só no ambiente de desenvolvimento)
