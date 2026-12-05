@@ -27,9 +27,6 @@ const Hero = () => {
         <div className='relative flex items-center px-5 py-10 max-md:px-0 max-md:pt-[33px] max-md:pb-0 max-md:text-center sm:px-8 lg:absolute lg:text-white lg:inset-y-0 lg:left-0 lg:w-[48%] lg:pr-12 lg:pl-28 xl:w-[44%] xl:pr-16 xl:pl-32'>
           <div className='@container flex w-full max-w-[36.5rem] flex-col gap-10 max-md:max-w-none max-md:gap-[33px]'>
             <div className='flex flex-col gap-6 max-md:gap-2'>
-              <MotionPreset {...reveal} component='p' className='text-sm font-medium uppercase'>
-                Livro de memórias de família
-              </MotionPreset>
               {/* Duas linhas fixas no desktop: o tamanho acompanha a largura do bloco de texto.
                   No celular o título corre em texto contínuo e centralizado */}
               <WordsReveal
@@ -37,6 +34,9 @@ const Hero = () => {
                 delay={0.15}
                 lineClassName='max-md:inline lg:whitespace-nowrap'
                 className='font-heading text-[2.6rem] leading-[1.05] font-semibold tracking-[-0.01em] max-md:text-[2rem] max-md:leading-[1.14] md:text-5xl lg:text-[clamp(1.75rem,6.5cqw,2.5rem)] lg:leading-[1.1]'
+                // O sobretítulo entra no h1: é ele que diz ao Google o que o produto é
+                eyebrow='Livro de memórias de família'
+                eyebrowClassName='font-sans text-sm font-medium tracking-normal uppercase mb-6 max-md:mb-2'
               />
               <MotionPreset
                 {...reveal}

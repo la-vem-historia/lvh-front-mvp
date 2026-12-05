@@ -183,12 +183,24 @@ const Contato = () => {
   )
 }
 
+// As mesmas perguntas e respostas em dados estruturados, para os buscadores entenderem o FAQ
+const faqJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: questions.map(item => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: { '@type': 'Answer', text: item.answer }
+  }))
+}).replace(/</g, '\\u003c')
+
 const Duvidas = () => {
   // O formulário só aparece num modal, depois das perguntas: assim quem tem dúvida lê as respostas antes
   const [contactOpen, setContactOpen] = useState(false)
 
   return (
     <section id='duvidas' className='bg-paper scroll-mt-24'>
+      <script type='application/ld+json' dangerouslySetInnerHTML={{ __html: faqJsonLd }} />
       <div className='mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 py-24 max-md:gap-10 max-md:py-16 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-16 lg:py-32'>
         <MotionPreset {...reveal} className='flex flex-col gap-4 max-md:text-center lg:sticky lg:top-28 lg:col-span-5 lg:self-start'>
           <p className='text-sm font-medium uppercase'>Dúvidas frequentes</p>
@@ -215,7 +227,8 @@ const Duvidas = () => {
                   className='size-5 shrink-0 transition-transform duration-300 group-data-[panel-open]:rotate-45'
                 />
               </CollapsibleTrigger>
-              <CollapsibleContent className='h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-300 ease-out data-[ending-style]:h-0 data-[starting-style]:h-0'>
+              {/* hiddenUntilFound: a resposta fechada fica no HTML, para o Google e para a busca do navegador */}
+              <CollapsibleContent hiddenUntilFound className='h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-300 ease-out data-[ending-style]:h-0 data-[starting-style]:h-0'>
                 <p className='text-muted-foreground max-w-2xl pb-6 text-base leading-relaxed text-pretty max-md:text-center'>
                   {item.answer}
                 </p>

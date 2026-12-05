@@ -486,7 +486,7 @@ const writesAsWoman = (role?: string) => role !== 'Pai' && role !== 'Avô'
 
 type Reader = { recipientGender?: RecipientGender; childOf?: UserBook['childOf'] }
 
-const resolve = (text: string, role: string | undefined, reader: Reader) =>
+export const resolve = (text: string, role: string | undefined, reader: Reader) =>
   text.replace(/\[([arc]):([^|\]]*)\|([^\]]*)\]/g, (_, who: string, first: string, second: string) => {
     if (who === 'a') return writesAsWoman(role) ? first : second
     if (who === 'c') return reader.childOf === 'filha' ? second : first

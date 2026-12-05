@@ -20,7 +20,9 @@ export const WordsReveal = ({
   as = 'h1',
   className,
   lineClassName,
-  delay = 0
+  delay = 0,
+  eyebrow,
+  eyebrowClassName
 }: {
   // Uma quebra de linha (\n) força a linha seguinte, como no título do hero
   text: string
@@ -28,6 +30,9 @@ export const WordsReveal = ({
   className?: string
   lineClassName?: string
   delay?: number
+  // Sobretítulo que faz parte do título (ex.: o que o produto é, no h1 do hero): entra antes, com um fade
+  eyebrow?: string
+  eyebrowClassName?: string
 }) => {
   const Tag = motion[as]
   let order = 0
@@ -55,11 +60,21 @@ export const WordsReveal = ({
   return (
     <Tag
       className={className}
-      aria-label={lines.join(' ')}
+      aria-label={[eyebrow, lines.join(' ')].filter(Boolean).join(': ')}
       initial='hidden'
       whileInView='visible'
       viewport={{ once: true }}
     >
+      {eyebrow && (
+        <motion.span
+          aria-hidden='true'
+          className={cn('block', eyebrowClassName)}
+          variants={{ hidden: { opacity: 0, y: -24 }, visible: { opacity: 1, y: 0 } }}
+          transition={{ duration: 0.6, ease: 'easeOut' }}
+        >
+          {eyebrow}
+        </motion.span>
+      )}
       {lines.length > 1
         ? lines.map(line => (
             <span key={line} className={cn('block', lineClassName)}>
