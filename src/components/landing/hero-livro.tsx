@@ -10,9 +10,9 @@ import BookCover from '@/components/livro/book-cover'
 import { PAPER_STYLE } from '@/lib/lvh/paper'
 import { cn } from '@/lib/utils'
 
-import fotoAmigos from '@/assets/landing/fotos/amigos.jpg'
-import fotoIrmaos from '@/assets/landing/fotos/irmaos.jpg'
-import fotoTriciclo from '@/assets/landing/fotos/triciclo.jpg'
+import fotoAmigos from '@/assets/landing/fotos/amigos.webp'
+import fotoIrmaos from '@/assets/landing/fotos/irmaos.webp'
+import fotoTriciclo from '@/assets/landing/fotos/triciclo.webp'
 
 // Tudo em cqw: a cena escala junto com a coluna do hero, do celular ao desktop
 // A cena é um pouco mais alta que larga (10:11). O livro é o protagonista; as lembranças só espiam por trás dele

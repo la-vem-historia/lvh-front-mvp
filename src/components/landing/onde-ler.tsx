@@ -8,11 +8,11 @@ import { WordsReveal } from '@/components/landing/motion'
 import Cta from '@/components/landing/cta'
 import EmBreve from '@/components/landing/em-breve'
 
-import celularImage from '@/assets/landing/onde-ler/celular.jpg'
-import computadorImage from '@/assets/landing/onde-ler/computador.jpg'
-import impressoImage from '@/assets/landing/onde-ler/impresso.jpg'
-import kindleImage from '@/assets/landing/onde-ler/kindle.jpg'
-import tabletImage from '@/assets/landing/onde-ler/tablet.jpg'
+import celularImage from '@/assets/landing/onde-ler/celular.webp'
+import computadorImage from '@/assets/landing/onde-ler/computador.webp'
+import impressoImage from '@/assets/landing/onde-ler/impresso.webp'
+import kindleImage from '@/assets/landing/onde-ler/kindle.webp'
+import tabletImage from '@/assets/landing/onde-ler/tablet.webp'
 
 import { cn } from '@/lib/utils'
 
