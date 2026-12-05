@@ -10,10 +10,20 @@ import { Label } from '@/components/ui/label'
 import { useRefreshUser } from '@/components/app/session'
 
 import { formatGiftDate, monthsLabel, redeemGiftCard } from '@/lib/lvh/presente'
+import { cn } from '@/lib/utils'
 
 // Presente na conta: mostra até quando a assinatura está paga e deixa digitar um código novo.
-// Um segundo código soma os meses ao fim do primeiro
-const ResgatarPresente = ({ giftUntil, onChange }: { giftUntil?: string; onChange: () => void }) => {
+// Um segundo código soma os meses ao fim do primeiro. hideLabel: quando quem abre o campo já pergunta pelo código,
+// o rótulo fica só para leitores de tela
+const ResgatarPresente = ({
+  giftUntil,
+  onChange,
+  hideLabel = false
+}: {
+  giftUntil?: string
+  onChange: () => void
+  hideLabel?: boolean
+}) => {
   const refreshUser = useRefreshUser()
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -57,7 +67,10 @@ const ResgatarPresente = ({ giftUntil, onChange }: { giftUntil?: string; onChang
       )}
 
       <form onSubmit={redeem} className='flex flex-col gap-2'>
-        <Label htmlFor='codigo-presente' className='text-muted-foreground text-sm font-normal'>
+        <Label
+          htmlFor='codigo-presente'
+          className={cn('text-muted-foreground text-sm font-normal', hideLabel && 'sr-only')}
+        >
           Tem um código de presente?
         </Label>
         <div className='flex flex-col gap-2 sm:flex-row'>

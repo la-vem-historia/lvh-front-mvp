@@ -21,7 +21,7 @@ import EscolherPlano from '@/components/app/assinatura/escolher-plano'
 import CartaoAssinatura from '@/components/app/assinatura/cartao-assinatura'
 import type { AssinaturaActions } from '@/components/app/assinatura/acesso'
 
-import { TRIAL_DAYS } from '@/components/landing/teste-gratis'
+import { TRIAL_ANSWERS, TRIAL_DAYS } from '@/components/landing/teste-gratis'
 
 import { PLAN_PRICES, formatDay, type Access, type PlanInterval } from '@/lib/lvh/assinatura'
 import { formatPrice } from '@/lib/lvh/livros'
@@ -81,8 +81,8 @@ const copyOf = (access: Access): Copy => {
         title: 'Sua história está só começando.',
         line:
           access.reason === 'respostas'
-            ? `Você chegou às ${access.answered} respostas do teste, e todas estão guardadas. Assine para continuar de onde parou.`
-            : `Os ${TRIAL_DAYS} dias de teste acabaram. ${access.answered > 0 ? `As suas ${plural(access.answered, 'resposta está guardada', 'respostas estão guardadas')}.` : 'Nada do que você começou se perde.'} Assine para continuar de onde parou.`,
+            ? `Você chegou às ${TRIAL_ANSWERS} respostas do teste, e todas estão guardadas. Assine para continuar de onde parou.`
+            : `Os ${TRIAL_DAYS} dias de teste acabaram. ${access.answered > 0 ? 'As suas respostas estão guardadas.' : 'Nada do que você começou se perde.'} Assine para continuar de onde parou.`,
         locked: true
       }
 

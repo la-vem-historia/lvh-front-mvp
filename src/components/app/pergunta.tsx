@@ -73,7 +73,7 @@ const ToolButton = ({
           onClick={() => !disabled && onClick()}
           className={cn(
             'flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors [&_svg]:size-5',
-            pressed ? 'bg-foreground text-cream' : 'hover:bg-background',
+            pressed ? 'bg-foreground text-cream' : 'hover:bg-sand',
             disabled && 'cursor-not-allowed opacity-40 hover:bg-transparent',
             className
           )}
@@ -568,7 +568,9 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
             <p className='text-destructive px-6 pt-3 text-sm sm:px-8'>{recorder.error ?? error}</p>
           )}
 
-          {/* Todas as ferramentas à esquerda: o canto direito fica livre, onde a mão procura o "próxima" */}
+          {/* Todas as ferramentas à esquerda: o canto direito fica livre, onde a mão procura o "próxima".
+              Creme com sombra, como botões soltos sobre o papel: assim aparecem em qualquer fundo do editor.
+              O creme é translúcido para puxar a cor e a textura do papel escolhido */}
           <div id='ferramentas' className='flex scroll-mt-40 items-center gap-3 p-4 sm:p-5'>
             {dictation.supported && (
               <>
@@ -576,15 +578,15 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
                   label={dictation.listening ? 'Parar ditado' : 'Ditar: fale e o texto aparece'}
                   pressed={dictation.listening}
                   onClick={dictation.listening ? dictation.stop : dictation.start}
-                  className={cn('shrink-0', !dictation.listening && 'bg-sand hover:bg-stone/60')}
+                  className={cn('shadow-button shrink-0', !dictation.listening && 'bg-cream/55')}
                 >
                   <MicIcon />
                 </ToolButton>
-                <span aria-hidden='true' className='bg-border h-6 w-px shrink-0' />
+                <span aria-hidden='true' className='bg-foreground/20 h-6 w-px shrink-0' />
               </>
             )}
 
-            <div className='bg-sand flex shrink-0 items-center gap-1 rounded-full p-1'>
+            <div className='bg-cream/55 border-sand/60 shadow-button flex shrink-0 items-center gap-1 rounded-full border p-1'>
               {recorder.supported && !audio && (
                 <ToolButton
                   label={recorder.recording ? 'Parar gravação' : 'Gravar sua voz'}

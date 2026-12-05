@@ -17,7 +17,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 type Tone = 'calmo' | 'urgente' | 'travado' | 'alerta'
 
-type Banner = {
+export type Banner = {
   tone: Tone
   Icon: LucideIcon
   text: ReactNode
@@ -73,8 +73,7 @@ export const bannerOf = (access: Access): Banner | null => {
         Icon: LockIcon,
         text: (
           <>
-            O teste grátis acabou. Suas {plural(access.answered, 'resposta está guardada', 'respostas estão guardadas')}
-            : assine para continuar de onde parou.
+            O teste grátis acabou. Suas respostas estão guardadas: assine para continuar de onde parou.
           </>
         ),
         cta: { label: 'Assinar', href: '/app/assinatura' }
@@ -88,8 +87,8 @@ export const bannerOf = (access: Access): Banner | null => {
         Icon: GiftIcon,
         text: (
           <>
-            Seu presente acaba em <strong className='font-medium'>{formatDay(access.until)}</strong>. Assine para
-            continuar escrevendo depois.
+            Sua assinatura de presente termina em <strong className='font-medium'>{formatDay(access.until)}</strong>.
+            Escolha um plano para continuar escrevendo depois.
           </>
         ),
         cta: { label: 'Escolher plano', href: '/app/assinatura' }
@@ -148,14 +147,24 @@ const ctaVariant: Record<Tone, 'outline' | 'honey' | 'inverse'> = {
   alerta: 'inverse'
 }
 
-// A faixa em si, sem estado: a página de estados usa esta para mostrar todas lado a lado
+// Na página Assinatura, o mesmo aviso fica um tom mais escuro: ali ele é a situação da conta, não um lembrete
+const pageToneClassName: Record<Tone, string> = {
+  ...toneClassName,
+  calmo: 'bg-stone text-foreground',
+  urgente: 'bg-honey/60 text-foreground'
+}
+
+// A faixa em si, sem estado: a página de estados usa esta para mostrar todas lado a lado.
+// semBotao: na página Assinatura, onde os planos já estão logo abaixo e o botão só levaria para a mesma página
 export const AvisoAssinaturaView = ({
   banner,
   onDismiss,
+  semBotao = false,
   className
 }: {
   banner: Banner
   onDismiss?: () => void
+  semBotao?: boolean
   className?: string
 }) => {
   const { tone, Icon, text, cta, dismissible } = banner
@@ -163,13 +172,17 @@ export const AvisoAssinaturaView = ({
   return (
     <div
       role={tone === 'alerta' ? 'alert' : 'status'}
-      className={cn('flex items-center gap-4 rounded-2xl px-5 py-3 text-sm max-sm:flex-col max-sm:items-start', toneClassName[tone], className)}
+      className={cn(
+        'flex items-center gap-4 rounded-2xl px-5 py-3 text-sm max-sm:flex-col max-sm:items-start',
+        semBotao ? cn(pageToneClassName[tone], 'py-4') : toneClassName[tone],
+        className
+      )}
     >
       <p className='flex flex-1 items-start gap-3 text-pretty'>
         <Icon aria-hidden='true' className='mt-0.5 size-4 shrink-0' strokeWidth={1.75} />
         <span>{text}</span>
       </p>
-      <div className='flex shrink-0 items-center gap-2 max-sm:w-full max-sm:pl-7'>
+      <div className={cn('flex shrink-0 items-center gap-2 max-sm:w-full max-sm:pl-7', semBotao && 'hidden')}>
         <Button render={<Link href={cta.href} />} nativeButton={false} variant={ctaVariant[tone]} size='md'>
           {cta.label}
         </Button>

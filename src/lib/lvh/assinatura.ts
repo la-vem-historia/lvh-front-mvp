@@ -222,10 +222,13 @@ const accessOf = (subscription: Subscription, answered: number, giftUntil: strin
     return { kind: 'presente', until: giftUntil, daysLeft, ending: daysLeft <= GIFT_ENDING_DAYS, answered }
   }
 
-  // Teste: 14 dias ou 14 respostas, o que vier primeiro
+  // Teste: 14 dias ou 14 respostas, o que vier primeiro.
+  // Simulado, quem decide o estado são as datas: numa conta com mais respostas do que o teste permite, a conta
+  // das respostas encerraria qualquer teste simulado. Então ela para antes do aviso de "acabando"
+  const trialAnswered = subscription.simulated ? Math.min(answered, TRIAL_ANSWERS - ENDING_ANSWERS - 1) : answered
   const endsAt = addDays(new Date(subscription.trialStartedAt), TRIAL_DAYS).toISOString()
   const daysLeft = daysUntil(endsAt, now)
-  const answersLeft = Math.max(0, TRIAL_ANSWERS - answered)
+  const answersLeft = Math.max(0, TRIAL_ANSWERS - trialAnswered)
 
   if (daysLeft === 0 || answersLeft === 0) {
     return { kind: 'trial-encerrado', reason: answersLeft === 0 ? 'respostas' : 'dias', answered }
@@ -258,9 +261,13 @@ export async function getAccess(now = new Date()): Promise<Access> {
 // Escrever, gravar, trocar fotos e mudar a capa. Ler, compartilhar e baixar continuam liberados em qualquer estado
 export const canEdit = (access: Access) => access.kind !== 'trial-encerrado' && access.kind !== 'expirada'
 
-// Ainda não pagou nada: quem está no teste ou no presente vê o paywall de primeira assinatura
+// Tem assinatura: paga por ela mesma ou por um presente. O presente é só um pagamento que outra pessoa já fez;
+// a diferença é que, sem cartão, ele não renova sozinho. Quem está no teste ou encerrou vê os planos
 export const isSubscriber = (access: Access) =>
-  access.kind === 'ativa' || access.kind === 'cancelamento-agendado' || access.kind === 'pagamento-recusado'
+  access.kind === 'ativa' ||
+  access.kind === 'presente' ||
+  access.kind === 'cancelamento-agendado' ||
+  access.kind === 'pagamento-recusado'
 
 const update = async (change: (subscription: Subscription, now: Date) => Subscription) => {
   const email = await currentEmail()
