@@ -26,12 +26,16 @@ const RetornoCheckout = ({ checkoutId, canceled }: { checkoutId: string; cancele
 
     const started = Date.now()
     let timer: number | undefined
+    // Saiu da tela no meio de uma verificação: ela termina, mas não agenda outra nem mexe no estado
+    let cancelled = false
 
     const check = async () => {
       // Relê a assinatura: é aqui que o app processa os eventos do provedor que já chegaram
-      await refresh()
+      await refresh().catch(() => null)
 
       const session = await getCheckoutSession(checkoutId)
+
+      if (cancelled) return
 
       setKind(session?.item.kind ?? null)
 
@@ -54,7 +58,10 @@ const RetornoCheckout = ({ checkoutId, canceled }: { checkoutId: string; cancele
 
     timer = window.setTimeout(check, 300)
 
-    return () => window.clearTimeout(timer)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
   }, [checkoutId, canceled, refresh])
 
   const content: Record<Status, { Icon: typeof InfoIcon; text: string; className: string; spin?: boolean }> = {

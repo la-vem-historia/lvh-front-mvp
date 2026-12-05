@@ -16,7 +16,10 @@ import { useUpdateUser, useUser } from '@/components/app/session'
 import { AppleIcon, FacebookIcon, GoogleIcon } from '@/components/app/social-icons'
 import { pageTitleClassName, textLinkClassName } from '@/components/app/page-heading'
 
-import { changeProfile, countProfileOnlyAnswers, signOut, type LoginProvider } from '@/lib/lvh/api'
+import { AvisoTravado } from '@/components/app/assinatura/trava-edicao'
+import { useEditLocked } from '@/components/app/assinatura/acesso'
+
+import { changeProfile, countAnswersLostOnRoleChange, signOut, type LoginProvider } from '@/lib/lvh/api'
 import { resizeImage } from '@/lib/lvh/media'
 import { cn } from '@/lib/utils'
 
@@ -136,13 +139,26 @@ const Papel = () => {
   const [target, setTarget] = useState<string | null>(null)
   const [lostCount, setLostCount] = useState(0)
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const locked = useEditLocked()
   const current = roles.find(role => role.value === user.profile)
   // Troca só dentro da mesma geração: virar avô num livro para o filho mudaria quem recebe
   const others = roles.filter(role => role.value !== user.profile && role.grand === current?.grand)
 
+  // Quantas respostas saem do livro com o papel escolhido: depende do papel de destino
   useEffect(() => {
-    countProfileOnlyAnswers(user.profile).then(setLostCount)
-  }, [user.profile])
+    if (!target) return
+
+    let active = true
+
+    countAnswersLostOnRoleChange(user.profile, target).then(count => {
+      if (active) setLostCount(count)
+    })
+
+    return () => {
+      active = false
+    }
+  }, [user.profile, target])
 
   const cancel = () => {
     setChoosing(false)
@@ -153,9 +169,16 @@ const Papel = () => {
     if (!target) return
 
     setPending(true)
-    await changeProfile(target)
-    // A sessão guarda o usuário em memória: recarrega para todo o app ver o papel novo
-    window.location.reload()
+    setError(null)
+
+    try {
+      await changeProfile(target)
+      // A sessão guarda o usuário em memória: recarrega para todo o app ver o papel novo
+      window.location.reload()
+    } catch (reason) {
+      setError((reason as Error).message)
+      setPending(false)
+    }
   }
 
   return (
@@ -171,7 +194,9 @@ const Papel = () => {
         </div>
       )}
 
-      {!choosing && (
+      {locked && <AvisoTravado>O livro está fechado para edição, então o papel não pode ser trocado agora.</AvisoTravado>}
+
+      {!choosing && !locked && (
         <button
           type='button'
           onClick={() => setChoosing(true)}
@@ -181,7 +206,7 @@ const Papel = () => {
         </button>
       )}
 
-      {choosing && (
+      {choosing && !locked && (
         <div className='border-border flex flex-col gap-5 rounded-2xl border p-6'>
           <div className='flex flex-col gap-3'>
             <span className='text-sm font-medium'>Contar como</span>
@@ -252,6 +277,11 @@ const Papel = () => {
             >
               Cancelar
             </button>
+            {error && (
+              <p role='alert' className='text-destructive text-sm'>
+                {error}
+              </p>
+            )}
           </div>
         </div>
       )}

@@ -182,6 +182,14 @@ const Assinatura = ({ checkoutId, checkoutCanceled }: { checkoutId?: string; che
   // Relê os valores sempre que o status muda (assinou, cancelou, trocou de plano): o presente e o total dependem dele
   useEffect(load, [load, access])
 
+  // A página só aparece depois de carregar, então o navegador não acha a âncora sozinho (#vagas, vindo de Meus
+  // livros): rola até ela assim que as seções existem
+  const ready = Boolean(access && billing)
+
+  useEffect(() => {
+    if (ready && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
+  }, [ready])
+
   if (!access || !billing) return null
 
   // Um presente resgatado muda o estado (teste vira presente): relê a assinatura junto com os valores

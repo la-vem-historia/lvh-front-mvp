@@ -21,9 +21,8 @@ import EscolherPlano from '@/components/app/assinatura/escolher-plano'
 import CartaoAssinatura from '@/components/app/assinatura/cartao-assinatura'
 import type { AssinaturaActions } from '@/components/app/assinatura/acesso'
 
-import { TRIAL_ANSWERS, TRIAL_DAYS } from '@/components/landing/teste-gratis'
-
 import { PLAN_PRICES, formatDay, type Access, type PlanInterval } from '@/lib/lvh/assinatura'
+import { TRIAL_ANSWERS, TRIAL_DAYS } from '@/lib/lvh/precos'
 import { formatPrice } from '@/lib/lvh/livros'
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
@@ -76,6 +75,15 @@ const copyOf = (access: Access): Copy => {
       }
 
     case 'trial-encerrado':
+      if (access.reason === 'presente') {
+        return {
+          eyebrow: 'Presente encerrado',
+          title: 'Sua história está só começando.',
+          line: `Os meses de presente acabaram. ${access.answered > 0 ? 'As suas respostas estão guardadas.' : 'Nada do que você começou se perde.'} Assine para continuar de onde parou.`,
+          locked: true
+        }
+      }
+
       return {
         eyebrow: 'Teste grátis encerrado',
         title: 'Sua história está só começando.',
@@ -93,7 +101,9 @@ const copyOf = (access: Access): Copy => {
         line:
           access.reason === 'pagamento'
             ? 'A assinatura parou porque o pagamento não passou. Tudo o que você escreveu continua aqui: assine de novo e o livro abre para edição na hora.'
-            : 'Tudo o que você escreveu continua aqui. Assine de novo e o livro abre para edição na hora.',
+            : access.reason === 'pix'
+              ? 'O período pago com Pix acabou, e o Pix não renova sozinho. Tudo o que você escreveu continua aqui: assine de novo e o livro abre para edição na hora.'
+              : 'Tudo o que você escreveu continua aqui. Assine de novo e o livro abre para edição na hora.',
         locked: true
       }
 
@@ -130,17 +140,8 @@ const AtualizarPagamento = ({
   actions: AssinaturaActions
 }) => {
   const [pending, setPending] = useState(false)
-  const [done, setDone] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const price = access.interval === 'anual' ? PLAN_PRICES.anual : PLAN_PRICES.mensal
-
-  if (done) {
-    return (
-      <p role='status' className='bg-olive/15 flex items-start gap-3 rounded-2xl p-5 text-sm'>
-        <CircleCheckIcon aria-hidden='true' className='text-olive mt-0.5 size-4 shrink-0' />
-        Pagamento feito. Obrigado! Pode voltar a escrever.
-      </p>
-    )
-  }
 
   return (
     <div className='border-border flex flex-col gap-5 rounded-2xl border p-6'>
@@ -157,14 +158,26 @@ const AtualizarPagamento = ({
         disabled={pending}
         className='w-full sm:w-fit'
         onClick={async () => {
+          // A página do provedor abre no lugar desta: o botão fica esperando até ela carregar. A confirmação
+          // do pagamento aparece na volta, quando o provedor avisa (RetornoCheckout)
           setPending(true)
-          await actions.updatePaymentMethod()
-          setPending(false)
-          setDone(true)
+          setError(null)
+
+          try {
+            await actions.updatePaymentMethod()
+          } catch (reason) {
+            setError((reason as Error).message)
+            setPending(false)
+          }
         }}
       >
         Usar outro cartão e pagar {formatPrice(price)}
       </Button>
+      {error && (
+        <p role='alert' className='text-destructive text-sm'>
+          {error}
+        </p>
+      )}
       <p className='text-muted-foreground text-xs text-pretty'>
         Se preferir esperar, tentamos cobrar de novo no mesmo cartão nos próximos dias. Protótipo: nenhuma cobrança é
         feita.
@@ -176,7 +189,7 @@ const AtualizarPagamento = ({
 // Primeira assinatura (no teste, no presente, depois do teste ou voltando): escolhe o plano e assina
 export const Assinar = ({ access, actions }: { access: Access; actions: AssinaturaActions }) => {
   const [pending, setPending] = useState(false)
-  const [done, setDone] = useState<PlanInterval | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   const chargeNote =
     access.kind === 'trial' || access.kind === 'trial-acabando'
@@ -185,31 +198,31 @@ export const Assinar = ({ access, actions }: { access: Access; actions: Assinatu
         ? `A primeira cobrança é em ${formatDay(access.until)}, quando o presente acabar.`
         : 'A cobrança é feita hoje.'
 
-  if (done) {
-    return (
-      <div role='status' className='bg-olive/15 flex flex-col gap-4 rounded-2xl p-6'>
-        <p className='flex items-start gap-3 text-base'>
-          <CircleCheckIcon aria-hidden='true' className='text-olive mt-1 size-4 shrink-0' />
-          Pronto! Você assinou o plano {done}. Bom saber que essa história vai até o fim.
-        </p>
-        <Button render={<Link href='/app' />} nativeButton={false} variant='default' size='md' className='w-fit'>
-          Voltar para o livro
-        </Button>
-      </div>
-    )
-  }
-
   return (
-    <EscolherPlano
-      chargeNote={chargeNote}
-      pending={pending}
-      onChoose={async interval => {
-        setPending(true)
-        await actions.subscribe(interval)
-        setPending(false)
-        setDone(interval)
-      }}
-    />
+    <div className='flex flex-col gap-3'>
+      <EscolherPlano
+        chargeNote={chargeNote}
+        pending={pending}
+        onChoose={async (interval: PlanInterval) => {
+          // Assinar leva à página do provedor: o botão espera até ela abrir. A assinatura só aparece como feita na
+          // volta, quando o provedor confirma o pagamento (RetornoCheckout), nunca antes
+          setPending(true)
+          setError(null)
+
+          try {
+            await actions.subscribe(interval)
+          } catch (reason) {
+            setError((reason as Error).message)
+            setPending(false)
+          }
+        }}
+      />
+      {error && (
+        <p role='alert' className='text-destructive text-sm'>
+          {error}
+        </p>
+      )}
+    </div>
   )
 }
 
