@@ -12,6 +12,10 @@ declare module 'page-flip' {
     // Troca de página sem animação
     turnToPage(page: number): void
     getCurrentPageIndex(): number
+    // Quem desenha as folhas e as sombras; usado para trocar a sombra da folha virando
+    getRender(): unknown
+    // Quem calcula a virada; usado para a folha curvar menos, como papel mais encorpado
+    getFlipController(): unknown
     destroy(): void
   }
 }

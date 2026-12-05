@@ -103,7 +103,7 @@ const IndiceLivro = ({ pages, current, onJump, onClose }: IndiceLivroProps) => {
     <div
       role='dialog'
       aria-label='Índice do livro'
-      className='pointer-events-auto absolute top-16 left-3 z-20 flex max-h-[calc(100%-5rem)] w-[22rem] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-3xl bg-night/92 text-white shadow-[0_24px_60px_-20px_rgb(0_0_0/0.7)] backdrop-blur-xl sm:top-20 sm:left-5 sm:max-h-[calc(100%-6.5rem)]'
+      className='pointer-events-auto absolute top-16 right-3 z-20 flex max-h-[calc(100%-5rem)] w-[22rem] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-3xl bg-night/92 text-white shadow-[0_24px_60px_-20px_rgb(0_0_0/0.7)] backdrop-blur-xl sm:top-[8.5rem] sm:right-5 sm:max-h-[calc(100%-10.5rem)]'
       onKeyDown={event => {
         // Esc fecha só o índice, sem fechar o livro
         if (event.key === 'Escape') {

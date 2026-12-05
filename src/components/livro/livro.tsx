@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -16,10 +16,11 @@ import ComoLerEpub from '@/components/livro/como-ler-epub'
 import Compartilhar from '@/components/livro/compartilhar'
 import LeituraImersiva from '@/components/livro/leitura-imersiva'
 import LivroImpresso from '@/components/livro/livro-impresso'
-import Personalizar from '@/components/livro/personalizar'
+import Personalizar, { type BookDraft } from '@/components/livro/personalizar'
 
 import { getAudioLinks, getBook, getChapters } from '@/lib/lvh/api'
 import type { Book, UserBook } from '@/lib/lvh/types'
+import { cn } from '@/lib/utils'
 
 // Um botão só para baixar: o PDF para imprimir, o EPUB para leitores digitais ou a pasta do livro
 // (página que abre sem internet, fotos e áudios com os códigos impressos no livro)
@@ -137,18 +138,50 @@ const Livro = () => {
   const [book, setBook] = useState<Book | null>(null)
   const [totalQuestions, setTotalQuestions] = useState<number | null>(null)
   const [customizing, setCustomizing] = useState(false)
+  // Escolhas ainda não salvas do Personalizar: o livro da página aparece com elas, como prévia
+  const [draft, setDraft] = useState<BookDraft | null>(null)
+  // A prévia espera a pessoa parar de digitar um instante: cada mudança repagina o livro
+  const [previewDraft, setPreviewDraft] = useState<BookDraft | null>(null)
   // Modo de leitura em tela cheia, aberto pelo "Abrir o livro" da capa ou pelo botão de tela cheia
   const [reading, setReading] = useState(false)
   const closeReading = useCallback(() => setReading(false), [])
 
   useEffect(() => {
-    getBook(user).then(setBook)
+    // Depois de salvar, a prévia continua até o livro salvo chegar, para a capa não piscar a versão antiga
+    getBook(user).then(next => {
+      setBook(next)
+      setDraft(null)
+    })
     getChapters(user).then(chapters =>
       setTotalQuestions(chapters.reduce((total, chapter) => total + chapter.questions.length, 0))
     )
   }, [user])
 
-  if (!book) return null
+  useEffect(() => {
+    const timer = window.setTimeout(() => setPreviewDraft(draft), draft ? 180 : 0)
+
+    return () => window.clearTimeout(timer)
+  }, [draft])
+
+  const previewBook = useMemo(() => (book && previewDraft ? { ...book, ...previewDraft } : book), [book, previewDraft])
+
+  // Folha saindo do livro ao mexer no papel: fica alguns segundos e volta. Cliques seguidos a mantêm para fora
+  const [peekPaper, setPeekPaper] = useState(false)
+  const peekTimer = useRef<number | undefined>(undefined)
+  const showPaper = useCallback(() => {
+    setPeekPaper(true)
+    window.clearTimeout(peekTimer.current)
+    peekTimer.current = window.setTimeout(() => setPeekPaper(false), 3000)
+  }, [])
+
+  useEffect(() => () => window.clearTimeout(peekTimer.current), [])
+
+  const closeCustomizing = useCallback(() => {
+    setCustomizing(false)
+    setDraft(null)
+  }, [])
+
+  if (!book || !previewBook) return null
 
   const answered = book.chapters.reduce((total, chapter) => total + chapter.entries.length, 0)
 
@@ -156,56 +189,81 @@ const Livro = () => {
     // Altura da tela menos o header: com o livro inteiro visível, a página não rola.
     // Uma pré-visualização: o título e as ações à esquerda, a capa do livro à direita. Folhear é no modo de leitura
     <div className='mx-auto flex h-[calc(100svh-5rem)] min-h-[36rem] w-full max-w-7xl flex-col gap-8 px-4 pt-8 sm:px-6 lg:flex-row lg:gap-16 lg:px-16'>
-      <div className='flex flex-col gap-8 lg:w-64 lg:shrink-0'>
-        <div className='flex flex-col gap-3'>
-          <p className={eyebrowClassName}>O livro</p>
-          <h1 className={pageTitleClassName}>O seu livro</h1>
-          <p className='text-muted-foreground text-base'>
-            O livro cresce a cada resposta.
-            <br />
-            Hoje ele tem {answered}
-            {totalQuestions ? ` de ${totalQuestions}` : ''}{' '}
-            {answered === 1 && !totalQuestions ? 'resposta' : 'respostas'}.
-          </p>
-        </div>
-
-        {answered > 0 ? (
-          <div className='flex flex-wrap items-center gap-3 lg:flex-col lg:items-stretch lg:[&_button]:w-full'>
-            <Button
-              type='button'
-              variant='outline'
-              size='cta'
-              className='min-w-0 gap-2'
-              onClick={() => setCustomizing(true)}
-            >
-              Personalizar
-              <PaletteIcon className='size-5' />
-            </Button>
-            <Baixar book={book} />
-            <Compartilhar />
-            <LivroImpresso />
-          </div>
+      {/* Coluna da esquerda: o resumo do livro e as ações, ou o Personalizar no lugar delas. Personalizando, a
+          coluna alarga e rola sozinha (com folga dos lados, para o contorno das opções escolhidas não ser cortado), e o
+          livro ao lado vira a prévia ao vivo */}
+      <div
+        className={cn(
+          'flex flex-col lg:shrink-0',
+          customizing
+            ? '-mx-3 min-h-0 flex-1 overflow-y-auto px-3 [scrollbar-width:thin] lg:w-[34rem] lg:flex-none lg:pr-5'
+            : 'gap-8 lg:w-64'
+        )}
+      >
+        {customizing ? (
+          <Personalizar
+            onClose={closeCustomizing}
+            onSaved={() => setCustomizing(false)}
+            onDraftChange={setDraft}
+            onPaperChange={showPaper}
+          />
         ) : (
-          <div className='flex flex-col items-start gap-6'>
-            <p className='text-muted-foreground text-base'>
-              O seu livro ainda está em branco. Responda a primeira pergunta e veja a sua história começar a tomar forma
-              aqui.
-            </p>
-            <Button render={<Link href='/app' />} nativeButton={false} variant='honey' size='cta'>
-              Ir para as perguntas
-            </Button>
-          </div>
+          <>
+            <div className='flex flex-col gap-3'>
+              <p className={eyebrowClassName}>O livro</p>
+              <h1 className={pageTitleClassName}>O seu livro</h1>
+              <p className='text-muted-foreground text-base'>
+                O livro cresce a cada resposta.
+                <br />
+                Hoje ele tem {answered}
+                {totalQuestions ? ` de ${totalQuestions}` : ''}{' '}
+                {answered === 1 && !totalQuestions ? 'resposta' : 'respostas'}.
+              </p>
+            </div>
+
+            {answered > 0 ? (
+              <div className='flex flex-wrap items-center gap-3 lg:flex-col lg:items-stretch lg:[&_button]:w-full'>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='cta'
+                  className='min-w-0 gap-2'
+                  onClick={() => setCustomizing(true)}
+                >
+                  Personalizar
+                  <PaletteIcon className='size-5' />
+                </Button>
+                <Baixar book={book} />
+                <Compartilhar />
+                <LivroImpresso />
+              </div>
+            ) : (
+              <div className='flex flex-col items-start gap-6'>
+                <p className='text-muted-foreground text-base'>
+                  O seu livro ainda está em branco. Responda a primeira pergunta e veja a sua história começar a tomar
+                  forma aqui.
+                </p>
+                <Button render={<Link href='/app' />} nativeButton={false} variant='honey' size='cta'>
+                  Ir para as perguntas
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      {customizing && <Personalizar open onOpenChange={setCustomizing} />}
 
       {reading && <LeituraImersiva book={book} caption={`Um livro de ${book.author}`} onClose={closeReading} />}
 
       {/* Um leitor por vez: enquanto o modo de leitura está aberto, o da página sai de cena */}
       {answered > 0 && (
-        <div className='flex min-h-0 min-w-0 flex-1 flex-col'>
-          {!reading && <BookReader book={book} onOpenImmersive={() => setReading(true)} />}
+        <div className={cn('min-h-0 min-w-0 flex-1 flex-col', customizing ? 'hidden lg:flex' : 'flex')}>
+          {!reading && (
+            <BookReader
+              book={previewBook}
+              onOpenImmersive={() => setReading(true)}
+              peekPaper={customizing && peekPaper}
+            />
+          )}
         </div>
       )}
     </div>

@@ -6,6 +6,7 @@ import Link from 'next/link'
 
 import { Button } from '@/components/ui/button'
 import Section from '@/components/app/section'
+import { AnswerPaperSettings } from '@/components/app/papel'
 import { useUpdateUser, useUser } from '@/components/app/session'
 import { collaboratorLink } from '@/components/app/colaboradores-pergunta'
 import PerguntaDaSemana from '@/components/app/pergunta-da-semana'
@@ -240,6 +241,14 @@ const Configuracoes = () => (
       description='Um e-mail com a próxima pergunta do seu livro, no dia e no horário que combinam com a sua rotina.'
     >
       <PerguntaDaSemana />
+    </Section>
+
+    <Section
+      id='papel-da-resposta'
+      title='Papel da resposta'
+      description='A cor e o tipo de papel do cartão onde você escreve. O papel do livro fica em Personalizar o livro.'
+    >
+      <AnswerPaperSettings />
     </Section>
 
     <Section

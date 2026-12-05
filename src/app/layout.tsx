@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, IM_Fell_English, Inter } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import TintaFiltro from "@/components/livro/tinta-filtro";
 import AvisoCookies from "@/components/analytics/aviso-cookies";
 import GoogleAnalytics from "@/components/analytics/google-analytics";
 import "./globals.css";
@@ -55,6 +56,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         {/* Blocks do shadcn/studio usam Tooltip e quebram sem o provider */}
         <TooltipProvider>{children}</TooltipProvider>
+        <TintaFiltro />
         {/* Google Analytics só carrega depois que a pessoa aceita no aviso */}
         <AvisoCookies />
         <GoogleAnalytics />

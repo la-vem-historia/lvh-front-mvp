@@ -15,7 +15,7 @@ import { INK, PageView } from '@/components/livro/book-reader'
 import { PAGE_FORMATS, contentSize, paginate, type Page } from '@/components/livro/paginate'
 
 import { getAudioLinks, getBook } from '@/lib/lvh/api'
-import { PAPER } from '@/lib/lvh/paper'
+import { DEFAULT_PAPER, PAPER_COLORS } from '@/lib/lvh/paper'
 import type { Book } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +35,8 @@ const PAGES_ZOOM = 0.8
 type View = (typeof VIEWS)[number]['value']
 
 const PAPERS = [
-  { value: 'creme', label: 'Papel creme', hint: 'Para ler na tela, com a cor do livro.', color: PAPER },
+  // A cor deste vem do papel que a pessoa escolheu para o livro (bookPaper, mais abaixo)
+  { value: 'creme', label: 'Papel do livro', hint: 'Para ler na tela, com a cor que você escolheu para o livro.', color: PAPER_COLORS[DEFAULT_PAPER.color].hex },
   {
     value: 'branco',
     label: 'Papel branco',
@@ -93,11 +94,11 @@ const TextLines = ({ count }: { count: number }) => (
 )
 
 // Miniatura de uma página com a foto da própria pessoa: impressa ou no quadro tracejado
-const PageExample = ({ photo, mode }: { photo: string; mode: PhotoMode }) => (
+const PageExample = ({ photo, mode, color }: { photo: string; mode: PhotoMode; color: string }) => (
   <span
     aria-hidden='true'
     className='flex h-[124px] w-[88px] shrink-0 flex-col gap-2 rounded-[2px] px-2.5 py-3 shadow-[0_2px_8px_rgb(50_38_24/0.18)]'
-    style={{ backgroundColor: PAPER }}
+    style={{ backgroundColor: color }}
   >
     <span className='h-[3px] w-3/4 rounded-full bg-page-subtle' />
     <TextLines count={3} />
@@ -319,6 +320,8 @@ const LivroImpressao = () => {
   const zoom = view === 'paginas' ? PAGES_ZOOM : cellWidth / FORMAT.width || 0.3
   // Para a gráfica, sempre papel branco (o creme vem do próprio papel) e fotos impressas
   const paperOption = PAPERS.find(option => option.value === (grafica ? 'branco' : paper)) ?? PAPERS[0]
+  const bookPaper = PAPER_COLORS[book?.paper.color ?? DEFAULT_PAPER.color].hex
+  const colorOf = (option: (typeof PAPERS)[number]) => (option.value === 'creme' ? bookPaper : option.color)
   const photoOption = PHOTO_MODES.find(option => option.value === (grafica ? 'impressas' : photoMode)) ?? PHOTO_MODES[0]
   const pages = layout ? (grafica ? paginasDaGrafica(layout.pages) : layout.pages) : []
 
@@ -352,7 +355,7 @@ const LivroImpressao = () => {
           onGoTo={zoomedIn ? setZoomed : undefined}
           single
           audioLinks={links}
-          paperColor={paperOption.color}
+          paperColor={colorOf(paperOption)}
           photoSlots={photoOption.value === 'colar'}
         />
       </div>
@@ -545,7 +548,7 @@ const LivroImpressao = () => {
                   <span
                     aria-hidden='true'
                     className='border-border size-8 shrink-0 rounded-full border'
-                    style={{ backgroundColor: option.color }}
+                    style={{ backgroundColor: colorOf(option) }}
                   />
                   <span className='flex flex-col gap-1'>
                     <span className='text-sm font-medium'>{option.label}</span>
@@ -576,7 +579,7 @@ const LivroImpressao = () => {
                     onClick={() => setPhotoMode(option.value)}
                     className={optionClassName(photoMode === option.value)}
                   >
-                    <PageExample photo={photos[0]} mode={option.value} />
+                    <PageExample photo={photos[0]} mode={option.value} color={bookPaper} />
                     <span className='flex flex-col gap-1'>
                       <span className='text-sm font-medium'>{option.label}</span>
                       <span className={hintClassName(photoMode === option.value)}>{option.hint}</span>

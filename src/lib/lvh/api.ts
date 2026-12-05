@@ -16,6 +16,7 @@ import {
   type ApiUser
 } from './backend'
 import { bookTitle, DEFAULT_COVER_TITLE } from './livros'
+import { DEFAULT_PAPER } from './paper'
 import { chaptersFor, setBank, type BankChapter } from './perguntas'
 import type {
   Answer,
@@ -104,6 +105,8 @@ const BOOK_FIELDS = [
   'dedication',
   'coverColor',
   'coverPhoto',
+  'paper',
+  'photoCorners',
   'onboarded'
 ] as const
 
@@ -145,6 +148,8 @@ const withActiveBook = (user: User): User => {
     dedication: book?.dedication,
     coverColor: book?.coverColor,
     coverPhoto: book?.coverPhoto,
+    paper: book?.paper,
+    photoCorners: book?.photoCorners,
     onboarded: Boolean(book)
   }
 }
@@ -364,7 +369,8 @@ export async function updateUser(changes: UserChanges): Promise<User> {
 
   if (!current) throw new Error('Sessão expirada. Entre de novo.')
 
-  const { profile, coverTitle, bookName, dedication, coverColor, coverPhoto, ...accountChanges } = changes
+  const { profile, coverTitle, bookName, dedication, coverColor, coverPhoto, paper, photoCorners, ...accountChanges } =
+    changes
 
   // Ter livro é o que conta como onboarding feito; não é um campo da conta
   delete accountChanges.onboarded
@@ -384,7 +390,9 @@ export async function updateUser(changes: UserChanges): Promise<User> {
     ...('bookName' in changes && { bookName }),
     ...('dedication' in changes && { dedication }),
     ...('coverColor' in changes && { coverColor }),
-    ...('coverPhoto' in changes && { coverPhoto })
+    ...('coverPhoto' in changes && { coverPhoto }),
+    ...('paper' in changes && { paper }),
+    ...('photoCorners' in changes && { photoCorners })
   }
   const bookId = withActiveBook(current).activeBookId
 
@@ -858,6 +866,8 @@ export async function getBook(user: User): Promise<Book> {
     dedication: user.dedication?.trim() || undefined,
     coverColor: user.coverColor ?? 'verde',
     coverPhoto: user.coverPhoto,
+    paper: user.paper ?? DEFAULT_PAPER,
+    photoCorners: user.photoCorners ?? 'couro',
     year: new Date().getFullYear(),
     contributors: [...new Set(approvedNames)],
     // Os capítulos sem nenhuma resposta saem do livro e os que ficam são numerados em sequência: 1, 2, 3

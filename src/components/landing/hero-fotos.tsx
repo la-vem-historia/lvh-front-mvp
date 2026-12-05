@@ -7,9 +7,9 @@ import type { StaticImageData } from 'next/image'
 
 import { cn } from '@/lib/utils'
 
-import cama from '@/assets/landing/hero/cama.jpg'
-import biblioteca from '@/assets/landing/hero/biblioteca.jpg'
-import sofa from '@/assets/landing/hero/sofa.jpg'
+import cama from '@/assets/landing/hero/cama.webp'
+import biblioteca from '@/assets/landing/hero/biblioteca.webp'
+import sofa from '@/assets/landing/hero/sofa.webp'
 
 // Fotos do hero, que se alternam devagar. Todas seguem a mesma regra: a família à direita
 // e uma parede calma à esquerda, onde fica o texto. Para incluir uma foto, basta somá-la aqui

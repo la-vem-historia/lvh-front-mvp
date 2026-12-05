@@ -5,16 +5,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { Popover } from '@base-ui/react/popover'
-import { ExpandIcon, ListIcon, ShrinkIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
+import { ExpandIcon, ListIcon, MoonIcon, ShrinkIcon, SlidersHorizontalIcon, SunIcon, XIcon } from 'lucide-react'
 
 import BookReader from '@/components/livro/book-reader'
-import { CENAS, CENA_PADRAO, type CenaId } from '@/components/livro/cenas'
+import { LIGHTS_MS, NIGHT_LAMP, NIGHT_ROOM, NIGHT_SHADOW, NIGHT_SURFACE } from '@/components/livro/noite'
 
 import type { Book } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
 
 // Preferências de quem lê, guardadas só neste navegador
-const CENA_KEY = 'lvh:leitura-cena'
+const NOITE_KEY = 'lvh:leitura-noite'
 const PAGINAS_KEY = 'lvh:leitura-paginas'
 const VIRADA_KEY = 'lvh:leitura-virada'
 // Tempo parado até os controles sumirem e ficar só o livro
@@ -37,7 +37,7 @@ const savePreference = (key: string, value: string) => {
 }
 
 const glassClassName =
-  'flex items-center rounded-full bg-black/35 text-white backdrop-blur-md shadow-[0_8px_24px_-12px_rgb(0_0_0/0.6)]'
+  'flex items-center rounded-full bg-black/55 text-white backdrop-blur-md shadow-[0_8px_24px_-12px_rgb(0_0_0/0.6)]'
 const sectionTitleClassName = 'text-[0.6875rem] font-medium tracking-[0.12em] text-white/60 uppercase'
 const iconButtonClassName =
   'flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 [&_svg]:size-[1.125rem]'
@@ -50,16 +50,11 @@ type LeituraImersivaProps = {
   onClose?: () => void
 }
 
-// Modo de leitura: o livro aberto sobre uma superfície (madeira ou linho), em tela cheia,
-// sem nada do site em volta. Os controles aparecem ao mexer o mouse ou tocar, e somem sozinhos
+// Modo de leitura: o livro aberto em tela cheia, sobre o mesmo creme do site, sem nada em volta. À noite, as luzes
+// apagam e fica só a luz de leitura sobre o livro. Os controles aparecem ao mexer o mouse ou tocar, e somem sozinhos
 const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
-  // Um fundo salvo que deixou de existir volta para o padrão, com a bolinha certa marcada
-  const [cena, setCena] = useState<CenaId>(() => {
-    const saved = readPreference<CenaId>(CENA_KEY, CENA_PADRAO)
-
-    return CENAS.some(item => item.id === saved) ? saved : CENA_PADRAO
-  })
-  const [paginas, setPaginas] = useState(() => readPreference<'duas' | 'uma'>(PAGINAS_KEY, 'duas'))
+  const [noite, setNoite] = useState(() => readPreference<'ligado' | 'desligado'>(NOITE_KEY, 'desligado') === 'ligado')
+  const [paginas, setPaginas] = useState(() => readPreference<'duas' | 'uma'>(PAGINAS_KEY, 'uma'))
   const [virada, setVirada] = useState(() => readPreference(VIRADA_KEY, 'ligada') === 'ligada')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsOpenRef = useRef(false)
@@ -69,8 +64,6 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
   const [fullscreen, setFullscreen] = useState(false)
   const idleTimer = useRef<number | undefined>(undefined)
   const hovering = useRef(false)
-
-  const scene = CENAS.find(item => item.id === cena) ?? CENAS[0]
 
   // Qualquer movimento mostra os controles; parado, eles somem (menos com o mouse em cima deles)
   const wake = useCallback(() => {
@@ -129,9 +122,11 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
     }
   }, [wake, onClose, openIndex])
 
-  const chooseScene = (id: CenaId) => {
-    setCena(id)
-    savePreference(CENA_KEY, id)
+  const toggleNoite = () => {
+    const next = !noite
+
+    setNoite(next)
+    savePreference(NOITE_KEY, next ? 'ligado' : 'desligado')
   }
 
   const choosePaginas = (value: 'duas' | 'uma') => {
@@ -156,27 +151,6 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
   const singlePage = paginas === 'uma'
   const animate = virada && !singlePage
 
-  const swatches = (kind: 'textura' | 'cor') => (
-    <div role='radiogroup' aria-label={kind === 'textura' ? 'Texturas' : 'Cores'} className='flex gap-2'>
-      {CENAS.filter(item => item.kind === kind).map(item => (
-        <button
-          key={item.id}
-          type='button'
-          role='radio'
-          aria-checked={cena === item.id}
-          aria-label={item.label}
-          title={item.label}
-          onClick={() => chooseScene(item.id)}
-          className={cn(
-            'size-9 cursor-pointer rounded-full ring-offset-2 ring-offset-night transition-[box-shadow,scale] hover:scale-110',
-            cena === item.id ? 'ring-2 ring-white' : 'ring-1 ring-white/25'
-          )}
-          style={item.swatch}
-        />
-      ))}
-    </div>
-  )
-
   const toggleFullscreen = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
     else document.documentElement.requestFullscreen().catch(() => {})
@@ -189,16 +163,17 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
       aria-label={`Lendo ${caption ?? 'o livro'}`}
       onPointerMove={wake}
       onPointerDown={wake}
-      className={cn('fixed inset-0 z-[70] flex flex-col', !visible && 'cursor-none')}
-      style={scene.style}
+      className={cn('bg-background fixed inset-0 z-[70] flex flex-col', !visible && 'cursor-none')}
     >
-      {/* Luz de abajur: o centro mais claro, as bordas caindo para a sombra */}
+      {/* A superfície na penumbra, iluminada só pela luz de leitura: clara em volta do livro, escura nas bordas */}
       <div
         aria-hidden='true'
-        className='pointer-events-none absolute inset-0'
+        className='pointer-events-none absolute inset-0 transition-opacity ease-in-out'
         style={{
-          background:
-            'radial-gradient(ellipse 70% 65% at 50% 46%, rgb(255 236 200 / 0.16), transparent 70%), radial-gradient(ellipse at 50% 50%, transparent 45%, rgb(20 12 4 / 0.5) 100%)'
+          backgroundColor: NIGHT_ROOM,
+          backgroundImage: NIGHT_SURFACE,
+          opacity: noite ? 1 : 0,
+          transitionDuration: `${LIGHTS_MS}ms`
         }}
       />
 
@@ -206,19 +181,30 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
         book={book}
         immersive
         controlsVisible={visible}
-        shadow={scene.shadow}
+        shadow={noite ? NIGHT_SHADOW : undefined}
         singlePage={singlePage}
         animate={animate}
         indexOpen={indexOpen}
         onIndexOpenChange={openIndex}
+        darkSurface={noite}
+        lighting={
+          // A luz de leitura sobre o livro: em multiplicação, esquenta o meio das páginas e deixa as bordas do livro
+          // e o quarto na penumbra. Fica por baixo das setas e da régua, que continuam legíveis
+          <div
+            aria-hidden='true'
+            className='pointer-events-none absolute inset-0 mix-blend-multiply transition-opacity ease-in-out'
+            style={{ background: NIGHT_LAMP, opacity: noite ? 1 : 0, transitionDuration: `${LIGHTS_MS}ms` }}
+          />
+        }
       />
 
-      {/* De quem é o livro: só texto, centralizado acima do livro, para não parecer mais um botão */}
-      {caption && (
+      {/* De quem é o livro: só texto, centralizado acima do livro, para não parecer mais um botão. Com uma página
+          por vez o livro sobe até quase o topo da tela, e o texto ficaria em cima dele */}
+      {caption && !singlePage && (
         <p
           className={cn(
             'pointer-events-none absolute inset-x-0 top-0 truncate px-48 pt-7 text-center text-sm transition-opacity duration-500 max-md:hidden',
-            scene.light ? 'text-night/75' : 'text-white/80 [text-shadow:0_1px_3px_rgb(0_0_0/0.5)]',
+            noite ? 'text-white/60' : 'text-night/75',
             visible ? 'opacity-100' : 'opacity-0'
           )}
         >
@@ -226,34 +212,28 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
         </p>
       )}
 
-      {/* Barra de cima: índice à esquerda; ajustes, tela cheia e sair à direita */}
+      {/* Controles no canto de cima à direita: modo noite, ajustes, tela cheia e sair; o índice logo abaixo */}
       <div
         onPointerEnter={() => (hovering.current = true)}
         onPointerLeave={() => (hovering.current = false)}
         className={cn(
-          'absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3 transition-opacity duration-500 sm:p-5',
+          'absolute top-0 right-0 flex flex-col items-end gap-3.5 p-3 transition-opacity duration-500 sm:p-5',
           visible ? 'opacity-100' : 'pointer-events-none opacity-0'
         )}
       >
-        <div className='flex min-w-0 items-center gap-2'>
-          <button
-            type='button'
-            onClick={() => openIndex(!indexOpen)}
-            aria-expanded={indexOpen}
-            className={cn(
-              glassClassName,
-              'cursor-pointer gap-2 px-4 py-2.5 text-sm transition-colors hover:bg-black/50',
-              indexOpen && 'bg-black/55'
-            )}
-          >
-            <ListIcon className='size-4' />
-            Índice
-          </button>
-        </div>
-
-        <div className='flex flex-wrap items-center justify-end gap-2'>
-          <div className={cn(glassClassName, 'gap-0.5 p-1')}>
-            {/* Ajustes da leitura: fundo, uma ou duas páginas e a animação da folha */}
+        <div className='flex flex-col items-end gap-3.5'>
+          <div className={cn(glassClassName, 'gap-0.5 p-1', noite && 'bg-white/10')}>
+            <button
+              type='button'
+              onClick={toggleNoite}
+              aria-pressed={noite}
+              aria-label={noite ? 'Acender as luzes' : 'Modo noite'}
+              title={noite ? 'Acender as luzes' : 'Modo noite'}
+              className={iconButtonClassName}
+            >
+              {noite ? <SunIcon /> : <MoonIcon />}
+            </button>
+            {/* Ajustes da leitura: uma ou duas páginas e a animação da folha */}
             <Popover.Root open={settingsOpen} onOpenChange={openSettings}>
               <Popover.Trigger
                 aria-label='Ajustes da leitura'
@@ -269,18 +249,6 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
                     onPointerLeave={() => (hovering.current = false)}
                     className='flex w-[19rem] flex-col gap-5 rounded-3xl bg-night/90 p-5 text-white shadow-[0_24px_60px_-20px_rgb(0_0_0/0.7)] backdrop-blur-xl outline-none'
                   >
-                    <section className='flex flex-col gap-3'>
-                      <p className={sectionTitleClassName}>Fundo</p>
-                      <div className='flex flex-col gap-2'>
-                        <span className='text-sm text-white/80'>Texturas</span>
-                        {swatches('textura')}
-                      </div>
-                      <div className='flex flex-col gap-2'>
-                        <span className='text-sm text-white/80'>Cores</span>
-                        {swatches('cor')}
-                      </div>
-                    </section>
-
                     {/* Em telas estreitas só cabe uma página, então a escolha nem aparece */}
                     <section className='flex flex-col gap-3 max-[819px]:hidden'>
                       <p className={sectionTitleClassName}>Páginas</p>
@@ -364,6 +332,20 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
               </button>
             )}
           </div>
+          <button
+            type='button'
+            onClick={() => openIndex(!indexOpen)}
+            aria-expanded={indexOpen}
+            className={cn(
+              glassClassName,
+              'cursor-pointer gap-2 px-4 py-2.5 text-sm transition-colors',
+              noite ? 'bg-white/10 hover:bg-white/20' : 'hover:bg-black/65',
+              indexOpen && (noite ? 'bg-white/20' : 'bg-black/70')
+            )}
+          >
+            <ListIcon className='size-4' />
+            Índice
+          </button>
         </div>
       </div>
     </div>,

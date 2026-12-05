@@ -24,6 +24,7 @@ import Lightbox from '@/components/app/lightbox'
 import { eyebrowClassName, overlayDescriptionClassName, overlayTitleClassName, pageTitleClassName } from '@/components/app/page-heading'
 import { useUser } from '@/components/app/session'
 import { recipientOf } from '@/lib/lvh/livros'
+import { paperStyle } from '@/lib/lvh/paper'
 import { useDictation } from '@/components/app/use-dictation'
 import { useRecorder } from '@/components/app/use-recorder'
 
@@ -500,7 +501,10 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
 
         {/* A resposta fica num cartão: o texto ocupa quase tudo e as ferramentas moram no rodapé dele.
           Ditar fica sozinho à esquerda, porque escreve no próprio campo; voz, foto e convite ficam juntos à direita */}
-        <div className='bg-paper border-border/70 focus-within:border-border flex min-h-0 flex-1 flex-col rounded-[2rem] border shadow-[0_28px_50px_-34px_rgb(60_45_30/0.35)] transition-colors'>
+        <div
+          className='bg-paper flex min-h-0 flex-1 flex-col rounded-[2rem] shadow-[0_28px_50px_-34px_rgb(60_45_30/0.35)]'
+          style={paperStyle(user.answerPaper ?? user.paper)}
+        >
           <textarea
             ref={textareaRef}
             value={text}

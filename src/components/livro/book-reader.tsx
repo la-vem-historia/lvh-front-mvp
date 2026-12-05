@@ -8,7 +8,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type PointerEvent
+  type PointerEvent,
+  type ReactNode
 } from 'react'
 
 import { createPortal } from 'react-dom'
@@ -31,6 +32,7 @@ import AudioMark from '@/components/livro/audio-mark'
 import AudioQr from '@/components/livro/audio-qr'
 import IndiceLivro, { fold } from '@/components/livro/indice-livro'
 import BookCover, { BookBack, coverColors } from '@/components/livro/book-cover'
+import Cantoneiras from '@/components/livro/cantoneiras'
 import {
   PAGE_FORMATS,
   blockClassName,
@@ -43,11 +45,15 @@ import {
   type PageFormat
 } from '@/components/livro/paginate'
 
-import { PAPER, PAPER_STYLE } from '@/lib/lvh/paper'
-import type { Book } from '@/lib/lvh/types'
+import { clothStyle } from '@/lib/lvh/cloth'
+import { PAPER_COLORS, paperStyle } from '@/lib/lvh/paper'
+import type { Book, PhotoCorners } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
 
 const MAX_SCALE = 1.35
+// No modo de leitura o livro pode crescer bem mais: muita gente que vai ler enxerga pouco, e o texto precisa
+// ficar grande em telas grandes
+const IMMERSIVE_MAX_SCALE = 1.8
 // Zoom por cima do tamanho que cabe na tela: 100% é o livro inteiro visível
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2]
 // Tinta: marrom-grafite quente, como tinta de gráfica, nunca preto puro
@@ -62,12 +68,15 @@ const PhotoPrint = ({
   block,
   maxWidth,
   maxHeight,
-  still
+  still,
+  corners
 }: {
   block: Extract<FlowBlock, { type: 'photo' }>
   maxWidth: number
   maxHeight: number
   still?: boolean
+  // Cantoneiras que prendem a foto na página, as mesmas da capa
+  corners: PhotoCorners
 }) => {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
@@ -80,7 +89,7 @@ const PhotoPrint = ({
         disabled={still}
         aria-label={`Ampliar a foto: ${block.alt}`}
         className={cn(
-          'inline-flex cursor-zoom-in flex-col disabled:cursor-default disabled:hover:scale-100 rounded-[2.5px] bg-page p-[7px] shadow-[0_1px_2px_rgb(60_45_30/0.12),0_3px_10px_rgb(60_45_30/0.16)] transition-transform hover:scale-[1.02]',
+          'relative inline-flex cursor-zoom-in flex-col disabled:cursor-default disabled:hover:scale-100 rounded-[2.5px] bg-page p-[7px] shadow-[0_1px_2px_rgb(60_45_30/0.12),0_3px_10px_rgb(60_45_30/0.16)] transition-transform hover:scale-[1.02]',
           block.caption || still ? 'pb-2' : 'pb-[7px]'
         )}
         style={{ transform: `rotate(${block.tilt * 1.2}deg)` }}
@@ -100,6 +109,7 @@ const PhotoPrint = ({
             {block.caption}
           </span>
         )}
+        <Cantoneiras kind={corners} size='24px' offset='3px' />
       </button>
       {open && <Lightbox src={block.src} alt={block.alt} onClose={close} />}
     </>
@@ -148,13 +158,15 @@ const FlowBlockView = ({
   author,
   width,
   audioLinks,
-  photoSlots
+  photoSlots,
+  corners
 }: {
   block: FlowBlock
   author: string
   width: number
   audioLinks?: Record<number, string>
   photoSlots?: boolean
+  corners: PhotoCorners
 }) => {
   const className = blockClassName(block)
   const height = blockHeight(block)
@@ -177,6 +189,7 @@ const FlowBlockView = ({
               maxWidth={width - 24}
               maxHeight={(height ?? 0) - 40}
               still={Boolean(audioLinks)}
+              corners={corners}
             />
           )}
         </div>
@@ -243,6 +256,8 @@ export const PageView = ({
         author={book.author}
         color={book.coverColor}
         photo={book.coverPhoto}
+        photoPlaceholder
+        photoCorners={book.photoCorners}
         year={book.year}
         className='aspect-auto h-full rounded-r-[5px]'
       />
@@ -272,7 +287,7 @@ export const PageView = ({
     <div
       className={cn('book-type relative size-full', corners)}
       style={{
-        ...(paperColor ? { backgroundColor: paperColor } : PAPER_STYLE),
+        ...(paperColor ? { backgroundColor: paperColor } : paperStyle(book.paper)),
         color: INK,
         padding: `${format.marginY}px ${format.marginX}px`,
         boxShadow: paperColor ? undefined : PAPER_EDGE
@@ -352,6 +367,7 @@ export const PageView = ({
               width={content.width}
               audioLinks={audioLinks}
               photoSlots={photoSlots}
+              corners={book.photoCorners}
             />
           ))}
         </div>
@@ -381,67 +397,216 @@ export const PageView = ({
   )
 }
 
-// Sombra do livro sobre a mesa; acompanha o formato das páginas, inclusive a capa sozinha
-const BOOK_SHADOW = 'drop-shadow(0 22px 26px rgb(50 38 24 / 0.28))'
+// Sombra larga do livro sobre a mesa. A luz vem do alto, à direita: a sombra cai para a esquerda e um pouco
+// para baixo, do lado da lombada, como nas fotos de livro de verdade. Acompanha o formato do livro
+const BOOK_SHADOW = 'drop-shadow(-8px 6px 9px rgb(50 38 24 / 0.32)) drop-shadow(-28px 18px 38px rgb(50 38 24 / 0.26))'
 
 // Botões de vidro escuro do modo de leitura: legíveis sobre madeira ou tecido
 const glassButtonClassName =
-  'pointer-events-auto flex cursor-pointer items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-md transition-[background-color,opacity] hover:bg-black/50 disabled:pointer-events-none disabled:opacity-0'
+  'pointer-events-auto flex cursor-pointer items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-[background-color,opacity] hover:bg-black/65 disabled:pointer-events-none disabled:opacity-0'
+
+// Sombra da folha virando, no lugar da que vem com a biblioteca. A original vai de escuro a quase transparente e
+// volta a escurecer: a faixa clara no meio parece reflexo, de papel couché. Papel fosco não brilha: a sombra só
+// esmaece a partir da dobra, num tom quente de papel
+type FlipRender = {
+  drawInnerShadow: () => void
+  innerShadow: HTMLElement | null
+  shadow: { opacity: number } | null
+  getDirection: () => number
+}
+
+const applyMattePageShadow = (flip: PageFlip) => {
+  const render = flip.getRender() as FlipRender | null
+
+  if (!render || typeof render.drawInnerShadow !== 'function') return
+
+  const draw = render.drawInnerShadow.bind(render)
+
+  render.drawInnerShadow = () => {
+    draw()
+    if (!render.innerShadow || !render.shadow) return
+
+    const opacity = render.shadow.opacity
+    const toward = render.getDirection() === 0 ? 'to left' : 'to right'
+
+    render.innerShadow.style.background = `linear-gradient(${toward}, rgb(45 32 18 / ${opacity * 0.7}) 0%, rgb(45 32 18 / ${opacity * 0.38}) 9%, rgb(45 32 18 / ${opacity * 0.14}) 32%, rgb(45 32 18 / 0) 100%)`
+  }
+}
+
+// Papel encorpado: na virada pelas setas e pelo teclado, a biblioteca começa levantando a ponta da folha em 1/10
+// da altura, e é isso que faz a folha enrolar como papel fino. Levantando bem menos, a dobra fica quase reta e a
+// folha vira mais inteira, firme, como papel de gramatura maior. O resto é a mesma conta da biblioteca
+const PAGE_LIFT = 1 / 26
+
+type FlipController = {
+  app: { getSettings: () => { disableFlipByClick: boolean } }
+  calc: { getCorner: () => string; calc: (point: { x: number; y: number }) => void } | null
+  render: { finishAnimation: () => void }
+  flip: (globalPos: { x: number; y: number }) => void
+  isPointOnCorners: (globalPos: { x: number; y: number }) => boolean
+  start: (globalPos: { x: number; y: number }) => boolean
+  getBoundsRect: () => { height: number; pageWidth: number }
+  setState: (state: string) => void
+  animateFlippingTo: (start: { x: number; y: number }, dest: { x: number; y: number }, isTurned: boolean) => void
+}
+
+const applyHeavierPaper = (flip: PageFlip) => {
+  const controller = flip.getFlipController() as FlipController | null
+
+  if (!controller || typeof controller.animateFlippingTo !== 'function') return
+
+  controller.flip = globalPos => {
+    if (controller.app.getSettings().disableFlipByClick && !controller.isPointOnCorners(globalPos)) return
+    if (controller.calc !== null) controller.render.finishAnimation()
+    if (!controller.start(globalPos) || !controller.calc) return
+
+    const rect = controller.getBoundsRect()
+    const lift = rect.height * PAGE_LIFT
+    const bottom = controller.calc.getCorner() === 'bottom'
+    const from = { x: rect.pageWidth - lift, y: bottom ? rect.height - lift : lift }
+
+    controller.setState('flipping')
+    controller.calc.calc(from)
+    controller.animateFlippingTo(from, { x: -rect.pageWidth, y: bottom ? rect.height : 0 }, true)
+  }
+}
+
+// Perto da costura a folha não fica plana: ela curva para dentro do miolo, e a borda de cima e a de baixo descem um
+// pouquinho junto da lombada. Uma máscara com esse contorno recorta a página (e o que está sobre ela).
+// Em porcentagem da página: a curva começa longe da costura, quase reta, e só desce de verdade perto dela
+const GUTTER_CURVE = { width: 42, depth: 1.3 }
+
+const gutterMask = (side: 'left' | 'right') => {
+  const { width, depth } = GUTTER_CURVE
+  // Desenhada com a costura à direita; para a costura à esquerda, a mesma forma espelhada
+  const start = 100 - width
+  // Curva que sai na horizontal (sem quina) e vai inclinando até a costura
+  const path =
+    `M0 0 H${start} C${100 - width * 0.45} 0 ${100 - width * 0.08} ${depth * 0.3} 100 ${depth} ` +
+    `V${100 - depth} C${100 - width * 0.08} ${100 - depth * 0.3} ${100 - width * 0.45} 100 ${start} 100 H0 Z`
+  const flip = side === 'left' ? " transform='translate(100 0) scale(-1 1)'" : ''
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><path d='${path}'${flip}/></svg>`
+
+  return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`
+}
+
+const GUTTER_MASKS = { left: gutterMask('left'), right: gutterMask('right') }
+
+// A costura fica do lado de dentro: à direita na página da esquerda, à esquerda na da direita
+const gutterCurve = (side: 'left' | 'right'): CSSProperties => ({
+  maskImage: GUTTER_MASKS[side],
+  WebkitMaskImage: GUTTER_MASKS[side],
+  maskSize: '100% 100%',
+  WebkitMaskSize: '100% 100%',
+  maskRepeat: 'no-repeat',
+  WebkitMaskRepeat: 'no-repeat'
+})
+
+// Quanto da folha sai para fora da capa (fração da largura da página) e quanto tempo leva para sair ou voltar
+const PEEK_OUT = 0.72
+const PEEK_MS = 700
+
+// Folha de amostra que sai de dentro do livro fechado, para ver o papel escolhido com texto em cima: uma resposta
+// de verdade do livro, com a mesma tipografia das páginas. Fica atrás da capa e desliza pela borda da frente
+const PaperPeek = ({ book, format, out }: { book: Book; format: PageFormat; out: boolean }) => {
+  const entry = book.chapters.flatMap(chapter => chapter.entries).find(item => item.answer?.text.trim())
+  const paragraphs = (entry?.answer?.text ?? '')
+    .split(/\n+/)
+    .map(text => text.trim())
+    .filter(Boolean)
+
+  return (
+    <div
+      aria-hidden='true'
+      className='book-type absolute overflow-hidden rounded-r-[3px]'
+      style={{
+        left: 2,
+        top: 4,
+        width: format.width - 4,
+        height: format.height - 8,
+        padding: `${format.marginY}px ${format.marginX}px`,
+        ...paperStyle(book.paper),
+        color: INK,
+        boxShadow: `${PAPER_EDGE}, 2px 2px 6px rgb(60 45 30 / 0.18)`,
+        transform: `translateX(${out ? format.width * PEEK_OUT : 0}px)`,
+        transition: `transform ${PEEK_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+      }}
+    >
+      {entry && (
+        <>
+          <p className={blockClassName({ type: 'question', text: entry.question.text })}>{entry.question.text}</p>
+          {paragraphs.map((text, index) => (
+            <p key={index} className={blockClassName({ type: 'paragraph', text, lead: index === 0 })}>
+              {text}
+            </p>
+          ))}
+        </>
+      )}
+    </div>
+  )
+}
 
 // Duração da virada de página, também usada para o livro deslizar ao abrir e fechar
-const FLIP_MS = 650
+const FLIP_MS = 560
 
 // Folga ao redor do livro: cabe a sombra e a folha que se levanta ao virar, sem cortes nem rolagem
 const STAGE_PAD_X = 56
 const STAGE_PAD_Y = 40
-// Corpo do livro por trás das páginas: a capa dura sobrando nas bordas e a pilha de folhas de cada lado.
-// A pilha engrossa do lado que já foi lido e afina do lado que falta, como num livro de verdade.
-// Medidas em unidades da página (escalam junto com o livro)
-const BOARD = 7
-const MAX_SHEETS = 9
-const MIN_SHEETS = 3
-const SHEET_STEP = { x: 0.8, y: 0.6 }
-// Quanto a pilha mais grossa avança para fora da página: a capa precisa sobrar além disso
-const STACK = { x: MAX_SHEETS * SHEET_STEP.x, y: MAX_SHEETS * SHEET_STEP.y }
-const BOARD_EDGE = 'inset 0 0 0 1px rgb(0 0 0 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.08)'
-const SHEET_EDGE = 'inset 0 0 0 0.6px rgb(100 80 52 / 0.5)'
+// Corpo do livro por trás das páginas, visto de cima como numa foto de mesa. Medidas em unidades da página
+// (escalam junto com o livro).
+// Fechado: só a capa e, do lado da lombada, a curva do dorso. O miolo fica todo escondido pela capa dura.
+// Aberto: a capa dura sobra um pouco em volta e, ao lado de cada página, aparece o miolo de perfil, uma faixa de
+// folhas finas que engrossa do lado já lido e afina do lado que falta
+const OVERHANG = 3
+const SPINE = 7
+const BLOCK_MAX = 10
+// Largura do canal da lombada no meio do livro aberto
+const SPINE_CHANNEL = 30
+const BLOCK_MIN = 2.5
+
+// Bordas da folha um pouco mais escuras, como papel manuseado
 const PAGE_EDGE_WEAR = 'inset 0 0 22px rgb(110 82 48 / 0.13), inset 0 0 3px rgb(110 82 48 / 0.12)'
 
-const sheetCount = (pages: number, total: number) =>
-  pages <= 0 ? 0 : Math.max(MIN_SHEETS, Math.round((pages / Math.max(1, total)) * MAX_SHEETS))
+const blockWidth = (pages: number, total: number) =>
+  pages <= 0 ? 0 : Math.max(BLOCK_MIN, (pages / Math.max(1, total)) * BLOCK_MAX)
 
-const Sheets = ({
-  count,
-  side,
-  left,
-  width,
-  height
-}: {
-  count: number
-  side: -1 | 1
-  left: number
-  width: number
-  height: number
-}) =>
-  Array.from({ length: count }, (_, index) => count - index).map(step => (
+// O miolo de perfil: muitas folhas finas, a de fora mais escura (pega a sombra e o manuseio)
+const PageBlock = ({ side, size, height, paper }: { side: -1 | 1; size: number; height: number; paper: string }) =>
+  size > 0 && (
     <span
-      key={step}
-      className='absolute'
+      className={cn('absolute', side === -1 ? 'rounded-l-[1.5px]' : 'rounded-r-[1.5px]')}
       style={{
-        left: left + side * step * SHEET_STEP.x,
-        top: step * SHEET_STEP.y,
-        width,
-        height,
-        // Folhas mais fundas ficam um pouco mais escuras, como na sombra da pilha
-        backgroundColor: `color-mix(in srgb, ${PAPER}, rgb(90 70 45) ${6 + step * 2.5}%)`,
-        boxShadow: SHEET_EDGE
+        top: 0.6,
+        height: height - 1.2,
+        width: size,
+        ...(side === -1 ? { right: '100%' } : { left: '100%' }),
+        backgroundColor: paper,
+        backgroundImage: `repeating-linear-gradient(to right, rgb(90 70 45 / 0.16) 0 0.35px, transparent 0.35px 1.1px), linear-gradient(to ${side === -1 ? 'left' : 'right'}, rgb(90 70 45 / 0.05), rgb(90 70 45 / 0.28))`,
+        boxShadow: 'inset 0 0.5px 0 rgb(90 70 45 / 0.25), inset 0 -0.5px 0 rgb(90 70 45 / 0.3)'
       }}
     />
-  ))
+  )
+
+// Dorso arredondado da capa dura, ao lado da capa (ou da contracapa): escurece para a borda, onde a curva
+// some de vista, com um fio de luz no meio
+const Spine = ({ left, height, cloth, side }: { left: number; height: number; cloth: string; side: -1 | 1 }) => (
+  <span
+    className={cn('absolute', side === -1 ? 'rounded-l-[2.5px]' : 'rounded-r-[2.5px]')}
+    style={{ left, top: 0, width: SPINE, height, ...clothStyle(cloth) }}
+  >
+    <span
+      className='absolute inset-0 rounded-[inherit]'
+      style={{
+        background: `linear-gradient(to ${side === -1 ? 'right' : 'left'}, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.22) 35%, rgb(255 255 255 / 0.05) 70%, rgb(0 0 0 / 0.3))`
+      }}
+    />
+  </span>
+)
 
 const BookBody = ({
   mode,
   cloth,
+  paper,
   width,
   height,
   before,
@@ -451,6 +616,8 @@ const BookBody = ({
 }: {
   mode: 'open' | 'cover' | 'back'
   cloth: string
+  // Cor das folhas do miolo, a mesma do papel das páginas
+  paper: string
   width: number
   height: number
   // Páginas já lidas e páginas que faltam
@@ -458,74 +625,61 @@ const BookBody = ({
   after: number
   // Onde a capa fechada fica: na metade direita do livro aberto, ou sozinha quando o leitor mostra uma página por vez
   coverLeft?: number
-  // Aberto com uma página só: a capa e as pilhas abraçam essa página
+  // Aberto com uma página só: a capa e o miolo abraçam essa página
   pagesWide?: 1 | 2
 }) => {
   const total = before + after
-  const board = (left: number, boardWidth: number, offset = 0) => (
-    <span
-      className='absolute rounded-[3px]'
-      style={{
-        left: left - BOARD + offset,
-        top: -BOARD + Math.abs(offset) * 0.75,
-        width: boardWidth + BOARD * 2,
-        height: height + BOARD * 2,
-        backgroundColor: cloth,
-        boxShadow: BOARD_EDGE
-      }}
-    />
-  )
-  const closedOffset = STACK.x + 3
+  const open = width * pagesWide
 
   return (
     <div aria-hidden='true' className='pointer-events-none absolute inset-0'>
       {mode === 'open' && (
         <>
-          {/* Aberto, a capa tem tamanho fixo e sobra além da pilha mais grossa possível, dos dois lados:
-              a borda aparece inteira na esquerda e na direita, em qualquer ponto da leitura */}
+          {/* Capa dura aberta por baixo de tudo: sobra além do miolo mais grosso possível, dos dois lados */}
           <span
-            className='absolute rounded-[3px]'
+            className='absolute rounded-[2.5px]'
             style={{
-              left: -BOARD - STACK.x,
-              top: -BOARD,
-              width: width * pagesWide + (BOARD + STACK.x) * 2,
-              height: height + BOARD * 2 + STACK.y,
-              backgroundColor: cloth,
-              boxShadow: BOARD_EDGE
+              left: -BLOCK_MAX - OVERHANG,
+              top: -OVERHANG,
+              width: open + (BLOCK_MAX + OVERHANG) * 2,
+              height: height + OVERHANG * 2,
+              ...clothStyle(cloth),
+              boxShadow: 'inset 0 0 0 0.6px rgb(0 0 0 / 0.25), inset 0 0 6px rgb(0 0 0 / 0.25)'
             }}
           />
-          <Sheets count={sheetCount(before, total)} side={-1} left={0} width={width} height={height} />
-          <Sheets
-            count={sheetCount(after, total)}
-            side={1}
-            left={width * (pagesWide - 1)}
-            width={width}
-            height={height}
-          />
+          {/* Lombada por dentro: entre as duas capas, o dorso afunda num canal, mais escuro no meio, com o vinco de
+              cada dobradiça dos lados. Aparece no recorte das páginas junto da costura e na sobra da capa */}
+          {pagesWide === 2 && (
+            <span
+              className='absolute'
+              style={{
+                left: width - SPINE_CHANNEL / 2,
+                top: -OVERHANG,
+                width: SPINE_CHANNEL,
+                height: height + OVERHANG * 2,
+                background:
+                  'linear-gradient(to right, transparent 0%, rgb(0 0 0 / 0.22) 14%, rgb(255 255 255 / 0.06) 20%, rgb(0 0 0 / 0.3) 34%, rgb(0 0 0 / 0.5) 50%, rgb(0 0 0 / 0.3) 66%, rgb(255 255 255 / 0.06) 80%, rgb(0 0 0 / 0.22) 86%, transparent 100%)'
+              }}
+            />
+          )}
+          <span className='absolute top-0' style={{ left: 0, width: open, height }}>
+            <PageBlock side={-1} size={blockWidth(before, total)} height={height} paper={paper} />
+            <PageBlock side={1} size={blockWidth(after, total)} height={height} paper={paper} />
+          </span>
         </>
       )}
-      {/* Fechado: a capa por cima; por baixo, o miolo e a contracapa aparecem no canto e dão a grossura */}
-      {mode === 'cover' && (
-        <>
-          {board(coverLeft, width, closedOffset)}
-          <Sheets count={MAX_SHEETS} side={1} left={coverLeft} width={width} height={height} />
-        </>
-      )}
-      {mode === 'back' && (
-        <>
-          {board(0, width, -closedOffset)}
-          <Sheets count={MAX_SHEETS} side={-1} left={0} width={width} height={height} />
-        </>
-      )}
+      {mode === 'cover' && <Spine left={coverLeft - SPINE} height={height} cloth={cloth} side={-1} />}
+      {mode === 'back' && <Spine left={width} height={height} cloth={cloth} side={1} />}
     </div>
   )
 }
 
 // No modo de leitura sobra espaço para as setas dos lados e o número da página embaixo
 const IMMERSIVE_PAD_X = 112
-const IMMERSIVE_PAD_Y = 84
-// Largura do índice (22rem) mais as margens dele
-const INDEX_PANEL_SPACE = 400
+// Em cima, uma folga pequena (os controles ficam nos cantos, longe do livro); embaixo, o espaço da régua de páginas e
+// do texto dela, que ficam abaixo do livro sem cobrir a página
+const IMMERSIVE_PAD_TOP = 44
+const IMMERSIVE_PAD_BOTTOM = 96
 
 type BookReaderProps = {
   book: Book
@@ -545,6 +699,12 @@ type BookReaderProps = {
   // Índice do modo de leitura (capítulos e busca), aberto pelo botão da barra de cima
   indexOpen?: boolean
   onIndexOpenChange?: (open: boolean) => void
+  // Camada de luz do modo de leitura (a luz de leitura do modo noite): fica sobre o livro e abaixo dos controles
+  lighting?: ReactNode
+  // Mostra o papel do livro: uma folha sai de dentro da capa fechada e o livro chega um pouco para o lado
+  peekPaper?: boolean
+  // Fundo escuro (modo noite): o texto da régua de páginas fica claro
+  darkSurface?: boolean
 }
 
 const BookReader = ({
@@ -557,15 +717,20 @@ const BookReader = ({
   singlePage = false,
   animate = true,
   indexOpen = false,
-  onIndexOpenChange
+  onIndexOpenChange,
+  lighting,
+  peekPaper = false,
+  darkSurface = false
 }: BookReaderProps) => {
   const [narrow, setNarrow] = useState(false)
   const [smallScreen, setSmallScreen] = useState(false)
   // No celular, o livro ocupa quase a tela toda: as setas descem para o rodapé
   const padX = immersive ? (narrow ? 12 : IMMERSIVE_PAD_X) : STAGE_PAD_X
-  // Com o índice aberto no computador, o livro abre espaço à esquerda para o painel não cobrir a página
-  const padLeft = immersive && indexOpen && !narrow ? INDEX_PANEL_SPACE : padX
-  const padY = immersive ? (narrow ? 72 : IMMERSIVE_PAD_Y) : STAGE_PAD_Y
+  // O livro fica sempre no meio da tela, com ou sem o índice aberto: o painel abre por cima, no canto direito
+  const padRight = padX
+  const padTop = immersive ? (narrow ? 72 : IMMERSIVE_PAD_TOP) : STAGE_PAD_Y
+  // A régua de páginas e o texto dela ficam embaixo também no celular: a mesma folga, para não cobrirem o pé da página
+  const padBottom = immersive ? IMMERSIVE_PAD_BOTTOM : STAGE_PAD_Y
   const flipStartRef = useRef(onFlipStart)
 
   flipStartRef.current = onFlipStart
@@ -593,20 +758,52 @@ const BookReader = ({
   const format = PAGE_FORMATS[formatName ?? 'book']
   const content = contentSize(format)
 
-  // Pagina só depois das fontes carregarem e do tamanho da tela ser conhecido
+  // Pagina só depois das fontes carregarem e do tamanho da tela ser conhecido. A paginação só depende do que muda
+  // onde o texto quebra: as respostas e a dedicatória (pela assinatura do conteúdo, logo acima). Cor da capa, papel, foto e cantoneiras só mudam o desenho, e
+  // as páginas já leem o livro atual ao desenhar; repaginar refaria todas as folhas e a capa piscaria
+  const bookRef = useRef(book)
+
+  bookRef.current = book
+
+  // Assinatura do conteúdo: o livro volta como um objeto novo sempre que é relido (ao salvar o Personalizar, por
+  // exemplo), mesmo sem nada ter mudado. Comparar o conteúdo evita repaginar à toa. Cada resposta entra pela data
+  // da última edição, que muda junto com o texto, as fotos, as legendas e a voz
+  const layoutKey = useMemo(
+    () =>
+      JSON.stringify([
+        book.dedication ?? '',
+        book.chapters.map(chapter => [
+          chapter.id,
+          chapter.number,
+          chapter.title,
+          chapter.entries.map(entry => [
+            entry.question.id,
+            entry.question.text,
+            entry.answer?.updatedAt ?? '',
+            entry.answer?.text.length ?? 0,
+            entry.answer?.photos.length ?? 0,
+            entry.contributions.map(contribution => [contribution.name, contribution.text])
+          ])
+        ])
+      ]),
+    [book.dedication, book.chapters]
+  )
+
   useEffect(() => {
     if (!formatName) return
 
     let active = true
 
     document.fonts.ready.then(() => {
-      if (active && measureRef.current) setLayout(paginate(book, measureRef.current, PAGE_FORMATS[formatName]))
+      if (active && measureRef.current) {
+        setLayout(paginate(bookRef.current, measureRef.current, PAGE_FORMATS[formatName]))
+      }
     })
 
     return () => {
       active = false
     }
-  }, [book, formatName])
+  }, [layoutKey, formatName])
 
   useLayoutEffect(() => {
     const element = frameRef.current
@@ -708,9 +905,9 @@ const BookReader = ({
     Math.max(
       0,
       Math.min(
-        MAX_SCALE,
-        (frame.width - padX - padLeft) / (format.width * pagesWide),
-        (frame.height - padY * 2) / format.height
+        immersive ? IMMERSIVE_MAX_SCALE : MAX_SCALE,
+        (frame.width - padX - padRight) / (format.width * pagesWide),
+        (frame.height - padTop - padBottom) / format.height
       )
     ) * zoom
 
@@ -787,6 +984,8 @@ const BookReader = ({
     })
 
     flip.loadFromHTML(pageElements)
+    applyMattePageShadow(flip)
+    applyHeavierPaper(flip)
     flip.on('flip', event => setCurrent(Number(event.data)))
     flip.on('changeState', event => {
       setFlipping(event.data !== 'read')
@@ -881,6 +1080,9 @@ const BookReader = ({
   const bookWidth = format.width * pagesWide
   // Fechado, o livro aparece centralizado; ao abrir, desliza junto com a capa até o centro
   const closedShift = isSpread && isCover ? -format.width / 2 : isSpread && isBack ? format.width / 2 : 0
+  // Com a folha para fora, o livro anda um pouco para a esquerda, para o par (capa e folha) caber ao lado do painel
+  const peeking = peekPaper && isCover && !isSpread
+  const peekShift = peeking ? -format.width * 0.22 : 0
 
   return (
     // Sem fundo próprio: o livro fica aberto sobre o creme da página, como numa mesa
@@ -911,7 +1113,7 @@ const BookReader = ({
         <div
           ref={stageRef}
           className='flex min-h-full w-max min-w-full items-center justify-center'
-          style={{ padding: `${padY}px ${padX}px ${padY}px ${padLeft}px` }}
+          style={{ padding: `${padTop}px ${padRight}px ${padBottom}px ${padX}px` }}
         >
           {layout && scale > 0 && (
             <div
@@ -919,11 +1121,11 @@ const BookReader = ({
               style={{
                 width: bookWidth * scale,
                 height: format.height * scale,
-                // Sombra de contato bem junto à mesa, uma sombra curta para baixo e à direita (a grossura do livro)
-                // e a sombra larga da cena
-                filter: `drop-shadow(0 1px 1.5px rgb(20 12 4 / 0.45)) drop-shadow(3px 5px 4px rgb(20 12 4 / 0.28)) ${shadow}`,
-                transform: `translateX(${closedShift * scale}px)`,
-                transition: `transform ${FLIP_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+                // Três sombras, como na foto de um livro sobre a mesa: a de contato, fina e escura, onde o livro
+                // encosta; uma curta, da grossura do livro; e a larga da cena. Todas para a esquerda e para baixo
+                filter: `drop-shadow(-0.5px 1px 1px rgb(20 12 4 / 0.5)) drop-shadow(-4px 4px 4px rgb(20 12 4 / 0.28)) ${shadow}`,
+                transform: `translateX(${(closedShift + peekShift) * scale}px)`,
+                transition: `transform ${peekPaper || peeking ? PEEK_MS : FLIP_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
               }}
             >
               {(isSpread || isCover || (immersive && !narrow)) && (
@@ -934,6 +1136,7 @@ const BookReader = ({
                   <BookBody
                     mode={isCover ? 'cover' : isBack ? 'back' : 'open'}
                     cloth={coverColors[book.coverColor].cloth}
+                    paper={PAPER_COLORS[book.paper.color].hex}
                     width={format.width}
                     height={format.height}
                     before={Math.max(0, visible[0] ?? 0)}
@@ -941,6 +1144,7 @@ const BookReader = ({
                     coverLeft={isSpread ? format.width : 0}
                     pagesWide={isSpread ? 2 : 1}
                   />
+                  {isCover && !isSpread && <PaperPeek book={book} format={format} out={peeking} />}
                 </div>
               )}
               <div
@@ -969,7 +1173,12 @@ const BookReader = ({
 
       {pageElements.map((element, index) =>
         createPortal(
-          <>
+          <div
+            className='relative size-full'
+            style={
+              isSpread && index > 0 && index < lastIndex ? gutterCurve(index % 2 === 1 ? 'right' : 'left') : undefined
+            }
+          >
             <PageView
               page={pages[index]}
               index={index}
@@ -979,22 +1188,23 @@ const BookReader = ({
               onGoTo={goTo}
               single={!isSpread}
             />
-            {/* Dobra do miolo: um vinco escuro e estreito na costura, abrindo numa sombra suave */}
+            {/* Dobra do miolo: a folha não é plana, ela faz uma curva até a costura. Com a luz vindo da direita, a
+                página da esquerda clareia um pouco ao subir para a dobra e a da direita fica numa sombra mais larga */}
             {isSpread && index > 0 && index < lastIndex && (
               <span
                 aria-hidden='true'
-                className='pointer-events-none absolute inset-y-0 w-[16%]'
+                className='pointer-events-none absolute inset-y-0 w-[32%]'
                 style={
                   index % 2 === 1
                     ? {
                         right: 0,
                         background:
-                          'linear-gradient(to left, rgb(45 32 18 / 0.34), rgb(60 45 30 / 0.12) 6%, rgb(60 45 30 / 0.04) 40%, transparent)'
+                          'linear-gradient(to left, rgb(45 32 18 / 0.2) 0%, rgb(60 45 30 / 0.07) 3%, rgb(255 255 255 / 0.07) 12%, transparent 40%)'
                       }
                     : {
                         left: 0,
                         background:
-                          'linear-gradient(to right, rgb(45 32 18 / 0.38), rgb(60 45 30 / 0.14) 6%, rgb(60 45 30 / 0.05) 40%, transparent)'
+                          'linear-gradient(to right, rgb(45 32 18 / 0.28) 0%, rgb(60 45 30 / 0.14) 7%, rgb(60 45 30 / 0.06) 26%, transparent 62%)'
                       }
                 }
               />
@@ -1007,11 +1217,13 @@ const BookReader = ({
                 style={{ boxShadow: PAGE_EDGE_WEAR }}
               />
             )}
-          </>,
+          </div>,
           element,
           `pagina-${index}`
         )
       )}
+
+      {lighting}
 
       {immersive && (
         // Setas grandes dos lados e o número da página embaixo, em vidro escuro para ler sobre qualquer fundo.
@@ -1048,30 +1260,37 @@ const BookReader = ({
           >
             <ChevronRightIcon className='size-6' />
           </button>
-          {/* Régua de páginas: arrastar leva direto para qualquer ponto do livro */}
-          <div className='pointer-events-auto absolute bottom-5 left-1/2 flex w-[min(26rem,calc(100vw-9.5rem))] -translate-x-1/2 flex-col gap-1.5 rounded-3xl bg-black/35 px-4 pt-2.5 pb-2 text-white backdrop-blur-md'>
-            <input
-              type='range'
-              min={0}
-              max={Math.max(0, spreads.length - 1)}
-              step={1}
-              value={scrub ?? spreadIndex}
-              disabled={!layout}
-              aria-label='Ir para a página'
-              aria-valuetext={pageLabel}
-              onChange={event => {
-                const target = Number(event.target.value)
+          {/* Régua de páginas: arrastar leva direto para qualquer ponto do livro. Fica abaixo do livro, sem cobrir a
+              página: a pílula só com o trilho e, embaixo dela, onde a pessoa está */}
+          <div className='absolute bottom-4 left-1/2 flex w-[min(26rem,calc(100vw-9.5rem))] -translate-x-1/2 flex-col items-center gap-2'>
+            <div className='pointer-events-auto flex w-full rounded-full bg-black/55 px-4 py-2.5 backdrop-blur-md'>
+              <input
+                type='range'
+                min={0}
+                max={Math.max(0, spreads.length - 1)}
+                step={1}
+                value={scrub ?? spreadIndex}
+                disabled={!layout}
+                aria-label='Ir para a página'
+                aria-valuetext={pageLabel}
+                onChange={event => {
+                  const target = Number(event.target.value)
 
-                setScrub(target)
-                jumpTo(spreads[target][0])
-              }}
-              onPointerUp={() => setScrub(null)}
-              onBlur={() => setScrub(null)}
-              className='h-4 w-full cursor-pointer accent-white'
-            />
-            <span className='flex items-baseline justify-between gap-3 text-xs'>
-              <span className='truncate text-white/70'>{chapterLabel}</span>
-              <span className='shrink-0 font-medium tabular-nums'>{pageLabel}</span>
+                  setScrub(target)
+                  jumpTo(spreads[target][0])
+                }}
+                onPointerUp={() => setScrub(null)}
+                onBlur={() => setScrub(null)}
+                className='h-4 w-full cursor-pointer accent-white'
+              />
+            </div>
+            <span
+              className={cn(
+                'max-w-full truncate text-center text-xs tabular-nums',
+                darkSurface ? 'text-white/70' : 'text-night/75'
+              )}
+            >
+              {chapterLabel ? `${chapterLabel} · ${pageLabel}` : pageLabel}
             </span>
           </div>
         </div>

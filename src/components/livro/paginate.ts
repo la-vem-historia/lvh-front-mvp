@@ -28,7 +28,6 @@ const DIVIDER =
   'bg-[linear-gradient(to_right,rgb(49_49_39/0.1)_3px,transparent_3px)] bg-[length:4px_1px] bg-repeat-x bg-top [font-variation-settings:"SOFT"_0,"WONK"_1]'
 const AUDIO_HEIGHT = 70
 
-
 export type FlowBlock =
   | { type: 'question'; text: string }
   | { type: 'contributor'; name: string }
@@ -55,14 +54,14 @@ export const blockClassName = (block: FlowBlock) => {
       // Cada pergunta abre com um fio tracejado e fica a uma distância fixa da resposta anterior,
       // seja ela curta ou longa. Fraunces em negrito, na versão de traço irregular (WONK)
       return cn(
-        'book-ink font-heading mt-16 mb-3 pt-3 text-[16px] leading-[1.25] font-bold text-[rgb(54_46_37/0.9)] first:mt-0',
+        'book-ink font-heading mt-16 mb-3 pt-3 text-[16px] leading-[1.25] font-bold text-[rgb(58_49_40/0.84)] first:mt-0',
         DIVIDER
       )
     case 'contributor':
       return 'book-ink text-earth mt-6 mb-2 text-[8.5px] font-medium tracking-[0.2em] uppercase first:mt-0'
     case 'paragraph':
       return cn(
-        'book-ink font-(family-name:--font-fell) text-[14px] leading-[18px] text-left text-pretty text-[rgb(54_46_37/0.8)]',
+        'book-ink font-(family-name:--font-fell) text-[14px] leading-[18px] text-left text-pretty text-[rgb(58_49_40/0.82)]',
         block.lead || block.continued ? 'indent-0' : 'indent-[1.5em]'
       )
     case 'photo':
@@ -157,13 +156,6 @@ export function paginate(
     placeParagraph({ type: 'paragraph', text: words.slice(low).join(' '), continued: low > 0 || block.continued })
   }
 
-  const placeText = (text: string, lead: boolean) =>
-    text
-      .split(/\n+/)
-      .map(paragraph => paragraph.trim())
-      .filter(Boolean)
-      .forEach((paragraph, index) => placeParagraph({ type: 'paragraph', text: paragraph, lead: lead && index === 0 }))
-
   // Bloco que nunca fica sozinho no pé da página: só entra se couber junto com duas linhas
   const keepWithNext = (block: FlowBlock) => {
     measure.append(createMeasureNode(block))
@@ -178,6 +170,56 @@ export function paginate(
     place(block)
   }
 
+  // Cabe tudo isso a partir de onde a página está agora?
+  const fitsHere = (blocks: FlowBlock[]) => {
+    const nodes = blocks.map(createMeasureNode)
+
+    measure.append(...nodes)
+    const together = fits()
+
+    nodes.forEach(node => node.remove())
+
+    return together
+  }
+
+  // E numa página em branco?
+  const fitsOnEmptyPage = (blocks: FlowBlock[]) => {
+    const kept = [...measure.childNodes]
+
+    measure.replaceChildren()
+    const together = fitsHere(blocks)
+
+    measure.replaceChildren(...kept)
+
+    return together
+  }
+
+  const placeWhole = (blocks: FlowBlock[]) =>
+    blocks.forEach(block => {
+      measure.append(createMeasureNode(block))
+      current.push(block)
+    })
+
+  // Cada resposta fica inteira numa página só, para ser lida sem virar a folha no meio:
+  // - cabe no que sobrou da página: fica aqui
+  // - não cabe aqui, mas cabe numa página inteira: vai toda para a próxima
+  // - é maior que uma página (texto longo, várias fotos, voz): aí sim ela corre e quebra entre páginas
+  const placeEntry = (blocks: FlowBlock[]) => {
+    if (fitsHere(blocks)) return placeWhole(blocks)
+
+    if (fitsOnEmptyPage(blocks)) {
+      flush()
+
+      return placeWhole(blocks)
+    }
+
+    for (const block of blocks) {
+      if (block.type === 'question' || block.type === 'contributor') keepWithNext(block)
+      else if (block.type === 'paragraph') placeParagraph(block)
+      else place(block)
+    }
+  }
+
   for (const chapter of book.chapters) {
     flush()
     // Todo capítulo abre numa página da direita, como nos livros impressos
@@ -187,16 +229,25 @@ export function paginate(
     pages.push({ type: 'chapter', chapterId: chapter.id, number: chapter.number, title: chapter.title })
 
     for (const { question, answer, contributions } of chapter.entries) {
-      keepWithNext({ type: 'question', text: question.text })
+      // A resposta inteira, na ordem em que aparece: pergunta, texto, fotos, voz e as lembranças de quem respondeu
+      // junto. Cada parágrafo é um bloco, como na medição
+      const paragraphs = (text: string, lead: boolean): FlowBlock[] =>
+        text
+          .split(/\n+/)
+          .map(paragraph => paragraph.trim())
+          .filter(Boolean)
+          .map((paragraph, index) => ({ type: 'paragraph', text: paragraph, lead: lead && index === 0 }))
+
+      const entry: FlowBlock[] = [{ type: 'question', text: question.text }]
 
       if (answer) {
-        placeText(answer.text, true)
+        entry.push(...paragraphs(answer.text, true))
         answer.photos.forEach((src, photoIndex) => {
           tilt = -tilt
           // Sem legenda, a foto entra no livro sem texto embaixo; a pergunta fica só como texto alternativo
           const caption = answer.photoCaptions?.[photoIndex]?.trim() ?? ''
 
-          place({
+          entry.push({
             type: 'photo',
             src,
             caption,
@@ -206,15 +257,20 @@ export function paginate(
           })
         })
         if (answer.audio) {
-          place({ type: 'audio', audio: answer.audio, questionId: question.id, code: mediaCode(question.id, 'audio') })
+          entry.push({
+            type: 'audio',
+            audio: answer.audio,
+            questionId: question.id,
+            code: mediaCode(question.id, 'audio')
+          })
         }
       }
 
-      // Lembranças de quem foi convidado a responder junto
       for (const contribution of contributions) {
-        keepWithNext({ type: 'contributor', name: contribution.name })
-        placeText(contribution.text, false)
+        entry.push({ type: 'contributor', name: contribution.name }, ...paragraphs(contribution.text, false))
       }
+
+      placeEntry(entry)
     }
   }
 
