@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, IM_Fell_English, Inter } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import AvisoCookies from "@/components/analytics/aviso-cookies";
@@ -29,21 +29,29 @@ const fell = IM_Fell_English({
   style: ["normal", "italic"],
 });
 
-const description = "Responda perguntas sobre a sua vida e deixe um livro para seus filhos e netos, com fotos e a sua voz.";
+// O nome sozinho já pertence a um livro infantil no Google: o título diz também o que o produto é
+const title = "Lá Vem História: o livro de memórias da sua família, com fotos e voz";
+const description =
+  "Responda uma pergunta por semana sobre a sua vida e deixe um livro para filhos e netos, com fotos antigas e a sua voz gravada. Grátis por 14 dias.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.lavemhistoria.com.br"),
-  title: "Lá Vem História",
+  title,
   description,
-  // Páginas do app e links com token marcam noindex por conta própria (e ficam fora do robots.txt)
+  // Páginas do app e links com token marcam noindex por conta própria.
+  // A imagem do compartilhamento vem de opengraph-image.jpg, nesta pasta
   openGraph: {
     type: "website",
     locale: "pt_BR",
     siteName: "Lá Vem História",
-    title: "Lá Vem História",
+    title,
     description,
   },
+  twitter: { card: "summary_large_image" },
 };
+
+// Cor da barra do navegador no celular: o creme do fundo do site
+export const viewport: Viewport = { themeColor: "#fffef2" };
 
 export default function RootLayout({
   children,
