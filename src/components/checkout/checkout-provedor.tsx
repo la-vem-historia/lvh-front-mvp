@@ -138,7 +138,9 @@ const CheckoutProvedor = ({ id }: { id: string }) => {
 
           {free && (
             <p className='text-sm text-pretty text-neutral-600'>
-              Você ainda está no teste grátis. O cartão fica salvo agora e só é cobrado quando o teste acabar.
+              {session.freeBecause === 'presente'
+                ? 'O seu presente ainda está valendo. O cartão fica salvo agora e só é cobrado quando ele acabar.'
+                : 'Você ainda está no teste grátis. O cartão fica salvo agora e só é cobrado quando o teste acabar.'}
             </p>
           )}
         </div>

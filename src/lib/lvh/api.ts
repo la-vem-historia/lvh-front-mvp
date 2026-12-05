@@ -18,6 +18,7 @@ import {
 import { bookTitle, DEFAULT_COVER_TITLE } from './livros'
 import { DEFAULT_PAPER } from './paper'
 import { chaptersFor, setBank, type BankChapter } from './perguntas'
+import { EXTRA_SLOT_PRICE, PLAN_PRICES } from './precos'
 import type {
   Answer,
   AudioRecording,
@@ -252,9 +253,14 @@ const toApiBookChanges = (changes: UserBookChanges) =>
     })
   )
 
+// Sai a conta e o que é da aba (a saudação do painel), para a próxima pessoa a entrar neste navegador não ver
+// nada da anterior
 const forgetSession = () => {
   try {
     window.localStorage.removeItem(USER_KEY)
+    Object.keys(window.sessionStorage)
+      .filter(key => key.startsWith('lvh:'))
+      .forEach(key => window.sessionStorage.removeItem(key))
   } catch {}
 }
 
@@ -299,17 +305,21 @@ export type { LoginProvider }
 // Todas as perguntas de um papel, na ordem do livro
 const questionsFor = (role: string | undefined) => chaptersFor(role).flatMap(chapter => chapter.questions)
 
-// Respostas que só existem para um papel (ex.: perguntas de pai). Trocar de papel apaga essas respostas
-const profileOnlyAnswered = (profile: string | undefined, answers: Record<number, Answer>) =>
-  questionsFor(profile)
-    .filter(question => question.profile && isAnswered(answers[question.id]))
-    .map(question => question.id)
+// Respostas que saem do livro ao trocar de papel: as de perguntas do papel antigo que o papel novo não tem.
+// Conta também as perguntas de dois papéis (de mãe e de avó, por exemplo), não só as de um papel só
+const lostOnRoleChange = (from: string | undefined, to: string, answers: Record<number, Answer>) => {
+  const kept = new Set(questionsFor(to).map(question => question.id))
 
-export async function countProfileOnlyAnswers(profile: string | undefined): Promise<number> {
-  return profileOnlyAnswered(profile, read<Record<number, Answer>>(bookKey(ANSWERS_KEY), {})).length
+  return questionsFor(from)
+    .filter(question => !kept.has(question.id) && isAnswered(answers[question.id]))
+    .map(question => question.id)
 }
 
-// Troca o papel do livro aberto. As respostas que só existem para o papel antigo são apagadas
+export async function countAnswersLostOnRoleChange(from: string | undefined, to: string): Promise<number> {
+  return lostOnRoleChange(from, to, read<Record<number, Answer>>(bookKey(ANSWERS_KEY), {})).length
+}
+
+// Troca o papel do livro aberto. As respostas de perguntas que o papel novo não tem são apagadas
 export async function changeProfile(profile: string): Promise<User> {
   const current = await getCurrentUser()
 
@@ -317,7 +327,7 @@ export async function changeProfile(profile: string): Promise<User> {
 
   const key = bookKey(ANSWERS_KEY, current.activeBook.id)
   const answers = read<Record<number, Answer>>(key, {})
-  const lost = profileOnlyAnswered(current.profile, answers)
+  const lost = lostOnRoleChange(current.profile, profile, answers)
 
   if (current.profile !== profile && lost.length) {
     write(key, Object.fromEntries(Object.entries(answers).filter(([id]) => !lost.includes(Number(id)))))
@@ -544,7 +554,7 @@ export async function countAnsweredByBook(): Promise<Record<string, number>> {
 
 // Um plano só, com tudo: a assinatura dá uma vaga de livro em andamento; cada vaga a mais custa o valor de extra.
 // No anual, sai R$ 24,90 por mês, pagos de uma vez
-export const subscription = { base: 29.9, extra: 9.9 }
+export const subscription = { base: PLAN_PRICES.mensal, extra: EXTRA_SLOT_PRICE }
 
 const isInProgress = (book: UserBook) => book.status !== 'concluido'
 
@@ -1249,7 +1259,8 @@ export async function restoreBackup(_backup: Backup, _mode: 'juntar' | 'substitu
   throw new Error('Restaurar uma cópia volta em breve. Baixar a cópia continua funcionando.')
 }
 
-// Exclusão definitiva: conta, respostas, convites e links somem juntos
+// Exclusão definitiva: conta, respostas, convites e links somem juntos. No navegador, sai tudo o que é do
+// Lá Vem História, inclusive a assinatura simulada, a nota fiscal e as sessões de pagamento
 export async function deleteAccount() {
   // Apaga a conta e encerra todas as sessões no servidor antes de limpar o navegador
   await apiFetch('/me', { method: 'DELETE' })
@@ -1259,4 +1270,6 @@ export async function deleteAccount() {
       .filter(key => key.startsWith('lvh:'))
       .forEach(key => window.localStorage.removeItem(key))
   } catch {}
+
+  forgetSession()
 }

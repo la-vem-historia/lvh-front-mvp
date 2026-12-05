@@ -3,6 +3,8 @@
 // e nenhum e-mail é enviado; com o backend, a compra e o resgate passam a ser de verdade
 
 import { getCurrentUser, updateUser } from './api'
+import { addMonths, extendPaidPeriod } from './assinatura'
+import { PLAN_PRICES } from './precos'
 import {
   checkoutUrl,
   createCheckoutSession,
@@ -16,14 +18,14 @@ const GIFTS_KEY = 'lvh:presentes'
 // Código digitado antes de a pessoa ter conta: é aplicado assim que ela entra no app
 const PENDING_KEY = 'lvh:presente-pendente'
 
-// Preço do mês avulso; o presente fica mais barato por mês quanto mais meses
-export const MONTHLY_PRICE = 29.9
+// Preço do mês avulso; o presente fica mais barato por mês quanto mais meses. 12 meses custam o mesmo que o anual
+export const MONTHLY_PRICE = PLAN_PRICES.mensal
 
 export const GIFT_OPTIONS = [
   { months: 1, price: MONTHLY_PRICE },
   { months: 3, price: 84.9 },
   { months: 6, price: 159.9 },
-  { months: 12, price: 298.8 }
+  { months: 12, price: PLAN_PRICES.anual }
 ] as const
 
 export type GiftMonths = (typeof GIFT_OPTIONS)[number]['months']
@@ -85,10 +87,9 @@ const newCode = () => {
 
 // Aceita o código com ou sem traços, em maiúscula ou minúscula
 export const normalizeCode = (code: string) => {
-  const clean = code
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .replace(/^LVH/, '')
+  const letters = code.toUpperCase().replace(/[^A-Z0-9]/g, '')
+  // Só tira o "LVH" quando ele é o prefixo: um código cujo corpo começa por LVH, digitado sem o prefixo, fica inteiro
+  const clean = letters.length === 11 && letters.startsWith('LVH') ? letters.slice(3) : letters
 
   return clean.length === 8 ? `LVH-${clean.slice(0, 4)}-${clean.slice(4)}` : code.trim().toUpperCase()
 }
@@ -126,15 +127,6 @@ export async function getGiftCard(code: string): Promise<GiftCard | null> {
   return read()[normalizeCode(code)] ?? null
 }
 
-// Soma os meses ao que a pessoa já tem de presente: um segundo cartão começa quando o primeiro acaba
-const addMonths = (from: Date, months: number) => {
-  const date = new Date(from)
-
-  date.setMonth(date.getMonth() + months)
-
-  return date
-}
-
 export async function redeemGiftCard(code: string): Promise<{ gift: GiftCard; until: string }> {
   const gifts = read()
   const gift = gifts[normalizeCode(code)]
@@ -147,10 +139,14 @@ export async function redeemGiftCard(code: string): Promise<{ gift: GiftCard; un
   if (!user) throw new Error('Entre na sua conta para resgatar o presente.')
 
   const now = new Date()
-  const current = user.giftUntil && new Date(user.giftUntil) > now ? new Date(user.giftUntil) : now
-  const until = addMonths(current, gift.months).toISOString()
 
-  await updateUser({ giftUntil: until })
+  // Quem já assina: os meses empurram a próxima cobrança. Quem não assina: os meses somam ao que a pessoa já tem
+  // de presente (um segundo cartão começa quando o primeiro acaba)
+  const extended = await extendPaidPeriod(gift.months)
+  const current = user.giftUntil && new Date(user.giftUntil) > now ? new Date(user.giftUntil) : now
+  const until = extended ?? addMonths(current, gift.months).toISOString()
+
+  if (!extended) await updateUser({ giftUntil: until })
   write({ ...gifts, [gift.code]: { ...gift, redeemedAt: now.toISOString() } })
 
   return { gift, until }

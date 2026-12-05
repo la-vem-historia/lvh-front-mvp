@@ -14,6 +14,7 @@ import { MotionPreset } from '@/components/ui/motion-preset'
 import { Textarea } from '@/components/ui/textarea'
 import { WordsReveal } from '@/components/landing/motion'
 import { TRIAL_ANSWERS, TRIAL_DAYS } from '@/components/landing/teste-gratis'
+import { EXTRA_SLOT_PRICE, PLAN_PRICES, formatBRL } from '@/lib/lvh/precos'
 import { overlayDescriptionClassName, overlayTitleClassName } from '@/components/app/page-heading'
 
 const reveal = {
@@ -69,7 +70,7 @@ const questions = [
   {
     question: 'Quanto custa?',
     answer:
-      'No anual, R$ 24,90 por mês: R$ 298,80 cobrados de uma vez, o mesmo que ganhar dois meses. No mensal, R$ 29,90 por mês, sem fidelidade. A assinatura inclui um livro em andamento. Quando ele fica pronto, continua online para leitura, sem custo, e você pode começar o próximo. Para escrever mais de um ao mesmo tempo, cada livro a mais custa R$ 9,90 por mês.'
+      `No anual, ${formatBRL(PLAN_PRICES.anualPorMes)} por mês: ${formatBRL(PLAN_PRICES.anual)} cobrados de uma vez, o mesmo que ganhar dois meses. No mensal, ${formatBRL(PLAN_PRICES.mensal)} por mês, sem fidelidade. A assinatura inclui um livro em andamento. Quando ele fica pronto, continua online para leitura, sem custo, e você pode começar o próximo. Para escrever mais de um ao mesmo tempo, cada livro a mais custa ${formatBRL(EXTRA_SLOT_PRICE)} por mês.`
   },
   {
     question: 'Como funciona o teste grátis?',

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { pageTitleClassName, textLinkClassName } from '@/components/app/page-heading'
+import { useAccess } from '@/components/app/assinatura/acesso'
 
 import {
   deleteAccount,
@@ -20,14 +21,32 @@ import {
   getShares,
   isAnswered
 } from '@/lib/lvh/api'
+import { formatDay, type Access } from '@/lib/lvh/assinatura'
 
 const CONFIRMATION_WORD = 'EXCLUIR'
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
+// O que acontece com a assinatura: ela é cancelada junto com a conta, e o que já foi pago não volta
+const subscriptionLoss = (access: Access | null) => {
+  switch (access?.kind) {
+    case 'ativa':
+      return `A assinatura: ela é cancelada agora e nada mais é cobrado, mas os dias já pagos, até ${formatDay(access.renewsAt)}, se perdem`
+    case 'cancelamento-agendado':
+      return `A assinatura, que valeria até ${formatDay(access.endsAt)}`
+    case 'pagamento-recusado':
+      return 'A assinatura: ela é cancelada agora, e a cobrança pendente não é mais tentada'
+    case 'presente':
+      return `Os meses de presente que faltam, até ${formatDay(access.until)}`
+    default:
+      return null
+  }
+}
+
 // Fluxo de exclusão: primeiro o que se perde e o backup, depois a confirmação digitada
 const ExcluirConta = () => {
   const router = useRouter()
+  const { access } = useAccess()
   const [step, setStep] = useState<'antes' | 'confirmar'>('antes')
   const [counts, setCounts] = useState({ answers: 0, readers: 0, collaborators: 0, contributions: 0 })
   const [downloaded, setDownloaded] = useState(false)
@@ -65,7 +84,9 @@ const ExcluirConta = () => {
     router.replace('/conta-excluida')
   }
 
+  const subscription = subscriptionLoss(access)
   const losses = [
+    ...(subscription ? [subscription] : []),
     `${plural(counts.answers, 'resposta', 'respostas')}, com as fotos e os áudios`,
     'O seu livro, a capa e a dedicatória',
     `${plural(counts.contributions, 'lembrança', 'lembranças')} que os seus convidados escreveram`,

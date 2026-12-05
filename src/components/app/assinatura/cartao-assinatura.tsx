@@ -9,7 +9,7 @@ import { textLinkClassName } from '@/components/app/page-heading'
 import type { AssinaturaActions } from '@/components/app/assinatura/acesso'
 import { AvisoAssinaturaView, bannerOf } from '@/components/app/assinatura/aviso'
 
-import { ANNUAL_SAVINGS, PLAN_PRICES, formatDay, type Access, type Card } from '@/lib/lvh/assinatura'
+import { ANNUAL_SAVINGS, PLAN_PRICES, formatDay, type Access, type Card, type PlanInterval } from '@/lib/lvh/assinatura'
 import { formatPrice } from '@/lib/lvh/livros'
 import { cn } from '@/lib/utils'
 
@@ -54,10 +54,39 @@ const Detail = ({ children }: { children: ReactNode }) => (
   <div className='text-muted-foreground flex flex-col gap-1.5 text-sm'>{children}</div>
 )
 
+// Um botão de ação do cartão: fica pendente enquanto roda e mostra o erro, em vez de falhar calado
+const useAcao = () => {
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // leaves: a ação sai do app (vai para o provedor); o botão continua pendente enquanto a página troca
+  const run = async (action: () => Promise<unknown>, { leaves = false } = {}) => {
+    setPending(true)
+    setError(null)
+
+    try {
+      await action()
+      if (!leaves) setPending(false)
+    } catch (reason) {
+      setError((reason as Error).message)
+      setPending(false)
+    }
+  }
+
+  const errorLine = error && (
+    <p role='alert' className='text-destructive text-sm'>
+      {error}
+    </p>
+  )
+
+  return { run, pending, errorLine }
+}
+
 // Cancelar: diz o que acontece antes de confirmar. Sem botão vermelho na porta de entrada, só um link
 const Cancelar = ({ access, actions }: { access: Extract<Access, { kind: 'ativa' }>; actions: AssinaturaActions }) => {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   if (!open) {
     return (
@@ -86,9 +115,16 @@ const Cancelar = ({ access, actions }: { access: Extract<Access, { kind: 'ativa'
           disabled={pending}
           onClick={async () => {
             setPending(true)
-            await actions.cancelRenewal()
-            setPending(false)
-            setOpen(false)
+            setError(null)
+
+            try {
+              await actions.cancelRenewal()
+              setOpen(false)
+            } catch (reason) {
+              setError((reason as Error).message)
+            } finally {
+              setPending(false)
+            }
           }}
         >
           Cancelar a renovação
@@ -97,13 +133,20 @@ const Cancelar = ({ access, actions }: { access: Extract<Access, { kind: 'ativa'
           Continuar assinando
         </button>
       </div>
+      {error && (
+        <p role='alert' className='text-destructive text-sm'>
+          {error}
+        </p>
+      )}
     </div>
   )
 }
 
 // No mensal: o convite para o anual. Mostra a conta em reais e quando a troca vale
 const ConviteAnual = ({ access, actions }: { access: Extract<Access, { kind: 'ativa' }>; actions: AssinaturaActions }) => {
-  const [pending, setPending] = useState(false)
+  const { run, pending, errorLine } = useAcao()
+
+  const change = (interval: PlanInterval) => run(() => actions.changeInterval(interval))
 
   if (access.nextInterval === 'anual') {
     return (
@@ -115,11 +158,13 @@ const ConviteAnual = ({ access, actions }: { access: Extract<Access, { kind: 'at
         </p>
         <button
           type='button'
-          onClick={() => actions.changeInterval('mensal')}
+          disabled={pending}
+          onClick={() => change('mensal')}
           className={cn(textLinkClassName, 'w-fit')}
         >
           Continuar no mensal
         </button>
+        {errorLine}
       </div>
     )
   }
@@ -140,20 +185,19 @@ const ConviteAnual = ({ access, actions }: { access: Extract<Access, { kind: 'at
         size='md'
         disabled={pending}
         className='w-fit'
-        onClick={async () => {
-          setPending(true)
-          await actions.changeInterval('anual')
-          setPending(false)
-        }}
+        onClick={() => change('anual')}
       >
         Mudar para o anual
       </Button>
+      {errorLine}
     </div>
   )
 }
 
 // O plano na página Assinatura: como está, quanto custa, quando cobra e o que dá para fazer
 const CartaoAssinatura = ({ access, actions }: { access: Access; actions: AssinaturaActions }) => {
+  const acao = useAcao()
+
   switch (access.kind) {
     // Quem ainda não assina não tem plano para mostrar num cartão: vê a situação no mesmo aviso do topo do app,
     // e os planos logo abaixo, sem nenhum escolhido
@@ -204,16 +248,27 @@ const CartaoAssinatura = ({ access, actions }: { access: Access; actions: Assina
           {access.interval === 'anual' && access.nextInterval === 'mensal' && (
             <p className='text-muted-foreground text-sm'>
               Passa para o mensal em {formatDay(access.renewsAt)}.{' '}
-              <button type='button' onClick={() => actions.changeInterval('anual')} className='underline underline-offset-4'>
+              <button
+                type='button'
+                disabled={acao.pending}
+                onClick={() => acao.run(() => actions.changeInterval('anual'))}
+                className='underline underline-offset-4'
+              >
                 Continuar no anual
               </button>
             </p>
           )}
           {access.interval === 'anual' && access.nextInterval !== 'mensal' && (
-            <button type='button' onClick={() => actions.changeInterval('mensal')} className={cn(textLinkClassName, 'w-fit')}>
+            <button
+              type='button'
+              disabled={acao.pending}
+              onClick={() => acao.run(() => actions.changeInterval('mensal'))}
+              className={cn(textLinkClassName, 'w-fit')}
+            >
               Mudar para o mensal na renovação
             </button>
           )}
+          {acao.errorLine}
           <Cancelar access={access} actions={actions} />
         </Frame>
       )
@@ -232,9 +287,17 @@ const CartaoAssinatura = ({ access, actions }: { access: Access; actions: Assina
               depois, o livro fica fechado para edição.
             </span>
           </Detail>
-          <Button type='button' variant='honey' size='md' className='w-fit' onClick={() => actions.keepSubscription()}>
+          <Button
+            type='button'
+            variant='honey'
+            size='md'
+            className='w-fit'
+            disabled={acao.pending}
+            onClick={() => acao.run(actions.keepSubscription)}
+          >
             Manter assinatura
           </Button>
+          {acao.errorLine}
         </Frame>
       )
 
@@ -252,9 +315,17 @@ const CartaoAssinatura = ({ access, actions }: { access: Access; actions: Assina
               o livro fica fechado para edição.
             </span>
           </Detail>
-          <Button type='button' variant='default' size='md' className='w-fit' onClick={() => actions.updatePaymentMethod()}>
+          <Button
+            type='button'
+            variant='default'
+            size='md'
+            className='w-fit'
+            disabled={acao.pending}
+            onClick={() => acao.run(actions.updatePaymentMethod, { leaves: true })}
+          >
             Usar outro cartão
           </Button>
+          {acao.errorLine}
         </Frame>
       )
   }

@@ -22,6 +22,7 @@ import { MotionPreset } from '@/components/ui/motion-preset'
 import { WordsReveal } from '@/components/landing/motion'
 import { TRIAL } from '@/components/landing/teste-gratis'
 
+import { PLAN_PRICES } from '@/lib/lvh/precos'
 import { cn } from '@/lib/utils'
 
 const reveal = {
@@ -39,9 +40,9 @@ type Billing = 'mensal' | 'anual'
 // então ninguém fica sem eles. Mais de um livro ao mesmo tempo é uma vaga a mais, dentro do app
 // O mensal é mais caro de propósito, para o anual valer a pena: R$ 24,90 por mês, pagos de uma vez,
 // economiza R$ 60 no ano, o mesmo que dois meses grátis
-const MONTHLY = 29.9
-const ANNUAL_PER_MONTH = 24.9
-const ANNUAL = Math.round(ANNUAL_PER_MONTH * 12 * 100) / 100
+const MONTHLY = PLAN_PRICES.mensal
+const ANNUAL_PER_MONTH = PLAN_PRICES.anualPorMes
+const ANNUAL = PLAN_PRICES.anual
 
 // Cada item com o ícone do que ele faz, em vez do mesmo check repetido
 const features: { label: string; Icon: LucideIcon }[] = [
