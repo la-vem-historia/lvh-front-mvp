@@ -1,10 +1,7 @@
-import Image from 'next/image'
-
 import { MotionPreset } from '@/components/ui/motion-preset'
 import { DrawLine, WordsReveal } from '@/components/landing/motion'
 import Cta from '@/components/landing/cta'
-
-import livroTelas from '@/assets/landing/livro-telas.webp'
+import LivroFotos from '@/components/landing/livro-fotos'
 
 const reveal = {
   fade: true,
@@ -31,17 +28,9 @@ const OLivro = () => {
   return (
     <section id='o-livro' className='bg-paper scroll-mt-24'>
       <div className='mx-auto grid max-w-7xl gap-16 px-4 py-24 max-md:gap-10 max-md:py-16 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-16 lg:py-32'>
-        {/* O mesmo livro no papel, no iPad e no celular, visto de cima numa mesa: num card, como o hero */}
+        {/* O livro de verdade, num card como o hero: as capas em cada cor, o livro aberto e o modo noite, se alternando */}
         <MotionPreset {...reveal} className='flex items-center lg:col-span-6'>
-          <div className='relative aspect-square w-full overflow-hidden rounded-2xl max-md:aspect-[4/3]'>
-            <Image
-              src={livroTelas}
-              alt='Vista de cima de uma mesa de madeira com o livro de capa terracota “Minha vida, muitas histórias”, um iPad e um iPhone mostrando a mesma capa, e uma xícara de café'
-              placeholder='blur'
-              sizes='(min-width: 1024px) 45vw, 100vw'
-              className='size-full object-cover'
-            />
-          </div>
+          <LivroFotos className='bg-cream aspect-square w-full rounded-2xl max-md:aspect-[4/3]' />
         </MotionPreset>
 
         <div className='flex flex-col gap-12 max-md:gap-8 max-md:text-center lg:col-span-5 lg:col-start-8 lg:justify-center'>
