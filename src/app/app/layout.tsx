@@ -1,7 +1,14 @@
+import type { Metadata } from 'next'
+
 import AppHeader from '@/components/app/app-header'
 import { SessionProvider } from '@/components/app/session'
 import { AccessProvider } from '@/components/app/assinatura/acesso'
 import AvisoAssinatura from '@/components/app/assinatura/aviso'
+
+// O app é da pessoa logada: nada aqui vai para os buscadores
+export const metadata: Metadata = {
+  robots: { index: false, follow: false }
+}
 
 export default function AppLayout({ children }: LayoutProps<'/app'>) {
   return (
