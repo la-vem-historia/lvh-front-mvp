@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation'
 import Estados from '@/components/app/assinatura/estados'
 
 export const metadata: Metadata = {
-  title: 'Estados da assinatura | Lá Vem História'
+  title: 'Estados da assinatura | Lá Vem História',
+  robots: { index: false }
 }
 
 // Página da equipe: fora de /app para abrir sem conta. Só existe no computador (npm run dev): o site

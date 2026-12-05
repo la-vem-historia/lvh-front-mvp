@@ -10,7 +10,6 @@ import {
   ChevronDownIcon,
   CreditCardIcon,
   HouseIcon,
-  LibraryIcon,
   LogOutIcon,
   MessageCircleIcon,
   PlusIcon,
@@ -38,7 +37,7 @@ import { cn } from '@/lib/utils'
 const menuClassName = 'min-w-56 rounded-2xl p-1.5'
 const itemClassName = 'gap-2.5 rounded-xl px-3 py-2.5 text-sm'
 
-// Seletor do livro aberto: mostra onde a pessoa está e troca de livro sem passar pela lista
+// Seletor do livro aberto: lista todos os livros, um embaixo do outro, com o aberto marcado, e cria outro
 const BookSelector = ({ active }: { active: boolean }) => {
   const user = useUser()
   const refreshUser = useRefreshUser()
@@ -74,7 +73,11 @@ const BookSelector = ({ active }: { active: boolean }) => {
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' sideOffset={8} className={menuClassName}>
         {books.map(book => (
-          <DropdownMenuItem key={book.id} onClick={() => open(book.id)} className={itemClassName}>
+          <DropdownMenuItem
+            key={book.id}
+            onClick={() => open(book.id)}
+            className={cn(itemClassName, book.id === user.activeBook?.id && 'font-semibold')}
+          >
             <CheckIcon className={cn('size-4', book.id !== user.activeBook?.id && 'invisible')} aria-hidden='true' />
             {bookTitle(book)}
           </DropdownMenuItem>
@@ -83,10 +86,6 @@ const BookSelector = ({ active }: { active: boolean }) => {
         <DropdownMenuItem onClick={() => router.push('/app/livros/novo')} className={itemClassName}>
           <PlusIcon className='size-4' aria-hidden='true' />
           Criar outro livro
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => router.push('/app/livros')} className={itemClassName}>
-          <LibraryIcon className='size-4' aria-hidden='true' />
-          Ver todos os livros
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -1,3 +1,5 @@
+import type { Metadata } from 'next'
+
 import Header from '@/components/shadcn-studio/blocks/hero-section-29/header'
 import type { Navigation } from '@/components/shadcn-studio/blocks/hero-navigation-02'
 
@@ -18,6 +20,11 @@ const navigationData: Navigation[] = [
   { title: 'Presente', href: '#presente' },
   { title: 'Dúvidas', href: '#duvidas' }
 ]
+
+// Endereço oficial da landing, para o Google não contar duas vezes (com e sem www, com âncoras)
+export const metadata: Metadata = {
+  alternates: { canonical: '/' }
+}
 
 export default function Home() {
   return (
