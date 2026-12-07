@@ -12,6 +12,7 @@ import { overlayDescriptionClassName, overlayTitleClassName } from '@/components
 
 import { addShare, getShares, removeShare } from '@/lib/lvh/api'
 import type { Share } from '@/lib/lvh/types'
+import { medir } from '@/lib/medir'
 
 const linkFor = (share: Share) => `${window.location.origin}/ler/${share.token}`
 
@@ -52,6 +53,7 @@ const Compartilhar = () => {
     try {
       const share = await addShare({ name: String(data.get('name')), email })
 
+      medir('share', { method: 'email', content_type: 'livro' })
       setShares(current => [...current, share])
       setError(null)
       form.reset()

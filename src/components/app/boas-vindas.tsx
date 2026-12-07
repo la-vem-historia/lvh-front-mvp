@@ -16,6 +16,7 @@ import { useRefreshUser, useUser } from '@/components/app/session'
 import { countCopyableAnswers, createBook, getBilling, getBooks, setExtraSlots } from '@/lib/lvh/api'
 import { formatPrice, bookTitleInline } from '@/lib/lvh/livros'
 import type { Billing, RecipientGender, Role, UserBook } from '@/lib/lvh/types'
+import { medir } from '@/lib/medir'
 import { cn } from '@/lib/utils'
 
 type Relation = 'filho' | 'filha' | 'neto' | 'neta'
@@ -177,6 +178,9 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
         childOf: grand ? (childOf ?? undefined) : undefined,
         copyFrom: copyFrom || undefined
       })
+      // O primeiro livro fecha as boas-vindas da conta
+      if (!books.length) medir('onboarding_concluido', { papel: role })
+      medir('criar_livro', { papel: role, numero_livro: books.length + 1, aproveitou_respostas: copyFrom ? 'sim' : 'nao' })
       await refreshUser()
       // Vai para a home, com os capítulos fechados, para a pessoa ver o todo antes de responder
       router.replace('/app')

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { blobToDataUrl } from '@/lib/lvh/media'
 import type { AudioRecording } from '@/lib/lvh/types'
+import { medir } from '@/lib/medir'
 
 // Gravação de voz: guarda o áudio de verdade, para a família ouvir depois
 export function useRecorder(onDone: (recording: AudioRecording) => void, maxSeconds = 180) {
@@ -59,8 +60,12 @@ export function useRecorder(onDone: (recording: AudioRecording) => void, maxSeco
       recorder.start()
       setSeconds(0)
       setRecording(true)
-    } catch {
+    } catch (reason) {
       setError('Não foi possível usar o microfone. Verifique a permissão do navegador.')
+      medir('erro_microfone', {
+        recurso: 'gravacao',
+        motivo: (reason as Error)?.name === 'NotAllowedError' ? 'sem_permissao' : 'outro'
+      })
     }
   }
 

@@ -9,6 +9,7 @@ import { eyebrowClassName, pageTitleClassName } from '@/components/app/page-head
 
 import { getCollaboratorView, saveContribution } from '@/lib/lvh/api'
 import type { CollaboratorView, Question } from '@/lib/lvh/types'
+import { medirUmaVez } from '@/lib/medir'
 
 const SAVE_DELAY = 700
 
@@ -39,6 +40,8 @@ const ContributionField = ({ token, question, initial }: { token: string; questi
         .then(() => {
           setStatus('saved')
           setError(null)
+          // Conta uma contribuição por pergunta, na primeira vez que o texto salvo não está vazio
+          if (value.trim()) medirUmaVez(`contribuicao:${question.id}`, 'contribuicao_enviada')
         })
         .catch((reason: Error) => {
           setStatus('error')

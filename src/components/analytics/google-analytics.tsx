@@ -4,6 +4,8 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
 import Script from 'next/script'
 
+import { ouvirCliques } from '@/components/analytics/cliques'
+
 import { useEscolhaCookies } from '@/lib/cookies'
 
 // ID de medição do GA4 (é público, vai no HTML de qualquer jeito)
@@ -77,6 +79,9 @@ export default function GoogleAnalytics() {
     window.gtag('event', 'page_view')
   }, [medir, pathname])
 
+  // Cliques nos botões de criar conta e de presente, e nas perguntas das dúvidas
+  useEffect(() => (medir ? ouvirCliques() : undefined), [medir])
+
   // Mudou de ideia com o Analytics já carregado nesta visita: só atualiza o consentimento
   useEffect(() => {
     if (!ativo || !escolha || !window.gtag) return
@@ -110,6 +115,14 @@ export default function GoogleAnalytics() {
               var t = mantidos.toString();
               return t ? '?' + t : '';
             }
+            // Visitas da equipe: abrir o site uma vez com ?equipe=1 marca este navegador, e o GA4 filtra o
+            // traffic_type "internal". ?equipe=0 desmarca
+            try {
+              var equipe = new URLSearchParams(location.search).get('equipe');
+              if (equipe === '1') localStorage.setItem('lvh:equipe', '1');
+              if (equipe === '0') localStorage.removeItem('lvh:equipe');
+              if (localStorage.getItem('lvh:equipe')) gtag('set', { traffic_type: 'internal' });
+            } catch (e) {}
             var c = seguro(location.pathname);
             var ref = '';
             try {

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { useRefreshUser } from '@/components/app/session'
 
 import { formatGiftDate, monthsLabel, redeemGiftCard } from '@/lib/lvh/presente'
+import { medir } from '@/lib/medir'
 import { cn } from '@/lib/utils'
 
 // Presente na conta: mostra até quando a assinatura está paga e deixa digitar um código novo.
@@ -39,6 +40,7 @@ const ResgatarPresente = ({
     try {
       const { gift, until } = await redeemGiftCard(code)
 
+      medir('resgatar_presente', { meses: gift.months })
       await refreshUser()
       onChange()
       setCode('')

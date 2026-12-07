@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 
+import { medir } from '@/lib/medir'
+
 // A Web Speech API ainda não tem tipos no TypeScript; só o que usamos dela
 type RecognitionResult = { isFinal: boolean; 0: { transcript: string } }
 
@@ -14,7 +16,7 @@ type Recognition = {
   abort: () => void
   onresult: ((event: { resultIndex: number; results: ArrayLike<RecognitionResult> }) => void) | null
   onend: (() => void) | null
-  onerror: (() => void) | null
+  onerror: ((event: { error: string }) => void) | null
 }
 
 type RecognitionConstructor = new () => Recognition
@@ -59,7 +61,15 @@ export function useDictation(onText: (text: string) => void) {
       }
     }
     recognition.onend = () => setListening(false)
-    recognition.onerror = () => setListening(false)
+    recognition.onerror = event => {
+      setListening(false)
+      // Silêncio ("no-speech") e parada pelo botão ("aborted") não são falha do microfone
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        medir('erro_microfone', { recurso: 'ditado', motivo: 'sem_permissao' })
+      } else if (event.error === 'audio-capture') {
+        medir('erro_microfone', { recurso: 'ditado', motivo: 'outro' })
+      }
+    }
 
     recognitionRef.current = recognition
     recognition.start()

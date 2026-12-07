@@ -16,6 +16,8 @@ import { WordsReveal } from '@/components/landing/motion'
 import { TRIAL_ANSWERS, TRIAL_DAYS } from '@/components/landing/teste-gratis'
 import { overlayDescriptionClassName, overlayTitleClassName } from '@/components/app/page-heading'
 
+import { medir } from '@/lib/medir'
+
 const reveal = {
   fade: true,
   slide: { direction: 'down' as const, offset: 24 },
@@ -133,6 +135,7 @@ const Contato = () => {
       }
 
       setStatus('sent')
+      medir('generate_lead', { origem: 'duvidas' })
     } catch (reason) {
       setError((reason as Error).message)
       setStatus('error')
