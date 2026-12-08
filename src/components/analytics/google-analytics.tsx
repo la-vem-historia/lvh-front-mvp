@@ -16,13 +16,28 @@ const emProducao = () => {
 }
 const semAssinatura = () => () => {}
 
-// Os links de leitura, voz e colaboração levam o token de acesso no caminho:
-// o token nunca pode ir para o Google
-const ROTAS_COM_TOKEN = ['/ler/', '/ouvir/', '/colaborar/', '/checkout/']
+// Os links de leitura, voz e colaboração levam o token de acesso no caminho, e o cartão-presente leva
+// o código que resgata o presente: nenhum dos dois pode ir para o Google
+const ROTAS_COM_TOKEN = ['/ler/', '/ouvir/', '/colaborar/', '/checkout/', '/presente/cartao/']
 
 function caminhoSeguro(pathname: string) {
   const rota = ROTAS_COM_TOKEN.find((r) => pathname.startsWith(r))
   return rota ? `${rota}[token]` : pathname
+}
+
+// Parâmetros que dizem ao GA4 de onde a visita veio (Instagram, e-mail, anúncio). Só eles ficam no endereço:
+// o resto da query string pode levar dados da pessoa e nunca vai para o Google
+const PARAMETROS_DE_CAMPANHA = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id', 'gclid']
+
+function campanha(search: string) {
+  const origem = new URLSearchParams(search)
+  const mantidos = new URLSearchParams()
+  for (const parametro of PARAMETROS_DE_CAMPANHA) {
+    const valor = origem.get(parametro)
+    if (valor) mantidos.set(parametro, valor.slice(0, 100))
+  }
+  const texto = mantidos.toString()
+  return texto ? `?${texto}` : ''
 }
 
 declare global {
@@ -34,8 +49,8 @@ declare global {
 
 /**
  * Google Analytics 4, carregado só depois que a pessoa aceita os cookies.
- * As visualizações de página são enviadas à mão, a cada troca de rota, sem a query string
- * e com os tokens trocados por "[token]".
+ * As visualizações de página são enviadas à mão, a cada troca de rota, com os tokens trocados por "[token]"
+ * e, da query string, só os parâmetros de campanha.
  */
 export default function GoogleAnalytics() {
   const pathname = usePathname()
@@ -54,7 +69,7 @@ export default function GoogleAnalytics() {
     // "set" vale para todos os eventos seguintes, inclusive rolagem e cliques automáticos:
     // sem isso eles levariam o endereço completo, com token e query string
     window.gtag('set', {
-      page_location: window.location.origin + caminho,
+      page_location: window.location.origin + caminho + campanha(window.location.search),
       page_path: caminho,
       page_title: document.title,
       ...(anterior ? { page_referrer: window.location.origin + anterior } : {})
@@ -88,13 +103,20 @@ export default function GoogleAnalytics() {
               var r = rotas.find(function (x) { return caminho.indexOf(x) === 0; });
               return r ? r + '[token]' : caminho;
             }
+            var campos = ${JSON.stringify(PARAMETROS_DE_CAMPANHA)};
+            function campanha(busca) {
+              var origem = new URLSearchParams(busca), mantidos = new URLSearchParams();
+              campos.forEach(function (p) { var v = origem.get(p); if (v) mantidos.set(p, v.slice(0, 100)); });
+              var t = mantidos.toString();
+              return t ? '?' + t : '';
+            }
             var c = seguro(location.pathname);
             var ref = '';
             try {
               var u = new URL(document.referrer);
               ref = u.origin === location.origin ? u.origin + seguro(u.pathname) : u.origin;
             } catch (e) {}
-            gtag('set', { page_location: location.origin + c, page_path: c, page_title: document.title, page_referrer: ref });
+            gtag('set', { page_location: location.origin + c + campanha(location.search), page_path: c, page_title: document.title, page_referrer: ref });
             gtag('config', '${GA_ID}', { send_page_view: false, allow_google_signals: false });
             gtag('event', 'page_view');
           `
