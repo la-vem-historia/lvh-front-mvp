@@ -44,6 +44,8 @@ export type CheckoutSession = {
   amountToday: number
   // A próxima cobrança, quando há: no teste, o valor cheio no dia em que o teste acabaria
   nextCharge?: { amount: number; date: string }
+  // Por que hoje sai de graça: ainda no teste, ou com meses de presente pela frente
+  freeBecause?: 'teste' | 'presente'
   // Recorrente só aceita cartão; pagamento único aceita Pix também
   methods: PaymentMethod[]
   returnUrl: string
@@ -84,11 +86,31 @@ const readJson = <T>(key: string, fallback: T): T => {
   }
 }
 
-const writeJson = (key: string, value: unknown) => window.localStorage.setItem(key, JSON.stringify(value))
+// Sem espaço no navegador, avisa com uma frase que a pessoa entende, em vez do erro cru do navegador
+const writeJson = (key: string, value: unknown) => {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    throw new Error('Não foi possível salvar o pagamento. O espaço do navegador pode ter acabado.')
+  }
+}
 
 const readSessions = () => readJson<Record<string, CheckoutSession>>(SESSIONS_KEY, {})
 
 const saveSession = (session: CheckoutSession) => writeJson(SESSIONS_KEY, { ...readSessions(), [session.id]: session })
+
+// O CPF só fica numa sessão enquanto ela está aberta, e por um dia no máximo (o checkout abandonado não guarda
+// o documento de ninguém para sempre). Roda a cada sessão nova e limpa também as antigas
+const CPF_TTL_MS = 24 * 60 * 60 * 1000
+
+const scrubCpfs = (sessions: Record<string, CheckoutSession>, now: number) =>
+  Object.fromEntries(
+    Object.entries(sessions).map(([id, session]) =>
+      session.cpf && (session.status !== 'aberta' || now - new Date(session.createdAt).getTime() > CPF_TTL_MS)
+        ? [id, { ...session, cpf: undefined }]
+        : [id, session]
+    )
+  )
 
 const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll('-', '').slice(0, 16)}`
 
@@ -110,7 +132,7 @@ export async function createCheckoutSession(
     cancelUrl: `${returnPath}${join}checkout=${id}&cancelado=1`
   }
 
-  saveSession(session)
+  writeJson(SESSIONS_KEY, { ...scrubCpfs(readSessions(), Date.now()), [id]: session })
 
   return session
 }
@@ -157,7 +179,8 @@ export async function cancelCheckoutSession(id: string): Promise<string> {
 
   if (!session) return '/'
 
-  if (session.status === 'aberta') saveSession({ ...session, status: 'cancelada' })
+  // Sessão desistida não guarda o CPF que veio preenchido
+  if (session.status === 'aberta') saveSession({ ...session, status: 'cancelada', cpf: undefined })
 
   return session.cancelUrl
 }
@@ -185,9 +208,10 @@ export function takeDueEvents(
   return due
 }
 
-// Marca o webhook da sessão como processado, com o que ele criou
+// Marca o webhook da sessão como processado, com o que ele criou. O CPF sai da sessão: quem processou o webhook
+// já o levou para onde ele é usado (a nota fiscal da conta, o cartão de presente)
 export function settleSession(id: string, result?: string) {
   const session = readSessions()[id]
 
-  if (session) saveSession({ ...session, settledAt: new Date().toISOString(), result })
+  if (session) saveSession({ ...session, settledAt: new Date().toISOString(), result, cpf: undefined })
 }

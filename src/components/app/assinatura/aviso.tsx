@@ -73,7 +73,8 @@ export const bannerOf = (access: Access): Banner | null => {
         Icon: LockIcon,
         text: (
           <>
-            O teste grátis acabou. Suas respostas estão guardadas: assine para continuar de onde parou.
+            {access.reason === 'presente' ? 'Os meses de presente acabaram.' : 'O teste grátis acabou.'} Suas
+            respostas estão guardadas: assine para continuar de onde parou.
           </>
         ),
         cta: { label: 'Assinar', href: '/app/assinatura' }

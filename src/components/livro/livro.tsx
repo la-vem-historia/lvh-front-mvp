@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { eyebrowClassName, pageTitleClassName } from '@/components/app/page-heading'
 import { useUser } from '@/components/app/session'
+import { useEditLocked } from '@/components/app/assinatura/acesso'
+import { AvisoTravado } from '@/components/app/assinatura/trava-edicao'
 import BookReader from '@/components/livro/book-reader'
 import ComoLerEpub from '@/components/livro/como-ler-epub'
 import Compartilhar from '@/components/livro/compartilhar'
@@ -138,6 +140,8 @@ const Livro = () => {
   const [book, setBook] = useState<Book | null>(null)
   const [totalQuestions, setTotalQuestions] = useState<number | null>(null)
   const [customizing, setCustomizing] = useState(false)
+  // Livro fechado para edição (teste acabou ou assinatura encerrada): capa, dedicatória e papel não mudam
+  const locked = useEditLocked()
   // Escolhas ainda não salvas do Personalizar: o livro da página aparece com elas, como prévia
   const [draft, setDraft] = useState<BookDraft | null>(null)
   // A prévia espera a pessoa parar de digitar um instante: cada mudança repagina o livro
@@ -200,7 +204,7 @@ const Livro = () => {
             : 'gap-8 lg:w-64'
         )}
       >
-        {customizing ? (
+        {customizing && !locked ? (
           <Personalizar
             onClose={closeCustomizing}
             onSaved={() => setCustomizing(false)}
@@ -223,19 +227,24 @@ const Livro = () => {
 
             {answered > 0 ? (
               <div className='flex flex-wrap items-center gap-3 lg:flex-col lg:items-stretch lg:[&_button]:w-full'>
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='cta'
-                  className='min-w-0 gap-2'
-                  onClick={() => setCustomizing(true)}
-                >
-                  Personalizar
-                  <PaletteIcon className='size-5' />
-                </Button>
+                {!locked && (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='cta'
+                    className='min-w-0 gap-2'
+                    onClick={() => setCustomizing(true)}
+                  >
+                    Personalizar
+                    <PaletteIcon className='size-5' />
+                  </Button>
+                )}
                 <Baixar book={book} />
                 <Compartilhar />
                 <LivroImpresso />
+                {locked && (
+                  <AvisoTravado>O livro está fechado para edição: a capa, a dedicatória e o papel não mudam.</AvisoTravado>
+                )}
               </div>
             ) : (
               <div className='flex flex-col items-start gap-6'>

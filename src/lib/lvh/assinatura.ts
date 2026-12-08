@@ -2,23 +2,14 @@
 // Simulada no localStorage, como o resto do app; quando o backend existir, o estado vem do provedor de pagamento
 // e só o miolo de readSubscription / writeSubscription muda. A tela nunca lê o registro cru: lê getAccess()
 
-import { TRIAL_ANSWERS, TRIAL_DAYS } from '@/components/landing/teste-gratis'
-
 import { countAnsweredByBook, getCurrentUser } from './api'
 import { readFiscalData, saveFiscalCpf } from './nota-fiscal'
 import { checkoutUrl, createCheckoutSession, settleSession, takeDueEvents, type CheckoutSession } from './pagamento'
+import { ANNUAL_SAVINGS, PLAN_PRICES, TRIAL_ANSWERS, TRIAL_DAYS } from './precos'
+
+export { ANNUAL_SAVINGS, PLAN_PRICES }
 
 export type PlanInterval = 'mensal' | 'anual'
-
-// O mensal é mais caro de propósito, para o anual valer a pena: R$ 24,90 por mês, pagos de uma vez
-export const PLAN_PRICES = {
-  mensal: 29.9,
-  anualPorMes: 24.9,
-  anual: 298.8
-} as const
-
-// O que se economiza no anual frente a 12 meses do mensal: R$ 60, o mesmo que dois meses grátis
-export const ANNUAL_SAVINGS = Math.round((PLAN_PRICES.mensal * 12 - PLAN_PRICES.anual) * 100) / 100
 
 // Quantos dias o livro continua aberto depois de um cartão recusado, enquanto tentamos cobrar de novo
 export const GRACE_DAYS = 7
@@ -46,11 +37,16 @@ type Subscription = {
   paymentFailedAt?: string
   // Assinatura terminada (cancelou e o período acabou, ou o cartão não passou até o fim do prazo)
   endedAt?: string
-  endedReason?: 'cancelou' | 'pagamento'
+  endedReason?: EndedReason
   card?: Card
+  // Dia do mês em que a cobrança cai (o da primeira). Renovações voltam a ele: 31/jan → 28/fev → 31/mar
+  anchorDay?: number
   // Posto pela página de estados: ignora um presente da conta, para o estado simulado aparecer
   simulated?: boolean
 }
+
+// Por que a assinatura terminou: cancelou, o cartão não passou ou o período pago com Pix acabou (Pix não renova sozinho)
+export type EndedReason = 'cancelou' | 'pagamento' | 'pix'
 
 // O que a tela precisa saber. Cada estado tem um aviso, um cartão em Pagamento e, quando trava, um paywall
 export type Access =
@@ -64,7 +60,8 @@ export type Access =
       // O que vai acabar primeiro
       reason: 'dias' | 'respostas'
     }
-  | { kind: 'trial-encerrado'; reason: 'dias' | 'respostas'; answered: number }
+  // presente: os meses de presente acabaram (o teste já tinha acabado antes)
+  | { kind: 'trial-encerrado'; reason: 'dias' | 'respostas' | 'presente'; answered: number }
   | { kind: 'presente'; until: string; daysLeft: number; ending: boolean; answered: number }
   | {
       kind: 'ativa'
@@ -83,7 +80,7 @@ export type Access =
       card?: Card
       answered: number
     }
-  | { kind: 'expirada'; endedAt: string; reason: 'cancelou' | 'pagamento'; answered: number }
+  | { kind: 'expirada'; endedAt: string; reason: EndedReason; answered: number }
 
 export type AccessKind = Access['kind']
 
@@ -91,10 +88,17 @@ const DAY = 24 * 60 * 60 * 1000
 
 const addDays = (date: Date, days: number) => new Date(date.getTime() + days * DAY)
 
-const addMonths = (date: Date, months: number) => {
+// Soma meses sem transbordar: 31/jan + 1 mês = 28/fev (ou 29), nunca 3/mar. Com anchorDay, volta ao dia da cobrança
+// sempre que o mês tem esse dia, para o fim de mês não ir encolhendo a cada renovação
+export const addMonths = (date: Date, months: number, anchorDay = date.getDate()) => {
   const next = new Date(date)
 
+  next.setDate(1)
   next.setMonth(next.getMonth() + months)
+
+  const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()
+
+  next.setDate(Math.min(anchorDay, lastDay))
 
   return next
 }
@@ -126,8 +130,16 @@ const readSubscription = (email: string): Subscription => {
   return fresh
 }
 
-const writeSubscription = (email: string, subscription: Subscription) =>
-  window.localStorage.setItem(storageKey(email), JSON.stringify(subscription))
+// Devolve se gravou. Sem espaço no navegador, quem lê continua com o estado calculado; quem muda algo avisa a pessoa
+const writeSubscription = (email: string, subscription: Subscription) => {
+  try {
+    window.localStorage.setItem(storageKey(email), JSON.stringify(subscription))
+
+    return true
+  } catch {
+    return false
+  }
+}
 
 const currentEmail = async () => {
   const user = await getCurrentUser()
@@ -155,11 +167,12 @@ const settle = (subscription: Subscription, now: Date): Subscription => {
     return next
   }
 
-  // Período pago acabou: ou encerra (renovação cancelada), ou renova (já no plano novo, se pediu a troca)
+  // Período pago acabou: ou encerra (renovação cancelada, ou pago com Pix, que não renova sozinho), ou renova
+  // (já no plano novo, se pediu a troca)
   while (new Date(next.currentPeriodEnd!) <= now) {
-    if (next.cancelAtPeriodEnd) {
+    if (next.cancelAtPeriodEnd || !next.card) {
       next.endedAt = next.currentPeriodEnd
-      next.endedReason = 'cancelou'
+      next.endedReason = next.cancelAtPeriodEnd ? 'cancelou' : 'pix'
       break
     }
 
@@ -168,16 +181,43 @@ const settle = (subscription: Subscription, now: Date): Subscription => {
       next.nextInterval = undefined
     }
 
-    next.currentPeriodEnd = addMonths(new Date(next.currentPeriodEnd!), periodOf(next.interval!)).toISOString()
+    next.currentPeriodEnd = addMonths(
+      new Date(next.currentPeriodEnd!),
+      periodOf(next.interval!),
+      next.anchorDay
+    ).toISOString()
   }
 
   return next
 }
 
+// Ainda no teste: nunca assinou, não passou dos 14 dias nem das 14 respostas. Simulado, quem decide são as datas:
+// numa conta com mais respostas do que o teste permite, a conta das respostas encerraria qualquer teste simulado,
+// então ela para antes do aviso de "acabando"
+const trialAnsweredOf = (subscription: Subscription, answered: number) =>
+  subscription.simulated ? Math.min(answered, TRIAL_ANSWERS - ENDING_ANSWERS - 1) : answered
+
+const inTrial = (subscription: Subscription, answered: number, now: Date) =>
+  !subscription.interval &&
+  !subscription.endedAt &&
+  addDays(new Date(subscription.trialStartedAt), TRIAL_DAYS) > now &&
+  trialAnsweredOf(subscription, answered) < TRIAL_ANSWERS
+
 const accessOf = (subscription: Subscription, answered: number, giftUntil: string | undefined, now: Date): Access => {
   const { interval, currentPeriodEnd } = subscription
+  const gift = giftUntil && new Date(giftUntil) > now && !subscription.simulated ? giftUntil : undefined
+
+  // Presente sem assinatura em curso: está pago até a data do presente, e avisa uma semana antes de acabar.
+  // Vale também depois de uma assinatura encerrada: quem ganhou meses volta a escrever na hora
+  const present = (until: string): Access => {
+    const daysLeft = daysUntil(until, now)
+
+    return { kind: 'presente', until, daysLeft, ending: daysLeft <= GIFT_ENDING_DAYS, answered }
+  }
 
   if (subscription.endedAt) {
+    if (gift) return present(gift)
+
     return { kind: 'expirada', endedAt: subscription.endedAt, reason: subscription.endedReason ?? 'cancelou', answered }
   }
 
@@ -215,23 +255,22 @@ const accessOf = (subscription: Subscription, answered: number, giftUntil: strin
     }
   }
 
-  // Presente sem assinatura: está pago até a data do presente, e avisa uma semana antes de acabar
-  if (giftUntil && new Date(giftUntil) > now && !subscription.simulated) {
-    const daysLeft = daysUntil(giftUntil, now)
+  if (gift) return present(gift)
 
-    return { kind: 'presente', until: giftUntil, daysLeft, ending: daysLeft <= GIFT_ENDING_DAYS, answered }
-  }
-
-  // Teste: 14 dias ou 14 respostas, o que vier primeiro.
-  // Simulado, quem decide o estado são as datas: numa conta com mais respostas do que o teste permite, a conta
-  // das respostas encerraria qualquer teste simulado. Então ela para antes do aviso de "acabando"
-  const trialAnswered = subscription.simulated ? Math.min(answered, TRIAL_ANSWERS - ENDING_ANSWERS - 1) : answered
+  // Teste: 14 dias ou 14 respostas, o que vier primeiro
   const endsAt = addDays(new Date(subscription.trialStartedAt), TRIAL_DAYS).toISOString()
   const daysLeft = daysUntil(endsAt, now)
-  const answersLeft = Math.max(0, TRIAL_ANSWERS - trialAnswered)
+  const answersLeft = Math.max(0, TRIAL_ANSWERS - trialAnsweredOf(subscription, answered))
 
   if (daysLeft === 0 || answersLeft === 0) {
-    return { kind: 'trial-encerrado', reason: answersLeft === 0 ? 'respostas' : 'dias', answered }
+    // Teve presente e ele acabou: o presente sempre termina depois do teste, então é ele que a pessoa sente acabar
+    const giftEnded = Boolean(giftUntil && !subscription.simulated)
+
+    return {
+      kind: 'trial-encerrado',
+      reason: giftEnded ? 'presente' : answersLeft === 0 ? 'respostas' : 'dias',
+      answered
+    }
   }
 
   if (daysLeft <= ENDING_DAYS || answersLeft <= ENDING_ANSWERS) {
@@ -250,12 +289,13 @@ export async function getAccess(now = new Date()): Promise<Access> {
   if (!user) throw new Error('Sessão expirada. Entre de novo.')
 
   // Primeiro o que o provedor avisou (webhook), depois o que o tempo mudou (renovações, prazos)
+  const answered = await countAnswered()
   const stored = readSubscription(user.email)
-  const settled = settle(receiveProviderEvents(user.email, stored, user.giftUntil, now), now)
+  const settled = settle(receiveProviderEvents(user.email, stored, user.giftUntil, answered, now), now)
 
   if (JSON.stringify(settled) !== JSON.stringify(stored)) writeSubscription(user.email, settled)
 
-  return accessOf(settled, await countAnswered(), user.giftUntil, now)
+  return accessOf(settled, answered, user.giftUntil, now)
 }
 
 // Escrever, gravar, trocar fotos e mudar a capa. Ler, compartilhar e baixar continuam liberados em qualquer estado
@@ -273,7 +313,9 @@ const update = async (change: (subscription: Subscription, now: Date) => Subscri
   const email = await currentEmail()
   const now = new Date()
 
-  writeSubscription(email, change(settle(readSubscription(email), now), now))
+  if (!writeSubscription(email, change(settle(readSubscription(email), now), now))) {
+    throw new Error('Não foi possível salvar. O espaço do navegador pode ter acabado.')
+  }
 
   return getAccess(now)
 }
@@ -282,11 +324,12 @@ const update = async (change: (subscription: Subscription, now: Date) => Subscri
 const DEMO_CARD: Card = { brand: 'Visa', last4: '4242' }
 
 // Quando cai a primeira cobrança. No teste, no dia em que o teste acabaria, e num presente, quando ele acaba:
-// ninguém perde os dias que faltam. Depois do teste, ou voltando de uma assinatura encerrada, hoje
-const firstChargeOf = (subscription: Subscription, giftUntil: string | undefined, now: Date) => {
+// ninguém perde os dias que faltam. Depois do teste (pelos dias ou pelas respostas), ou voltando de uma
+// assinatura encerrada, hoje
+const firstChargeOf = (subscription: Subscription, giftUntil: string | undefined, answered: number, now: Date) => {
   const trialEnd = addDays(new Date(subscription.trialStartedAt), TRIAL_DAYS)
   const gift = giftUntil && !subscription.simulated ? new Date(giftUntil) : now
-  const free = !subscription.interval && !subscription.endedAt && trialEnd > now ? trialEnd : now
+  const free = inTrial(subscription, answered, now) ? trialEnd : now
 
   return gift > free ? gift : free
 }
@@ -301,7 +344,9 @@ export async function startSubscriptionCheckout(interval: PlanInterval): Promise
   if (!user) throw new Error('Sessão expirada. Entre de novo.')
 
   const now = new Date()
-  const firstCharge = firstChargeOf(settle(readSubscription(user.email), now), user.giftUntil, now)
+  const answered = await countAnswered()
+  const subscription = settle(readSubscription(user.email), now)
+  const firstCharge = firstChargeOf(subscription, user.giftUntil, answered, now)
   const later = firstCharge > now
 
   const session = await createCheckoutSession({
@@ -309,6 +354,7 @@ export async function startSubscriptionCheckout(interval: PlanInterval): Promise
     item: { kind: 'assinatura', interval },
     description: interval === 'anual' ? 'Lá Vem História · plano anual' : 'Lá Vem História · plano mensal',
     amountToday: later ? 0 : priceOf(interval),
+    freeBecause: later ? (inTrial(subscription, answered, now) ? 'teste' : 'presente') : undefined,
     // No provedor, é o fim do período de teste da assinatura (trial_end no Stripe)
     nextCharge: {
       amount: priceOf(interval),
@@ -349,6 +395,7 @@ const receiveProviderEvents = (
   email: string,
   subscription: Subscription,
   giftUntil: string | undefined,
+  answered: number,
   now: Date
 ): Subscription => {
   const events = takeDueEvents(
@@ -368,13 +415,14 @@ const receiveProviderEvents = (
 
     if (session.item.kind === 'assinatura') {
       const interval = session.item.interval
-      const firstCharge = firstChargeOf(next, giftUntil, now)
+      const firstCharge = firstChargeOf(next, giftUntil, answered, now)
+      const periodEnd = firstCharge > now ? firstCharge : addMonths(now, periodOf(interval))
 
       next = {
         trialStartedAt: next.trialStartedAt,
         interval,
-        currentPeriodEnd:
-          firstCharge > now ? firstCharge.toISOString() : addMonths(now, periodOf(interval)).toISOString(),
+        currentPeriodEnd: periodEnd.toISOString(),
+        anchorDay: periodEnd.getDate(),
         card
       }
     } else {
@@ -385,7 +433,8 @@ const receiveProviderEvents = (
         endedAt: undefined,
         endedReason: undefined,
         card: { brand: 'Mastercard', last4: '5100' },
-        currentPeriodEnd: addMonths(now, periodOf(next.interval ?? 'mensal')).toISOString()
+        currentPeriodEnd: addMonths(now, periodOf(next.interval ?? 'mensal')).toISOString(),
+        anchorDay: now.getDate()
       }
     }
 
@@ -395,6 +444,29 @@ const receiveProviderEvents = (
   writeSubscription(email, next)
 
   return next
+}
+
+// Presente resgatado por quem já assina: os meses do presente empurram a próxima cobrança, em vez de ficarem
+// parados enquanto a assinatura cobra igual. Um cartão recusado fica pago pelo presente. Devolve a data nova do fim
+// do período, ou nada quando não há assinatura em curso (aí o presente vale por conta própria, como giftUntil)
+export async function extendPaidPeriod(months: number): Promise<string | null> {
+  const email = await currentEmail()
+  const now = new Date()
+  const subscription = settle(readSubscription(email), now)
+
+  if (!subscription.interval || !subscription.currentPeriodEnd || subscription.endedAt) return null
+
+  const from = new Date(subscription.currentPeriodEnd) > now ? new Date(subscription.currentPeriodEnd) : now
+  const until = addMonths(from, months, subscription.anchorDay)
+  const next: Subscription = {
+    ...subscription,
+    currentPeriodEnd: until.toISOString(),
+    paymentFailedAt: undefined
+  }
+
+  if (!writeSubscription(email, next)) throw new Error('Não foi possível salvar. O espaço do navegador pode ter acabado.')
+
+  return next.currentPeriodEnd!
 }
 
 // Mensal → anual (ou o contrário): vale na próxima renovação, sem cobrar de novo o mês que já foi pago

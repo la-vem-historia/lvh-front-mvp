@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import Section from '@/components/app/section'
 import { useRefreshUser, useUser } from '@/components/app/session'
 import { pageTitleClassName, textLinkClassName } from '@/components/app/page-heading'
+import { useAccess } from '@/components/app/assinatura/acesso'
 
 import {
   concludeBook,
@@ -21,6 +22,7 @@ import {
   reopenBook,
   setActiveBook
 } from '@/lib/lvh/api'
+import { isSubscriber } from '@/lib/lvh/assinatura'
 import { bookTitle, relationOf, bookTitleInline } from '@/lib/lvh/livros'
 import type { Billing, UserBook } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
@@ -136,6 +138,8 @@ const Livros = ({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const freeSlot = billing.inProgress < billing.slots
+  const { access } = useAccess()
+  const subscriber = Boolean(access && isSubscriber(access))
 
   const run = async (task: () => Promise<unknown>) => {
     setPending(true)
@@ -301,8 +305,9 @@ const Livros = ({
       <p className='text-muted-foreground text-sm'>
         {plural(billing.inProgress, 'livro em andamento', 'livros em andamento')} de{' '}
         {plural(billing.slots, 'vaga', 'vagas')}.{' '}
-        <Link href='/app/assinatura#vagas' className='underline underline-offset-4'>
-          {freeSlot ? 'Ver vagas na assinatura' : 'Adicionar vaga'}
+        {/* Vagas a mais são de quem assina: no teste ou com a assinatura encerrada, o caminho é assinar */}
+        <Link href={subscriber ? '/app/assinatura#vagas' : '/app/assinatura'} className='underline underline-offset-4'>
+          {!subscriber ? 'Assine para ter mais vagas' : freeSlot ? 'Ver vagas na assinatura' : 'Adicionar vaga'}
         </Link>
       </p>
     </div>
