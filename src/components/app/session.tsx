@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { getCurrentUser, syncSession, updateUser } from '@/lib/lvh/api'
 import { redeemPendingGift } from '@/lib/lvh/presente'
 import type { User, UserChanges } from '@/lib/lvh/types'
+import { conferirLoginGoogle, medir } from '@/lib/medir'
 
 const ONBOARDING_PATH = '/app/boas-vindas'
 
@@ -32,8 +33,16 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
       // Confere a sessão no servidor uma vez ao abrir o app; depois lê do navegador
       let current = await syncSession()
 
+      // Voltando do login com o Google: conta sem livro é conta nova
+      if (current) conferirLoginGoogle(!current.onboarded)
+
       // Código de presente digitado antes de ter conta: vale assim que a pessoa entra
-      if (current && (await redeemPendingGift())) current = await getCurrentUser()
+      const presente = current ? await redeemPendingGift() : null
+
+      if (presente) {
+        medir('resgatar_presente', { meses: presente.gift.months })
+        current = await getCurrentUser()
+      }
 
       if (!active) return
       if (current) setUser(current)

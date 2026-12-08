@@ -18,6 +18,7 @@ import { getAudioLinks, getBook } from '@/lib/lvh/api'
 import { DEFAULT_PAPER, PAPER_COLORS } from '@/lib/lvh/paper'
 import type { Book } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { medir } from '@/lib/medir'
 
 const FORMAT = PAGE_FORMATS.print
 // Na impressão, a página lógica (440px) ocupa os 148 mm da folha A5
@@ -308,6 +309,7 @@ const LivroImpressao = () => {
       const previous = document.title
 
       if (book) document.title = `${book.title}, de ${book.author}`
+      medir('baixar_livro', { formato: 'pdf' })
       window.print()
       document.title = previous
     }, 300)

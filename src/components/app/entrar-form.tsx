@@ -13,6 +13,7 @@ import { AppleIcon, FacebookIcon, GoogleIcon } from '@/components/app/social-ico
 
 import { sendLoginCode, signInWithProvider, updateUser, verifyLoginCode, type LoginProvider } from '@/lib/lvh/api'
 import { CADASTRO_EMAIL_KEY } from '@/lib/lvh/cadastro'
+import { marcarLoginGoogle, medir } from '@/lib/medir'
 import { cn } from '@/lib/utils'
 
 // Mesma entrada suave dos blocos da landing
@@ -139,6 +140,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
     try {
       const { isNew } = await verifyLoginCode(email, value)
 
+      medir(isNew ? 'sign_up' : 'login', { method: 'email' })
       finish(isNew)
     } catch (reason) {
       setError((reason as Error).message)
@@ -161,6 +163,8 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
     // A conta do Google, Apple ou Facebook já traz o nome, então não passa pela etapa do nome;
     // conta nova cai no onboarding pelo próprio /app. Com backend, a página sai para o Google
     try {
+      // A conta nova ou não só se sabe na volta, dentro do app (SessionProvider)
+      if (provider === 'google') marcarLoginGoogle()
       await signInWithProvider(provider)
       router.push('/app')
     } catch (reason) {

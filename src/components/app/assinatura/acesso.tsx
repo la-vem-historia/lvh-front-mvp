@@ -15,6 +15,8 @@ import {
   type Access,
   type PlanInterval
 } from '@/lib/lvh/assinatura'
+import { PLAN_PRICES } from '@/lib/lvh/assinatura'
+import { medir } from '@/lib/medir'
 
 type AccessContextValue = {
   access: Access | null
@@ -105,7 +107,11 @@ export const useAssinaturaActions = (): AssinaturaActions => {
   }
 
   return {
-    subscribe: async interval => goTo(() => startSubscriptionCheckout(interval))(),
+    subscribe: async interval => {
+      medir('begin_checkout', { item_id: `assinatura_${interval}`, value: PLAN_PRICES[interval], currency: 'BRL' })
+
+      return goTo(() => startSubscriptionCheckout(interval))()
+    },
     changeInterval: run(changeInterval),
     cancelRenewal: run(cancelRenewal),
     keepSubscription: run(keepSubscription),

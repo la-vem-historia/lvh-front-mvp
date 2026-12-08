@@ -20,6 +20,7 @@ import {
 } from '@/lib/lvh/api'
 import type { Collaborator, Contribution } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { medir } from '@/lib/medir'
 
 export const collaboratorLink = (collaborator: Collaborator) =>
   `${window.location.origin}/colaborar/${collaborator.token}`
@@ -123,6 +124,8 @@ const ColaboradoresPergunta = ({
     try {
       const collaborator = await inviteCollaborator({ name: guestName, email: guestEmail, questionId, message })
 
+      medir('convidar_colaborador', { canal: 'email' })
+
       // O modal continua aberto: a pessoa aparece na lista e o formulário fica pronto para mais um convite
       await load()
       setGuestName('')
@@ -206,7 +209,13 @@ const ColaboradoresPergunta = ({
                             type='button'
                             variant='honey'
                             size='md'
-                            onClick={() => setContributionApproval(contribution.id, true).then(load)}
+                            onClick={() =>
+                              setContributionApproval(contribution.id, true).then(() => {
+                                medir('aprovar_contribuicao', { aprovada: 'sim' })
+
+                                return load()
+                              })
+                            }
                           >
                             Aprovar e incluir no livro
                           </Button>
@@ -214,7 +223,13 @@ const ColaboradoresPergunta = ({
                         {contribution?.approved && hasText && (
                           <button
                             type='button'
-                            onClick={() => setContributionApproval(contribution.id, false).then(load)}
+                            onClick={() =>
+                              setContributionApproval(contribution.id, false).then(() => {
+                                medir('aprovar_contribuicao', { aprovada: 'nao' })
+
+                                return load()
+                              })
+                            }
                             className={actionClassName}
                           >
                             Tirar do livro

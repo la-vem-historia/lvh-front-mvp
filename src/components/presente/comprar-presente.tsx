@@ -27,6 +27,7 @@ import {
   type GiftDelivery,
   type GiftMonths
 } from '@/lib/lvh/presente'
+import { medir } from '@/lib/medir'
 import { cn } from '@/lib/utils'
 
 // Uma mensagem comum cabe em duas linhas no verso do cartão; palavras longas ainda têm a terceira de folga
@@ -188,6 +189,7 @@ const ComprarPresente = ({
     }
 
     setPending(true)
+    medir('begin_checkout', { item_id: `presente_${months}m`, value: option.price, currency: 'BRL' })
 
     // O pagamento acontece na página do provedor; o cartão é criado quando ele confirma
     try {
@@ -255,7 +257,10 @@ const ComprarPresente = ({
                   type='button'
                   role='radio'
                   aria-checked={months === item.months}
-                  onClick={() => setMonths(item.months)}
+                  onClick={() => {
+                    setMonths(item.months)
+                    medir('select_item', { item_id: `presente_${item.months}m`, value: item.price, currency: 'BRL' })
+                  }}
                   className={cn(
                     optionClassName(months === item.months),
                     'relative flex-row items-center justify-between gap-6 px-6 py-5'

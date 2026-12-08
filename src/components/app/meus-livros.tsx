@@ -26,6 +26,7 @@ import { isSubscriber } from '@/lib/lvh/assinatura'
 import { bookTitle, relationOf, bookTitleInline } from '@/lib/lvh/livros'
 import type { Billing, UserBook } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { medir } from '@/lib/medir'
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -166,6 +167,7 @@ const Livros = ({
   const conclude = (book: UserBook) =>
     run(async () => {
       setJustConcluded(await concludeBook(book.id))
+      medir('concluir_livro', { total_respostas: answered[book.id] ?? 0 })
     })
 
   return (

@@ -7,11 +7,16 @@ import { useRouter } from 'next/navigation'
 import { useUser } from '@/components/app/session'
 
 import { getRandomQuestion } from '@/lib/lvh/api'
+import { medir } from '@/lib/medir'
 
 // Link do e-mail semanal: sorteia uma pergunta ainda sem resposta e abre ela. Sem nenhuma, volta para a home
 const PerguntaAleatoria = () => {
   const user = useUser()
   const router = useRouter()
+
+  useEffect(() => {
+    medir('abrir_pergunta_aleatoria')
+  }, [])
 
   useEffect(() => {
     getRandomQuestion(user).then(question => router.replace(question ? `/app/pergunta/${question.id}` : '/app'))

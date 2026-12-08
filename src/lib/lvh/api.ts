@@ -41,6 +41,7 @@ import type {
   UserBookChanges,
   UserChanges
 } from './types'
+import { medir } from '@/lib/medir'
 
 const USER_KEY = 'lvh:user'
 const ACCOUNTS_KEY = 'lvh:accounts'
@@ -674,6 +675,9 @@ export async function saveAnswer(questionId: number, changes: AnswerChanges): Pr
     throw new Error('Não foi possível salvar. O espaço do navegador pode ter acabado.')
   }
 
+  // Pergunta respondida agora: conta uma vez, quando a resposta deixa de estar vazia (o texto salva a cada pausa)
+  if (!isAnswered(current) && isAnswered(answer)) void measureNewAnswer(changes)
+
   if (bookId) {
     writePending(bookId, [questionId])
     await pushAnswer(bookId, questionId)
@@ -683,6 +687,15 @@ export async function saveAnswer(questionId: number, changes: AnswerChanges): Pr
   }
 
   return answer
+}
+
+// O que fez a pergunta contar como respondida, e quantas a conta já tem somando todos os livros
+const measureNewAnswer = async (changes: AnswerChanges) => {
+  const tipo = changes.audio ? 'audio' : changes.photos?.length ? 'foto' : 'texto'
+  const total = Object.values(await countAnsweredByBook()).reduce((sum, count) => sum + count, 0)
+
+  if (total === 1) medir('primeira_resposta', { tipo })
+  medir('salvar_resposta', { tipo, numero_resposta: total })
 }
 
 // ─── Respostas na API ────────────────────────────────────────────────────────

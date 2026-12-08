@@ -23,6 +23,7 @@ import Personalizar, { type BookDraft } from '@/components/livro/personalizar'
 import { getAudioLinks, getBook, getChapters } from '@/lib/lvh/api'
 import type { Book, UserBook } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { medir } from '@/lib/medir'
 
 // Um botão só para baixar: o PDF para imprimir, o EPUB para leitores digitais ou a pasta do livro
 // (página que abre sem internet, fotos e áudios com os códigos impressos no livro)
@@ -69,6 +70,7 @@ const Baixar = ({ book }: { book: Book }) => {
       link.download = filename
       link.click()
       URL.revokeObjectURL(url)
+      medir('baixar_livro', { formato: kind })
     } catch {
       setError(`Não deu para montar o ${kind.toUpperCase()}. Tente de novo.`)
     }

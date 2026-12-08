@@ -11,6 +11,7 @@ import { eyebrowClassName, pageTitleClassName } from '@/components/app/page-head
 import { getSharedAudio } from '@/lib/lvh/api'
 import { formatSeconds } from '@/lib/lvh/media'
 import type { AudioRecording } from '@/lib/lvh/types'
+import { medirUmaVez } from '@/lib/medir'
 
 // Quem aponta o celular para o QR code do livro impresso chega aqui: a pergunta e a voz, nada mais
 const OuvirVoz = ({ token }: { token: string }) => {
@@ -85,7 +86,10 @@ const OuvirVoz = ({ token }: { token: string }) => {
                 ref={audioRef}
                 src={shared.audio.url}
                 preload='metadata'
-                onPlay={() => setPlaying(true)}
+                onPlay={() => {
+                  setPlaying(true)
+                  medirUmaVez('ouvir', 'ouvir_audio')
+                }}
                 onPause={() => setPlaying(false)}
                 onEnded={() => {
                   setPlaying(false)
