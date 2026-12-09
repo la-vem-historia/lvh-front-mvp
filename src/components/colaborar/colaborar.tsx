@@ -83,7 +83,7 @@ const ContributionField = ({
         value={text}
         onChange={event => update(event.target.value)}
         aria-label={`Sua resposta para: ${question.text}`}
-        placeholder='Escreva aqui o que você lembra. Não precisa ser perfeito.'
+        placeholder='Escreva aqui a sua resposta. Não precisa ser perfeita.'
         className='placeholder:text-muted-foreground/70 field-sizing-content min-h-40 w-full resize-none bg-transparent text-lg leading-relaxed outline-none'
       />
       {error && <p className='text-destructive text-sm'>{error}</p>}
@@ -124,9 +124,9 @@ const Colaborar = ({ token }: { token: string }) => {
           <>
             <div className='flex flex-col gap-4'>
               <p className={eyebrowClassName}>Um convite de {view.ownerName}</p>
-              <h1 className={pageTitleClassName}>Conte o que você lembra, do seu jeito.</h1>
+              <h1 className={pageTitleClassName}>Responda do seu jeito, sem pressa.</h1>
               <p className='text-muted-foreground max-w-xl text-base text-pretty'>
-                {view.ownerName} está escrevendo um livro de histórias da família e quer a sua versão destas lembranças.{' '}
+                {view.ownerName} está escrevendo um livro de histórias da família e quer a sua resposta para estas perguntas.{' '}
                 {view.ownerName} lê primeiro e escolhe o que entra no livro. Você não vê as respostas de{' '}
                 {view.ownerName}. Tudo é salvo sozinho.
               </p>

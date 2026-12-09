@@ -221,7 +221,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
   // Respostas de convidados: viram abas no cartão. null é a aba da sua resposta. Ao trocar de pergunta,
   // o id guardado não existe nas respostas da nova, e o cartão volta sozinho para a sua resposta
   const [guestTab, setGuestTab] = useState<string | null>(null)
-  // Vindo do aviso do Início (#outras-lembrancas): abre direto na aba da primeira resposta nova
+  // Vindo do aviso do Início (#outras-respostas): abre direto na aba da primeira resposta nova
   const openFromHome = useCallback((items: GuestAnswer[]) => {
     if (window.location.hash !== `#${RESPOSTAS_CONVIDADOS_ID}` || !items.length) return
 
@@ -655,7 +655,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
               </ToolButton>
               {/* Com convidados, o número aparece no botão: as respostas deles ficam no modal */}
               <ToolButton
-                label={peopleCount ? `Outras lembranças (${peopleCount})` : 'Convidar alguém para responder'}
+                label={peopleCount ? `Outras respostas (${peopleCount})` : 'Convidar alguém para responder'}
                 pressed={inviting}
                 onClick={toggleInvite}
                 className='relative'

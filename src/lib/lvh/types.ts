@@ -209,7 +209,7 @@ export type Book = {
   paper: Paper
   photoCorners: PhotoCorners
   year: number
-  // Quem teve lembranças aprovadas no livro, para o colofão
+  // Quem teve respostas aprovadas no livro, para o colofão
   contributors: string[]
   chapters: BookChapter[]
 }
@@ -236,7 +236,7 @@ export type Collaborator = {
   id: string
   name: string
   email: string
-  // Quem é a pessoa, nas palavras de quem convida ("minha irmã"): no livro, o leitor sabe de quem é a lembrança
+  // Quem é a pessoa em relação a quem escreve ("mãe do Moreno"): no livro, o leitor sabe de quem é a resposta
   relation?: string
   token: string
   questionIds: number[]

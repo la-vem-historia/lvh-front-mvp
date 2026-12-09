@@ -3,7 +3,7 @@
 
 import type { AudioRecording, Book } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
-import { mediaCode } from '@/lib/lvh/livros'
+import { contributorLabel, mediaCode } from '@/lib/lvh/livros'
 
 // Página lógica; na tela ela é escalada para caber. No celular usamos um formato de
 // bolso, mais estreito, para o texto continuar legível sem precisar de zoom
@@ -74,12 +74,7 @@ export const blockClassName = (block: FlowBlock) => {
 export const blockHeight = (block: FlowBlock) =>
   block.type === 'photo' ? PHOTO_HEIGHT : block.type === 'audio' ? AUDIO_HEIGHT : undefined
 
-// "Como Bia, minha irmã, lembra": quem lê o livro sabe de quem é a lembrança. Sem o "quem é", só o nome
-export const contributorLabel = (name: string, relation?: string) => {
-  const who = relation?.trim()
-
-  return who ? `Como ${name}, ${who.charAt(0).toLowerCase()}${who.slice(1)}, lembra` : `Como ${name} lembra`
-}
+export { contributorLabel }
 
 const createMeasureNode = (block: FlowBlock) => {
   const node = document.createElement(block.type === 'photo' || block.type === 'audio' ? 'div' : 'p')
@@ -234,7 +229,7 @@ export function paginate(
     pages.push({ type: 'chapter', chapterId: chapter.id, number: chapter.number, title: chapter.title })
 
     for (const { question, answer, contributions } of chapter.entries) {
-      // A resposta inteira, na ordem em que aparece: pergunta, texto, fotos, voz e as lembranças de quem respondeu
+      // A resposta inteira, na ordem em que aparece: pergunta, texto, fotos, voz e as respostas dos convidados
       // junto. Cada parágrafo é um bloco, como na medição
       const paragraphs = (text: string, lead: boolean): FlowBlock[] =>
         text

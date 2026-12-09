@@ -380,7 +380,7 @@ export const PageView = ({
             Este livro foi escrito por {book.author} em {book.year}, a partir das perguntas do Lá Vem História.
           </p>
           {book.contributors.length > 0 && (
-            <p className='font-heading max-w-[250px] italic'>Com lembranças de {listNames(book.contributors)}.</p>
+            <p className='font-heading max-w-[250px] italic'>Com respostas de {listNames(book.contributors)}.</p>
           )}
           <p className='mt-2 text-[7.5px] font-medium tracking-[0.22em] text-page-faint uppercase'>
             Composto em Fraunces

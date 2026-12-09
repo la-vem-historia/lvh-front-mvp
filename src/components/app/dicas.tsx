@@ -73,7 +73,7 @@ const Dicas = ({ answers, nextQuestionId }: { answers: Record<number, Answer>; n
       {
         id: 'convidar',
         title: 'Convide alguém para contar junto',
-        text: 'Peça a um familiar a versão dele de uma lembrança. Você lê primeiro e escolhe o que entra.',
+        text: 'Peça a alguém da família para responder uma pergunta também. Você lê primeiro e escolhe o que entra.',
         action: 'Convidar',
         href: `${working}#convidar`,
         done: Boolean(hasCollaborator)

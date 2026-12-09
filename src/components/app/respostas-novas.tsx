@@ -46,7 +46,7 @@ const RespostasNovas = ({ questions }: { questions: Question[] }) => {
         </span>
         <div className='flex flex-col'>
           <p className='text-base font-medium text-pretty'>
-            {pendentes.length === 1 ? 'Uma lembrança nova para você ler' : `${pendentes.length} lembranças novas para você ler`}
+            {pendentes.length === 1 ? 'Uma resposta nova para você ler' : `${pendentes.length} respostas novas para você ler`}
           </p>
           <p className='text-muted-foreground text-sm text-pretty'>Leia e escolha o que entra no livro.</p>
         </div>

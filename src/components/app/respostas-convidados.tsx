@@ -25,7 +25,7 @@ import { cn } from '@/lib/utils'
 import { medir } from '@/lib/medir'
 
 // Link do Início para abrir a pergunta já na aba de quem respondeu
-export const RESPOSTAS_CONVIDADOS_ID = 'outras-lembrancas'
+export const RESPOSTAS_CONVIDADOS_ID = 'outras-respostas'
 
 export type GuestAnswer = { contribution: Contribution; collaborator: Collaborator }
 
@@ -143,7 +143,7 @@ const RespostaConvidado = ({ item, onChange }: { item: GuestAnswer; onChange: ()
   const approve = () =>
     setContributionApproval(contribution.id, true).then(() => {
       medir('aprovar_contribuicao', { aprovada: 'sim' })
-      toast({ title: 'Incluída no livro', description: `A lembrança de ${collaborator.name} entra logo depois da sua.` })
+      toast({ title: 'Incluída no livro', description: `A resposta de ${collaborator.name} entra logo depois da sua.` })
       onChange()
     })
 

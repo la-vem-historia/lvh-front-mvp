@@ -23,6 +23,7 @@ import {
 } from '@/lib/lvh/api'
 import type { Collaborator, Contribution } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { writesAsWoman } from '@/lib/lvh/perguntas'
 import { medir } from '@/lib/medir'
 
 export const collaboratorLink = (collaborator: Collaborator) =>
@@ -31,9 +32,9 @@ export const collaboratorLink = (collaborator: Collaborator) =>
 const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
 
 const defaultMessage = (guest: string, owner: string, question: string) =>
-  `Oi, ${guest.trim() || '[nome]'}! Estou escrevendo um livro de histórias da família no Lá Vem História e queria muito a sua versão de uma lembrança: “${question}”
+  `Oi, ${guest.trim() || '[nome]'}! Estou escrevendo um livro de histórias da família no Lá Vem História e queria muito a sua resposta para esta pergunta: “${question}”
 
-É só abrir o link e responder do seu jeito, sem pressa. Você não vê a minha resposta, então pode contar tudo como você lembra.
+É só abrir o link e responder do seu jeito, sem pressa. Você não vê a minha resposta.
 
 Um abraço,
 ${owner}`
@@ -58,7 +59,7 @@ type ColaboradoresPerguntaProps = {
   onPeopleChange?: (count: number) => void
 }
 
-// Modal de outras lembranças: quem foi convidado para esta pergunta, as respostas para aprovar e o convite.
+// Modal de outras respostas: quem foi convidado para esta pergunta, as respostas para aprovar e o convite.
 // Fica tudo no modal para a tela de escrever não precisar rolar
 const ColaboradoresPergunta = ({
   questionId,
@@ -68,6 +69,8 @@ const ColaboradoresPergunta = ({
   onPeopleChange
 }: ColaboradoresPerguntaProps) => {
   const user = useUser()
+  // Exemplo do "quem é" com o nome de quem escreve: "mãe do Moreno"
+  const authorOf = `${writesAsWoman(user.profile) ? 'da' : 'do'} ${(user.bookName?.trim() || user.name).split(' ')[0]}`
   const [collaborators, setCollaborators] = useState<Collaborator[]>([])
   const [contributions, setContributions] = useState<Contribution[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -130,7 +133,7 @@ const ColaboradoresPergunta = ({
   }
 
   const sendByEmail = (collaborator: Collaborator) => {
-    const subject = encodeURIComponent(`${user.name} quer a sua versão de uma lembrança`)
+    const subject = encodeURIComponent(`${user.name} quer a sua resposta para uma pergunta`)
     const body = encodeURIComponent(inviteText(collaborator))
 
     window.location.href = `mailto:${collaborator.email}?subject=${subject}&body=${body}`
@@ -211,7 +214,7 @@ const ColaboradoresPergunta = ({
         <DialogContent className='bg-cream flex max-h-[calc(100svh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-xl'>
           <div className='flex flex-col gap-2 px-6 pt-6 pr-14 pb-2 sm:px-8 sm:pt-8 sm:pr-14'>
             <DialogTitle className={overlayTitleClassName}>
-              {people.length > 0 ? 'Outras lembranças' : 'Convidar para responder'}
+              {people.length > 0 ? 'Outras respostas' : 'Convidar para responder'}
             </DialogTitle>
             <DialogDescription className={overlayDescriptionClassName}>
               Convide alguém para responder essa pergunta. A pessoa responde pelo próprio link e nunca vê a sua
@@ -390,14 +393,14 @@ const ColaboradoresPergunta = ({
                     required
                   />
                 </div>
-                {/* Quem é: no livro, a lembrança aparece como "Como Bia, minha irmã, lembra" */}
+                {/* Quem é: no livro, a resposta aparece como "Resposta de Bia, mãe do Moreno" */}
                 <div className='flex flex-col gap-2'>
                   <Label htmlFor={`colaborador-quem-${questionId}`}>Quem é</Label>
                   <Input
                     id={`colaborador-quem-${questionId}`}
                     value={guestRelation}
                     onChange={event => setGuestRelation(event.target.value)}
-                    placeholder='Ex.: minha mãe, meu irmão'
+                    placeholder={`Ex.: mãe ${authorOf}`}
                     maxLength={60}
                     required
                   />

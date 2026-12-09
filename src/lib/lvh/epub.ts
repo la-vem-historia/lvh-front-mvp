@@ -5,6 +5,7 @@
 
 import { coverColors } from '@/components/livro/book-cover'
 
+import { contributorLabel } from './livros'
 import type { Book, UserBook } from './types'
 
 const escapeXml = (text: string) =>
@@ -372,7 +373,7 @@ export async function buildBookEpub(
       const memories = contributions
         .map(
           item =>
-            `<div class="memory"><p class="who">Como ${escapeXml(item.name)} lembra</p>${paragraphs(item.text)}</div>`
+            `<div class="memory"><p class="who">${escapeXml(contributorLabel(item.name, item.relation))}</p>${paragraphs(item.text)}</div>`
         )
         .join('\n')
 
@@ -397,7 +398,7 @@ ${sections.join('\n')}
 
   // Colofão: quem ajudou a lembrar
   const contributors = book.contributors.length
-    ? `<p>Com lembranças de ${escapeXml(new Intl.ListFormat('pt-BR').format(book.contributors))}.</p>`
+    ? `<p>Com respostas de ${escapeXml(new Intl.ListFormat('pt-BR').format(book.contributors))}.</p>`
     : ''
 
   addPage(
