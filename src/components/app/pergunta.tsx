@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactN
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
+  ArrowDownIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   BookmarkIcon,
@@ -20,6 +21,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import ColaboradoresPergunta from '@/components/app/colaboradores-pergunta'
+import RespostasConvidados, { RESPOSTAS_CONVIDADOS_ID } from '@/components/app/respostas-convidados'
 import Lightbox from '@/components/app/lightbox'
 import { eyebrowClassName, overlayDescriptionClassName, overlayTitleClassName, pageTitleClassName } from '@/components/app/page-heading'
 import { useUser } from '@/components/app/session'
@@ -211,6 +213,8 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
   const [openPhoto, setOpenPhoto] = useState<string | null>(null)
   const [bookmarked, setBookmarked] = useState(false)
   const [peopleCount, setPeopleCount] = useState(0)
+  // Quem já respondeu esta pergunta, para o atalho até as outras lembranças
+  const [guestNames, setGuestNames] = useState<string[]>([])
   // Remover voz ou foto pede confirmação num modal: não dá para desfazer
   const [confirmRemove, setConfirmRemove] = useState<{ kind: 'audio' } | { kind: 'photo'; index: number } | null>(null)
   // Aberto à parte: o texto do modal não troca enquanto ele fecha
@@ -450,18 +454,29 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
 
   return (
     <div className={cn(columnClassName, 'flex flex-col')}>
-      {/* A tela tem a altura da janela, menos o cabeçalho (5rem), e não rola: o cartão de resposta ocupa o que sobra
-          e para com uma folga antes da barra Anterior/Próxima (80px). O texto rola dentro dele, e as outras lembranças
-          ficam no modal de convite */}
+      {/* A tela tem a altura da janela, menos o cabeçalho (5rem): o cartão de resposta ocupa o que sobra
+          e para com uma folga antes da barra Anterior/Próxima (80px). O texto rola dentro dele. Só quando alguém
+          convidado respondeu a página rola, para as outras lembranças logo abaixo do cartão */}
       <div className='flex h-[calc(100svh-5rem)] min-h-[30rem] flex-col gap-6 pt-6 pb-[13.75rem] [@media(max-height:820px)]:gap-5 [@media(max-height:820px)]:pt-4 [@media(max-height:820px)]:pb-28 max-sm:pb-28'>
         <div className='flex items-center justify-between text-sm'>
           <Link href='/app' className='text-muted-foreground hover:text-foreground flex items-center gap-2'>
             <ArrowLeftIcon className='size-4' />
             Capítulos
           </Link>
-          <span role='status' className='text-muted-foreground text-xs'>
-            {statusLabel[status]}
-          </span>
+          <div className='flex items-center gap-4'>
+            <span role='status' className='text-muted-foreground text-xs'>
+              {statusLabel[status]}
+            </span>
+            {guestNames.length > 0 && (
+              <a
+                href={`#${RESPOSTAS_CONVIDADOS_ID}`}
+                className='bg-olive/20 hover:bg-olive/30 flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors'
+              >
+                {guestNames.length === 1 ? `${guestNames[0]} respondeu` : `${guestNames.length} convidados responderam`}
+                <ArrowDownIcon aria-hidden='true' className='size-3.5' />
+              </a>
+            )}
+          </div>
         </div>
 
         <div className='flex flex-col gap-2'>
@@ -692,6 +707,8 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
       </Dialog>
 
       {openPhoto && <Lightbox src={openPhoto} alt={question.text} onClose={closePhoto} />}
+
+      <RespostasConvidados questionId={questionId} reloadKey={inviting} onNamesChange={setGuestNames} />
 
       <ColaboradoresPergunta
         questionId={questionId}

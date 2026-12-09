@@ -1109,6 +1109,32 @@ export async function setContributionApproval(contributionId: string, approved: 
   )
 }
 
+// O autor corrige o texto de um convidado: continua aprovado ou não, como estava
+export async function updateContributionText(contributionId: string, text: string) {
+  const ok = write(
+    bookKey(CONTRIBUTIONS_KEY),
+    read<Contribution[]>(bookKey(CONTRIBUTIONS_KEY), []).map(item =>
+      item.id === contributionId ? { ...item, text, updatedAt: new Date().toISOString() } : item
+    )
+  )
+
+  if (!ok) throw new Error('Não foi possível salvar.')
+}
+
+// O autor pede para o convidado refazer a resposta: o recado aparece para o convidado, acima da pergunta
+export async function requestContributionRevision(contributionId: string, message: string) {
+  const ok = write(
+    bookKey(CONTRIBUTIONS_KEY),
+    read<Contribution[]>(bookKey(CONTRIBUTIONS_KEY), []).map(item =>
+      item.id === contributionId
+        ? { ...item, revisionRequest: { message: message.trim(), requestedAt: new Date().toISOString() } }
+        : item
+    )
+  )
+
+  if (!ok) throw new Error('Não foi possível salvar.')
+}
+
 export async function deleteContribution(contributionId: string) {
   write(
     bookKey(CONTRIBUTIONS_KEY),
@@ -1149,13 +1175,16 @@ export async function saveContribution(token: string, questionId: number, text: 
   const key = bookKey(CONTRIBUTIONS_KEY, found.book.id)
   const contributions = read<Contribution[]>(key, [])
   const current = contributions.find(item => item.collaboratorId === collaborator.id && item.questionId === questionId)
+  const unchanged = current?.text === text
   const contribution: Contribution = {
     id: current?.id ?? crypto.randomUUID(),
     collaboratorId: collaborator.id,
     questionId,
     text,
-    approved: current?.text === text ? current.approved : false,
-    updatedAt: new Date().toISOString()
+    approved: unchanged ? current.approved : false,
+    updatedAt: new Date().toISOString(),
+    // Mudou o texto: o pedido para refazer foi atendido
+    ...(unchanged && current.revisionRequest && { revisionRequest: current.revisionRequest })
   }
 
   const next = current

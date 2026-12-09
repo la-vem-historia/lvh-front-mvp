@@ -8,7 +8,7 @@ import Logo from '@/components/shadcn-studio/logo'
 import { eyebrowClassName, pageTitleClassName } from '@/components/app/page-heading'
 
 import { getCollaboratorView, saveContribution } from '@/lib/lvh/api'
-import type { CollaboratorView, Question } from '@/lib/lvh/types'
+import type { CollaboratorView, Contribution, Question } from '@/lib/lvh/types'
 import { medirUmaVez } from '@/lib/medir'
 
 const SAVE_DELAY = 700
@@ -23,8 +23,20 @@ const statusLabel: Record<Status, string> = {
 }
 
 // Uma pergunta para o convidado, com salvamento automático
-const ContributionField = ({ token, question, initial }: { token: string; question: Question; initial: string }) => {
-  const [text, setText] = useState(initial)
+const ContributionField = ({
+  token,
+  question,
+  initial,
+  ownerName
+}: {
+  token: string
+  question: Question
+  initial?: Contribution
+  ownerName: string
+}) => {
+  const [text, setText] = useState(initial?.text ?? '')
+  // Recado de quem convidou, pedindo para refazer. Some assim que a resposta muda
+  const [revision, setRevision] = useState(initial?.revisionRequest)
   const [status, setStatus] = useState<Status>('idle')
   const [error, setError] = useState<string | null>(null)
   const timer = useRef<number | undefined>(undefined)
@@ -37,9 +49,10 @@ const ContributionField = ({ token, question, initial }: { token: string; questi
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => {
       saveContribution(token, question.id, value)
-        .then(() => {
+        .then(saved => {
           setStatus('saved')
           setError(null)
+          setRevision(saved.revisionRequest)
           // Conta uma contribuição por pergunta, na primeira vez que o texto salvo não está vazio
           if (value.trim()) medirUmaVez(`contribuicao:${question.id}`, 'contribuicao_enviada')
         })
@@ -58,6 +71,14 @@ const ContributionField = ({ token, question, initial }: { token: string; questi
           {statusLabel[status]}
         </span>
       </div>
+      {revision && (
+        <figure className='bg-honey/35 flex flex-col gap-2 rounded-2xl p-5'>
+          <figcaption className='text-sm font-medium'>{ownerName} pediu para você refazer esta resposta</figcaption>
+          <blockquote className='font-heading text-lg leading-relaxed whitespace-pre-line'>
+            {revision.message}
+          </blockquote>
+        </figure>
+      )}
       <textarea
         value={text}
         onChange={event => update(event.target.value)}
@@ -126,7 +147,8 @@ const Colaborar = ({ token }: { token: string }) => {
                   key={question.id}
                   token={token}
                   question={question}
-                  initial={view.contributions[question.id]?.text ?? ''}
+                  initial={view.contributions[question.id]}
+                  ownerName={view.ownerName}
                 />
               ))
             ) : (

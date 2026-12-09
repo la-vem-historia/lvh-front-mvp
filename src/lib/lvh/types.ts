@@ -251,6 +251,8 @@ export type Contribution = {
   // Só entra no livro depois que o autor aprova; editar depois volta a pedir aprovação
   approved?: boolean
   updatedAt: string
+  // O autor pediu para o convidado refazer, com um recado. Some quando o convidado muda o texto
+  revisionRequest?: { message: string; requestedAt: string }
 }
 
 // O que o convidado enxerga: as perguntas liberadas e as respostas dele, nada mais

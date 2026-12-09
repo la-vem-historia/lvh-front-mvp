@@ -16,12 +16,10 @@ import { useUser } from '@/components/app/session'
 import { overlayDescriptionClassName, overlayTitleClassName, textLinkClassName } from '@/components/app/page-heading'
 
 import {
-  deleteContribution,
   getCollaborators,
   getContributions,
   inviteCollaborator,
-  removeCollaboratorFromQuestion,
-  setContributionApproval
+  removeCollaboratorFromQuestion
 } from '@/lib/lvh/api'
 import type { Collaborator, Contribution } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
@@ -29,8 +27,6 @@ import { medir } from '@/lib/medir'
 
 export const collaboratorLink = (collaborator: Collaborator) =>
   `${window.location.origin}/colaborar/${collaborator.token}`
-
-const actionClassName = 'cursor-pointer underline underline-offset-4'
 
 const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
 
@@ -42,12 +38,11 @@ const defaultMessage = (guest: string, owner: string, question: string) =>
 Um abraço,
 ${owner}`
 
-// Badge da situação de cada pessoa: claro enquanto espera, forte quando pede uma ação ou já está no livro
+// Badge claro com a situação de cada pessoa
 const statusClassName = {
   'Sem acesso a esta pergunta': 'bg-stone text-muted-foreground',
   'Aguardando resposta': 'bg-sand text-foreground',
-  'Aguardando a sua aprovação': 'bg-honey/50 text-foreground',
-  'No livro': 'bg-olive text-cream'
+  'Já respondeu': 'bg-olive/20 text-foreground'
 } as const
 
 const iconButtonClassName =
@@ -222,13 +217,12 @@ const ColaboradoresPergunta = ({
                   const contribution = contributions.find(item => item.collaboratorId === collaborator.id)
                   const hasAccess = collaborator.questionIds.includes(questionId)
                   const hasText = Boolean(contribution?.text.trim())
+                  // Só a situação: a resposta em si se lê e se aprova na tela da pergunta, abaixo da sua
                   const status = !hasAccess
                     ? 'Sem acesso a esta pergunta'
-                    : !hasText
-                      ? 'Aguardando resposta'
-                      : contribution?.approved
-                        ? 'No livro'
-                        : 'Aguardando a sua aprovação'
+                    : hasText && !contribution?.revisionRequest
+                      ? 'Já respondeu'
+                      : 'Aguardando resposta'
 
                   return (
                     <li
@@ -323,61 +317,6 @@ const ColaboradoresPergunta = ({
                             </Tooltip>
                           ))}
                       </div>
-
-                      {hasText && (
-                        <p className='font-heading bg-sand rounded-xl p-4 text-base leading-relaxed whitespace-pre-line'>
-                          {contribution?.text}
-                        </p>
-                      )}
-
-                      {contribution && (
-                        <div className='text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-2 text-xs'>
-                          {contribution && hasText && !contribution.approved && (
-                            <Button
-                              type='button'
-                              variant='honey'
-                              size='md'
-                              onClick={() =>
-                                setContributionApproval(contribution.id, true).then(() => {
-                                  medir('aprovar_contribuicao', { aprovada: 'sim' })
-
-                                  return load()
-                                })
-                              }
-                            >
-                              Aprovar e incluir no livro
-                            </Button>
-                          )}
-                          {contribution?.approved && hasText && (
-                            <button
-                              type='button'
-                              onClick={() =>
-                                setContributionApproval(contribution.id, false).then(() => {
-                                  medir('aprovar_contribuicao', { aprovada: 'nao' })
-
-                                  return load()
-                                })
-                              }
-                              className={actionClassName}
-                            >
-                              Tirar do livro
-                            </button>
-                          )}
-                          {contribution && (
-                            <button
-                              type='button'
-                              onClick={() =>
-                                confirmThen(`apagar-${contribution.id}`, () => deleteContribution(contribution.id))
-                              }
-                              className={`${actionClassName} hover:text-destructive`}
-                            >
-                              {confirming === `apagar-${contribution.id}`
-                                ? 'Clique de novo para apagar'
-                                : 'Apagar resposta'}
-                            </button>
-                          )}
-                        </div>
-                      )}
 
                       {visibleLink === collaborator.id && (
                         <input
