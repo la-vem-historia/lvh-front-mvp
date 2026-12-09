@@ -30,7 +30,7 @@ const AUDIO_HEIGHT = 70
 
 export type FlowBlock =
   | { type: 'question'; text: string }
-  | { type: 'contributor'; name: string }
+  | { type: 'contributor'; name: string; relation?: string }
   | { type: 'paragraph'; text: string; lead?: boolean; continued?: boolean }
   | { type: 'photo'; src: string; caption: string; alt: string; tilt: number; code: string }
   | { type: 'audio'; audio: AudioRecording; questionId: number; code: string }
@@ -74,7 +74,12 @@ export const blockClassName = (block: FlowBlock) => {
 export const blockHeight = (block: FlowBlock) =>
   block.type === 'photo' ? PHOTO_HEIGHT : block.type === 'audio' ? AUDIO_HEIGHT : undefined
 
-export const contributorLabel = (name: string) => `Como ${name} lembra`
+// "Como Bia, minha irmã, lembra": quem lê o livro sabe de quem é a lembrança. Sem o "quem é", só o nome
+export const contributorLabel = (name: string, relation?: string) => {
+  const who = relation?.trim()
+
+  return who ? `Como ${name}, ${who.charAt(0).toLowerCase()}${who.slice(1)}, lembra` : `Como ${name} lembra`
+}
 
 const createMeasureNode = (block: FlowBlock) => {
   const node = document.createElement(block.type === 'photo' || block.type === 'audio' ? 'div' : 'p')
@@ -82,7 +87,7 @@ const createMeasureNode = (block: FlowBlock) => {
 
   node.className = blockClassName(block)
   if (block.type === 'question' || block.type === 'paragraph') node.textContent = block.text
-  if (block.type === 'contributor') node.textContent = contributorLabel(block.name)
+  if (block.type === 'contributor') node.textContent = contributorLabel(block.name, block.relation)
   if (height) node.style.height = `${height}px`
 
   return node
@@ -267,7 +272,10 @@ export function paginate(
       }
 
       for (const contribution of contributions) {
-        entry.push({ type: 'contributor', name: contribution.name }, ...paragraphs(contribution.text, false))
+        entry.push(
+          { type: 'contributor', name: contribution.name, relation: contribution.relation },
+          ...paragraphs(contribution.text, false)
+        )
       }
 
       placeEntry(entry)

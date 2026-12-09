@@ -189,7 +189,7 @@ export type QuestionContext = {
 export type BookEntry = {
   question: Question
   answer?: Answer
-  contributions: { name: string; text: string }[]
+  contributions: { name: string; relation?: string; text: string }[]
 }
 
 export type BookChapter = {
@@ -236,6 +236,8 @@ export type Collaborator = {
   id: string
   name: string
   email: string
+  // Quem é a pessoa, nas palavras de quem convida ("minha irmã"): no livro, o leitor sabe de quem é a lembrança
+  relation?: string
   token: string
   questionIds: number[]
   // Última mensagem enviada com o convite; aparece no topo da página do convidado

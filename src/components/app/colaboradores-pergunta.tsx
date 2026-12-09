@@ -76,6 +76,7 @@ const ColaboradoresPergunta = ({
   const [error, setError] = useState<string | null>(null)
   const [guestName, setGuestName] = useState('')
   const [guestEmail, setGuestEmail] = useState('')
+  const [guestRelation, setGuestRelation] = useState('')
   // null: segue a mensagem padrão, que acompanha o nome digitado
   const [customMessage, setCustomMessage] = useState<string | null>(null)
   const message = customMessage ?? defaultMessage(guestName, user.name, questionText)
@@ -150,13 +151,20 @@ const ColaboradoresPergunta = ({
     setInviting(false)
     setGuestName('')
     setGuestEmail('')
+    setGuestRelation('')
     setCustomMessage(null)
     setError(null)
   }
 
   const invite = async () => {
     try {
-      const collaborator = await inviteCollaborator({ name: guestName, email: guestEmail, questionId, message })
+      const collaborator = await inviteCollaborator({
+        name: guestName,
+        email: guestEmail,
+        relation: guestRelation,
+        questionId,
+        message
+      })
 
       medir('convidar_colaborador', { canal: 'email' })
 
@@ -164,6 +172,7 @@ const ColaboradoresPergunta = ({
       await load()
       setGuestName('')
       setGuestEmail('')
+      setGuestRelation('')
       setCustomMessage(null)
       setError(null)
       // A mudança no modal é discreta: o toast confirma que o convite saiu.
@@ -238,7 +247,12 @@ const ColaboradoresPergunta = ({
                       {/* Uma linha: nome, situação e as ações em ícones. No celular, a situação desce para baixo do nome */}
                       <div className='flex min-h-9 items-center gap-2'>
                         <div className='flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2'>
-                          <span className='max-w-full truncate font-medium sm:flex-1'>{collaborator.name}</span>
+                          <span className='max-w-full truncate sm:flex-1'>
+                            <span className='font-medium'>{collaborator.name}</span>
+                            {collaborator.relation && (
+                              <span className='text-muted-foreground'> · {collaborator.relation}</span>
+                            )}
+                          </span>
                           <span
                             className={cn(
                               'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
@@ -376,7 +390,19 @@ const ColaboradoresPergunta = ({
                     required
                   />
                 </div>
+                {/* Quem é: no livro, a lembrança aparece como "Como Bia, minha irmã, lembra" */}
                 <div className='flex flex-col gap-2'>
+                  <Label htmlFor={`colaborador-quem-${questionId}`}>Quem é</Label>
+                  <Input
+                    id={`colaborador-quem-${questionId}`}
+                    value={guestRelation}
+                    onChange={event => setGuestRelation(event.target.value)}
+                    placeholder='Ex.: minha mãe, meu irmão'
+                    maxLength={60}
+                    required
+                  />
+                </div>
+                <div className='flex flex-col gap-2 sm:col-span-2'>
                   <Label htmlFor={`colaborador-email-${questionId}`}>E-mail</Label>
                   <Input
                     id={`colaborador-email-${questionId}`}
@@ -421,7 +447,7 @@ const ColaboradoresPergunta = ({
               type='submit'
               form={`convite-${questionId}`}
               variant='honey'
-              disabled={!guestName.trim() || !isValidEmail(guestEmail)}
+              disabled={!guestName.trim() || !guestRelation.trim() || !isValidEmail(guestEmail)}
               size='md'
             >
               Enviar convite

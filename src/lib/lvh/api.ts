@@ -878,6 +878,7 @@ export async function getBook(user: User): Promise<Book> {
   const collaborators = read<Collaborator[]>(bookKey(COLLABORATORS_KEY, id), [])
   const contributions = read<Contribution[]>(bookKey(CONTRIBUTIONS_KEY, id), [])
   const nameOf = (id: string) => collaborators.find(collaborator => collaborator.id === id)?.name ?? 'Convidado'
+  const relationOf = (id: string) => collaborators.find(collaborator => collaborator.id === id)?.relation
 
   const approvedNames = contributions
     .filter(item => item.approved && item.text.trim())
@@ -905,7 +906,11 @@ export async function getBook(user: User): Promise<Book> {
             answer: isAnswered(answers[question.id]) ? answers[question.id] : undefined,
             contributions: contributions
               .filter(item => item.questionId === question.id && item.approved && item.text.trim())
-              .map(item => ({ name: nameOf(item.collaboratorId), text: item.text }))
+              .map(item => ({
+                name: nameOf(item.collaboratorId),
+                relation: relationOf(item.collaboratorId),
+                text: item.text
+              }))
           }))
           .filter(entry => entry.answer || entry.contributions.length)
       }))
@@ -1033,11 +1038,13 @@ export async function getCollaborators(): Promise<Collaborator[]> {
 export async function inviteCollaborator({
   name,
   email,
+  relation,
   questionId,
   message
 }: {
   name: string
   email: string
+  relation?: string
   questionId: number
   message?: string
 }): Promise<Collaborator> {
@@ -1049,12 +1056,14 @@ export async function inviteCollaborator({
     ? {
         ...existing,
         message: message ?? existing.message,
+        relation: relation?.trim() || existing.relation,
         questionIds: [...new Set([...existing.questionIds, questionId])]
       }
     : {
         id: crypto.randomUUID(),
         name: name.trim(),
         email: normalized,
+        ...(relation?.trim() && { relation: relation.trim() }),
         token: newToken(),
         questionIds: [questionId],
         message,

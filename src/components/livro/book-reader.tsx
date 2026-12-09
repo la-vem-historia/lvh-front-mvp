@@ -175,7 +175,7 @@ const FlowBlockView = ({
     case 'question':
       return <p className={className}>{block.text}</p>
     case 'contributor':
-      return <p className={className}>{contributorLabel(block.name)}</p>
+      return <p className={className}>{contributorLabel(block.name, block.relation)}</p>
     case 'paragraph':
       return <p className={className}>{block.text}</p>
     case 'photo':
