@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { toast } from '@/components/ui/toast'
 import { useUser } from '@/components/app/session'
 import { overlayDescriptionClassName, overlayTitleClassName, textLinkClassName } from '@/components/app/page-heading'
 
@@ -133,6 +134,11 @@ const ColaboradoresPergunta = ({
       setCustomMessage(null)
       setError(null)
       setSent({ name: collaborator.name, copied: await copy(collaborator) })
+      // A mudança no modal é discreta: o toast confirma que o convite saiu
+      toast({
+        title: `Convite enviado para ${collaborator.name}`,
+        description: `${collaborator.name} vai receber um e-mail com o link para responder.`
+      })
     } catch (reason) {
       setError((reason as Error).message)
     }

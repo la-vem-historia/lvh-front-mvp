@@ -7,8 +7,30 @@ import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { XIcon } from 'lucide-react'
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot='dialog' {...props} />
+// Um toast fica por cima do modal: clicar nele (ou no X dele) não conta como clique fora e não fecha o modal
+function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
+  return (
+    <DialogPrimitive.Root
+      data-slot='dialog'
+      onOpenChange={(open, details) => {
+        const target = details.event?.target
+
+        if (
+          !open &&
+          details.reason === 'outside-press' &&
+          target instanceof Element &&
+          target.closest('[data-slot="toast"]')
+        ) {
+          details.cancel()
+
+          return
+        }
+
+        onOpenChange?.(open, details)
+      }}
+      {...props}
+    />
+  )
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
