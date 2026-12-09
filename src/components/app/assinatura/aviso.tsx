@@ -22,7 +22,7 @@ export type Banner = {
   Icon: LucideIcon
   text: ReactNode
   cta: { label: string; href: string }
-  // Só o teste pode ser fechado: o resto pede uma ação para não perder o livro
+  // Só o teste e o cancelamento agendado podem ser fechados: o resto pede uma ação para não perder o livro
   dismissible?: boolean
 }
 
@@ -108,7 +108,9 @@ export const bannerOf = (access: Access): Banner | null => {
             o livro fica fechado para edição.
           </>
         ),
-        cta: { label: 'Manter assinatura', href: '/app/assinatura' }
+        cta: { label: 'Manter assinatura', href: '/app/assinatura' },
+        // Quem cancelou já decidiu: o lembrete pode sair do caminho
+        dismissible: true
       }
 
     case 'pagamento-recusado':
