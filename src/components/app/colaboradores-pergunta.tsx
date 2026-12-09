@@ -69,7 +69,6 @@ const ColaboradoresPergunta = ({
   const [guestEmail, setGuestEmail] = useState('')
   // null: segue a mensagem padrão, que acompanha o nome digitado
   const [customMessage, setCustomMessage] = useState<string | null>(null)
-  const [sent, setSent] = useState<{ name: string; copied: boolean } | null>(null)
   const message = customMessage ?? defaultMessage(guestName, user.name, questionText)
 
   const load = useCallback(
@@ -118,7 +117,6 @@ const ColaboradoresPergunta = ({
     setGuestEmail('')
     setCustomMessage(null)
     setError(null)
-    setSent(null)
   }
 
   const invite = async () => {
@@ -133,11 +131,14 @@ const ColaboradoresPergunta = ({
       setGuestEmail('')
       setCustomMessage(null)
       setError(null)
-      setSent({ name: collaborator.name, copied: await copy(collaborator) })
-      // A mudança no modal é discreta: o toast confirma que o convite saiu
+      // A mudança no modal é discreta: o toast confirma que o convite saiu.
+      // Se o link não foi copiado, ele aparece no card da pessoa para copiar à mão
+      const copied = await copy(collaborator)
+      const copiedNote = copied ? ' O link também foi copiado.' : ''
+
       toast({
         title: `Convite enviado para ${collaborator.name}`,
-        description: `${collaborator.name} vai receber um e-mail com o link para responder.`
+        description: `${collaborator.name} vai receber um e-mail com o link para responder.${copiedNote}`
       })
     } catch (reason) {
       setError((reason as Error).message)
@@ -291,15 +292,6 @@ const ColaboradoresPergunta = ({
               </ul>
             )}
 
-            {sent && (
-              <p role='status' className='text-muted-foreground text-sm'>
-                Convite enviado para {sent.name}.{' '}
-                {sent.copied
-                  ? 'O link também foi copiado, caso queira mandar por mensagem.'
-                  : 'Se quiser mandar por mensagem, copie o link no card acima.'}
-              </p>
-            )}
-
             {people.length > 0 && (
               <h3 className='border-border border-t pt-6 text-base font-medium'>Convidar mais alguém</h3>
             )}
@@ -367,9 +359,6 @@ const ColaboradoresPergunta = ({
                   required
                   className='field-sizing-content min-h-40'
                 />
-                <p className='text-muted-foreground text-xs'>
-                  Já escrevemos uma mensagem para você. Mude o que quiser.
-                </p>
               </div>
               {error && <p className='text-destructive text-sm'>{error}</p>}
             </form>
