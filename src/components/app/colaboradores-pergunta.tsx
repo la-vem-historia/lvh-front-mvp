@@ -169,8 +169,8 @@ const ColaboradoresPergunta = ({
               {people.length > 0 ? 'Outras lembranças' : 'Convidar para responder'}
             </DialogTitle>
             <DialogDescription className={overlayDescriptionClassName}>
-              Convide alguém para contar a versão dele ou dela desta lembrança. A pessoa responde pelo próprio link e
-              nunca vê a sua resposta.
+              Convide alguém para responder essa pergunta. A pessoa responde pelo próprio link e nunca vê a sua
+              resposta.
             </DialogDescription>
           </div>
 
