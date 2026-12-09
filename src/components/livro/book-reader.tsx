@@ -782,7 +782,7 @@ const BookReader = ({
             entry.answer?.updatedAt ?? '',
             entry.answer?.text.length ?? 0,
             entry.answer?.photos.length ?? 0,
-            entry.contributions.map(contribution => [contribution.name, contribution.text])
+            entry.contributions.map(contribution => [contribution.name, contribution.relation ?? '', contribution.text])
           ])
         ])
       ]),
