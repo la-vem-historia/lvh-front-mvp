@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactN
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  ArrowDownIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   BookmarkIcon,
@@ -21,7 +20,13 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import ColaboradoresPergunta from '@/components/app/colaboradores-pergunta'
-import RespostasConvidados, { RESPOSTAS_CONVIDADOS_ID } from '@/components/app/respostas-convidados'
+import RespostaConvidado, {
+  AbasDoCartao,
+  isPending,
+  type GuestAnswer,
+  RESPOSTAS_CONVIDADOS_ID,
+  useGuestAnswers
+} from '@/components/app/respostas-convidados'
 import Lightbox from '@/components/app/lightbox'
 import { eyebrowClassName, overlayDescriptionClassName, overlayTitleClassName, pageTitleClassName } from '@/components/app/page-heading'
 import { useUser } from '@/components/app/session'
@@ -213,8 +218,18 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
   const [openPhoto, setOpenPhoto] = useState<string | null>(null)
   const [bookmarked, setBookmarked] = useState(false)
   const [peopleCount, setPeopleCount] = useState(0)
-  // Quem já respondeu esta pergunta, para o atalho até as outras lembranças
-  const [guestNames, setGuestNames] = useState<string[]>([])
+  // Respostas de convidados: viram abas no cartão. null é a aba da sua resposta. Ao trocar de pergunta,
+  // o id guardado não existe nas respostas da nova, e o cartão volta sozinho para a sua resposta
+  const [guestTab, setGuestTab] = useState<string | null>(null)
+  // Vindo do aviso do Início (#outras-lembrancas): abre direto na aba da primeira resposta nova
+  const openFromHome = useCallback((items: GuestAnswer[]) => {
+    if (window.location.hash !== `#${RESPOSTAS_CONVIDADOS_ID}` || !items.length) return
+
+    setGuestTab((items.find(isPending) ?? items[0]).contribution.id)
+    window.history.replaceState(null, '', window.location.pathname)
+  }, [])
+  const { items: guestAnswers, reload: reloadGuests } = useGuestAnswers(questionId, inviting, openFromHome)
+  const activeGuest = guestAnswers.find(item => item.contribution.id === guestTab)
   // Remover voz ou foto pede confirmação num modal: não dá para desfazer
   const [confirmRemove, setConfirmRemove] = useState<{ kind: 'audio' } | { kind: 'photo'; index: number } | null>(null)
   // Aberto à parte: o texto do modal não troca enquanto ele fecha
@@ -454,29 +469,18 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
 
   return (
     <div className={cn(columnClassName, 'flex flex-col')}>
-      {/* A tela tem a altura da janela, menos o cabeçalho (5rem): o cartão de resposta ocupa o que sobra
-          e para com uma folga antes da barra Anterior/Próxima (80px). O texto rola dentro dele. Só quando alguém
-          convidado respondeu a página rola, para as outras lembranças logo abaixo do cartão */}
+      {/* A tela tem a altura da janela, menos o cabeçalho (5rem), e não rola: o cartão de resposta ocupa o que sobra
+          e para com uma folga antes da barra Anterior/Próxima (80px). O texto rola dentro dele, e as respostas de
+          convidados viram abas no próprio cartão */}
       <div className='flex h-[calc(100svh-5rem)] min-h-[30rem] flex-col gap-6 pt-6 pb-[13.75rem] [@media(max-height:820px)]:gap-5 [@media(max-height:820px)]:pt-4 [@media(max-height:820px)]:pb-28 max-sm:pb-28'>
         <div className='flex items-center justify-between text-sm'>
           <Link href='/app' className='text-muted-foreground hover:text-foreground flex items-center gap-2'>
             <ArrowLeftIcon className='size-4' />
             Capítulos
           </Link>
-          <div className='flex items-center gap-4'>
-            <span role='status' className='text-muted-foreground text-xs'>
-              {statusLabel[status]}
-            </span>
-            {guestNames.length > 0 && (
-              <a
-                href={`#${RESPOSTAS_CONVIDADOS_ID}`}
-                className='bg-olive/20 hover:bg-olive/30 flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors'
-              >
-                {guestNames.length === 1 ? `${guestNames[0]} respondeu` : `${guestNames.length} convidados responderam`}
-                <ArrowDownIcon aria-hidden='true' className='size-3.5' />
-              </a>
-            )}
-          </div>
+          <span role='status' className='text-muted-foreground text-xs'>
+            {statusLabel[status]}
+          </span>
         </div>
 
         <div className='flex flex-col gap-2'>
@@ -520,6 +524,19 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
           className='bg-paper flex min-h-0 flex-1 flex-col rounded-[2rem] shadow-[0_28px_50px_-34px_rgb(60_45_30/0.35)]'
           style={paperStyle(user.answerPaper ?? user.paper)}
         >
+          {guestAnswers.length > 0 && (
+            <AbasDoCartao items={guestAnswers} active={activeGuest ? guestTab : null} onSelect={setGuestTab} />
+          )}
+          {activeGuest && (
+            <RespostaConvidado
+              key={`${activeGuest.contribution.id}-${activeGuest.contribution.updatedAt}`}
+              item={activeGuest}
+              onChange={reloadGuests}
+            />
+          )}
+
+          {/* A sua resposta só se esconde na aba de um convidado: o texto e o que estava sendo digitado continuam */}
+          <div className={cn('flex min-h-0 flex-1 flex-col', activeGuest && 'hidden')}>
           <textarea
             ref={textareaRef}
             value={text}
@@ -527,7 +544,10 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
             aria-label='Sua resposta'
             maxLength={10000}
             placeholder={`Conte como se estivesse falando com ${user.activeBook ? recipientOf(user.activeBook) : 'a sua família'}…`}
-            className='placeholder:text-muted-foreground/70 min-h-0 w-full flex-1 scrollbar-musgo resize-none overflow-y-auto bg-transparent px-6 pt-6 font-(family-name:--font-fell) text-xl leading-relaxed outline-none sm:px-8 sm:pt-8 sm:text-2xl'
+            className={cn(
+              'placeholder:text-muted-foreground/70 min-h-0 w-full flex-1 scrollbar-musgo resize-none overflow-y-auto bg-transparent px-6 font-(family-name:--font-fell) text-xl leading-relaxed outline-none sm:px-8 sm:text-2xl',
+              guestAnswers.length ? 'pt-4 sm:pt-5' : 'pt-6 sm:pt-8'
+            )}
           />
 
           {/* Anexos ficam dentro do cartão, logo acima das ferramentas: quem grava ou adiciona uma foto
@@ -662,6 +682,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
               aria-label='Escolher uma foto'
             />
           </div>
+          </div>
         </div>
       </div>
 
@@ -707,8 +728,6 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
       </Dialog>
 
       {openPhoto && <Lightbox src={openPhoto} alt={question.text} onClose={closePhoto} />}
-
-      <RespostasConvidados questionId={questionId} reloadKey={inviting} onNamesChange={setGuestNames} />
 
       <ColaboradoresPergunta
         questionId={questionId}
