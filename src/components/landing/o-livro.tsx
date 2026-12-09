@@ -16,7 +16,7 @@ const details = [
   },
   {
     title: 'A sua voz dentro das páginas',
-    text: 'As lembranças que você gravou tocam ali mesmo, para a família ouvir a história contada por você.'
+    text: 'Os áudios que você gravou tocam ali mesmo, e a família ouve a sua voz junto da história.'
   },
   {
     title: 'Fotos ao lado das histórias',
