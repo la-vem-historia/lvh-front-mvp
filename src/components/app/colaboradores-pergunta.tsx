@@ -2,11 +2,15 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 
+import { LinkIcon, MailIcon, MessageCircleIcon, SendIcon, Share2Icon, UserMinusIcon } from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { toast } from '@/components/ui/toast'
 import { useUser } from '@/components/app/session'
 import { overlayDescriptionClassName, overlayTitleClassName, textLinkClassName } from '@/components/app/page-heading'
@@ -38,6 +42,17 @@ const defaultMessage = (guest: string, owner: string, question: string) =>
 Um abraço,
 ${owner}`
 
+// Badge da situação de cada pessoa: claro enquanto espera, forte quando pede uma ação ou já está no livro
+const statusClassName = {
+  'Sem acesso a esta pergunta': 'bg-stone text-muted-foreground',
+  'Aguardando resposta': 'bg-sand text-foreground',
+  'Aguardando a sua aprovação': 'bg-honey/50 text-foreground',
+  'No livro': 'bg-olive text-cream'
+} as const
+
+const iconButtonClassName =
+  'text-muted-foreground hover:bg-sand hover:text-foreground flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors [&_svg]:size-4'
+
 type ColaboradoresPerguntaProps = {
   questionId: number
   questionText: string
@@ -61,7 +76,6 @@ const ColaboradoresPergunta = ({
   const [collaborators, setCollaborators] = useState<Collaborator[]>([])
   const [contributions, setContributions] = useState<Contribution[]>([])
   const [loaded, setLoaded] = useState(false)
-  const [copied, setCopied] = useState<string | null>(null)
   const [visibleLink, setVisibleLink] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -100,8 +114,6 @@ const ColaboradoresPergunta = ({
   const copy = async (collaborator: Collaborator) => {
     try {
       await navigator.clipboard.writeText(collaboratorLink(collaborator))
-      setCopied(collaborator.id)
-      window.setTimeout(() => setCopied(current => (current === collaborator.id ? null : current)), 2000)
 
       return true
     } catch {
@@ -110,6 +122,34 @@ const ColaboradoresPergunta = ({
       return false
     }
   }
+
+  // O mesmo texto do convite, com o link no fim, para mandar por outro caminho
+  const inviteText = (collaborator: Collaborator) =>
+    `${collaborator.message ?? defaultMessage(collaborator.name, user.name, questionText)}\n\n${collaboratorLink(collaborator)}`
+
+  const copyFromMenu = async (collaborator: Collaborator) => {
+    if (await copy(collaborator)) {
+      toast({ title: 'Link copiado', description: `Agora é só mandar para ${collaborator.name}.` })
+    }
+  }
+
+  const sendByEmail = (collaborator: Collaborator) => {
+    const subject = encodeURIComponent(`${user.name} quer a sua versão de uma lembrança`)
+    const body = encodeURIComponent(inviteText(collaborator))
+
+    window.location.href = `mailto:${collaborator.email}?subject=${subject}&body=${body}`
+  }
+
+  const sendByWhatsApp = (collaborator: Collaborator) =>
+    window.open(`https://wa.me/?text=${encodeURIComponent(inviteText(collaborator))}`, '_blank', 'noopener')
+
+  // Folha de compartilhar do sistema (celular e alguns navegadores): outros apps de mensagem
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
+  const shareNative = (collaborator: Collaborator) =>
+    navigator.share({ text: inviteText(collaborator) }).catch(() => {
+      // Fechou a folha sem escolher: nada a fazer
+    })
 
   const closeInvite = () => {
     setInviting(false)
@@ -191,17 +231,97 @@ const ColaboradoresPergunta = ({
                         : 'Aguardando a sua aprovação'
 
                   return (
-                    <li key={collaborator.id} className='border-border flex flex-col gap-3 rounded-2xl border p-5'>
-                      <div className='flex flex-wrap items-baseline justify-between gap-2'>
-                        <span className='font-medium'>{collaborator.name}</span>
-                        <span
-                          className={cn(
-                            'text-xs',
-                            contribution?.approved && hasText ? 'font-medium' : 'text-muted-foreground'
-                          )}
-                        >
-                          {status}
-                        </span>
+                    <li
+                      key={collaborator.id}
+                      className='border-border flex flex-col gap-3 rounded-2xl border py-2 pr-2 pl-5 [&>*:not(:first-child)]:mr-3 [&>*:not(:first-child):last-child]:mb-3'
+                    >
+                      {/* Uma linha: nome, situação e as ações em ícones. No celular, a situação desce para baixo do nome */}
+                      <div className='flex items-center gap-2'>
+                        <div className='flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2'>
+                          <span className='max-w-full truncate font-medium sm:flex-1'>{collaborator.name}</span>
+                          <span
+                            className={cn(
+                              'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+                              statusClassName[status]
+                            )}
+                          >
+                            {status}
+                          </span>
+                        </div>
+
+                        {hasAccess && (
+                          <DropdownMenu>
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <DropdownMenuTrigger
+                                    aria-label={`Enviar o convite para ${collaborator.name}`}
+                                    className={cn(iconButtonClassName, 'data-popup-open:bg-sand')}
+                                  />
+                                }
+                              >
+                                <SendIcon strokeWidth={1.75} />
+                              </TooltipTrigger>
+                              <TooltipContent>Enviar convite</TooltipContent>
+                            </Tooltip>
+                            <DropdownMenuContent align='end' className='w-auto min-w-48'>
+                              <DropdownMenuItem onClick={() => copyFromMenu(collaborator)}>
+                                <LinkIcon />
+                                Copiar link
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => sendByEmail(collaborator)}>
+                                <MailIcon />
+                                Enviar por e-mail
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => sendByWhatsApp(collaborator)}>
+                                <MessageCircleIcon />
+                                Enviar pelo WhatsApp
+                              </DropdownMenuItem>
+                              {canShare && (
+                                <DropdownMenuItem onClick={() => shareNative(collaborator)}>
+                                  <Share2Icon />
+                                  Mais opções
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+
+                        {/* Remover pede um segundo clique: o ícone vira um botão escrito */}
+                        {hasAccess &&
+                          (confirming === `remover-${collaborator.id}` ? (
+                            <button
+                              type='button'
+                              onClick={() =>
+                                confirmThen(`remover-${collaborator.id}`, () =>
+                                  removeCollaboratorFromQuestion(collaborator.id, questionId)
+                                )
+                              }
+                              className='bg-destructive/10 text-destructive h-9 shrink-0 cursor-pointer rounded-full px-3 text-xs font-medium'
+                            >
+                              Remover
+                            </button>
+                          ) : (
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <button
+                                    type='button'
+                                    aria-label={`Remover ${collaborator.name} desta pergunta`}
+                                    onClick={() =>
+                                      confirmThen(`remover-${collaborator.id}`, () =>
+                                        removeCollaboratorFromQuestion(collaborator.id, questionId)
+                                      )
+                                    }
+                                    className={cn(iconButtonClassName, 'hover:text-destructive')}
+                                  />
+                                }
+                              >
+                                <UserMinusIcon strokeWidth={1.75} />
+                              </TooltipTrigger>
+                              <TooltipContent>Remover desta pergunta</TooltipContent>
+                            </Tooltip>
+                          ))}
                       </div>
 
                       {hasText && (
@@ -210,72 +330,54 @@ const ColaboradoresPergunta = ({
                         </p>
                       )}
 
-                      <div className='text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-2 text-xs'>
-                        {contribution && hasText && !contribution.approved && (
-                          <Button
-                            type='button'
-                            variant='honey'
-                            size='md'
-                            onClick={() =>
-                              setContributionApproval(contribution.id, true).then(() => {
-                                medir('aprovar_contribuicao', { aprovada: 'sim' })
+                      {contribution && (
+                        <div className='text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-2 text-xs'>
+                          {contribution && hasText && !contribution.approved && (
+                            <Button
+                              type='button'
+                              variant='honey'
+                              size='md'
+                              onClick={() =>
+                                setContributionApproval(contribution.id, true).then(() => {
+                                  medir('aprovar_contribuicao', { aprovada: 'sim' })
 
-                                return load()
-                              })
-                            }
-                          >
-                            Aprovar e incluir no livro
-                          </Button>
-                        )}
-                        {contribution?.approved && hasText && (
-                          <button
-                            type='button'
-                            onClick={() =>
-                              setContributionApproval(contribution.id, false).then(() => {
-                                medir('aprovar_contribuicao', { aprovada: 'nao' })
+                                  return load()
+                                })
+                              }
+                            >
+                              Aprovar e incluir no livro
+                            </Button>
+                          )}
+                          {contribution?.approved && hasText && (
+                            <button
+                              type='button'
+                              onClick={() =>
+                                setContributionApproval(contribution.id, false).then(() => {
+                                  medir('aprovar_contribuicao', { aprovada: 'nao' })
 
-                                return load()
-                              })
-                            }
-                            className={actionClassName}
-                          >
-                            Tirar do livro
-                          </button>
-                        )}
-                        {hasAccess && (
-                          <button type='button' onClick={() => copy(collaborator)} className={actionClassName}>
-                            {copied === collaborator.id ? 'Copiado!' : 'Copiar link'}
-                          </button>
-                        )}
-                        {contribution && (
-                          <button
-                            type='button'
-                            onClick={() =>
-                              confirmThen(`apagar-${contribution.id}`, () => deleteContribution(contribution.id))
-                            }
-                            className={`${actionClassName} hover:text-destructive`}
-                          >
-                            {confirming === `apagar-${contribution.id}`
-                              ? 'Clique de novo para apagar'
-                              : 'Apagar resposta'}
-                          </button>
-                        )}
-                        {hasAccess && (
-                          <button
-                            type='button'
-                            onClick={() =>
-                              confirmThen(`remover-${collaborator.id}`, () =>
-                                removeCollaboratorFromQuestion(collaborator.id, questionId)
-                              )
-                            }
-                            className={`${actionClassName} hover:text-destructive`}
-                          >
-                            {confirming === `remover-${collaborator.id}`
-                              ? 'Clique de novo para remover'
-                              : 'Remover desta pergunta'}
-                          </button>
-                        )}
-                      </div>
+                                  return load()
+                                })
+                              }
+                              className={actionClassName}
+                            >
+                              Tirar do livro
+                            </button>
+                          )}
+                          {contribution && (
+                            <button
+                              type='button'
+                              onClick={() =>
+                                confirmThen(`apagar-${contribution.id}`, () => deleteContribution(contribution.id))
+                              }
+                              className={`${actionClassName} hover:text-destructive`}
+                            >
+                              {confirming === `apagar-${contribution.id}`
+                                ? 'Clique de novo para apagar'
+                                : 'Apagar resposta'}
+                            </button>
+                          )}
+                        </div>
+                      )}
 
                       {visibleLink === collaborator.id && (
                         <input
