@@ -41,9 +41,9 @@ import type {
   UserBookChanges,
   UserChanges
 } from './types'
+import { USER_KEY } from '@/lib/lvh/conta-salva'
 import { medir } from '@/lib/medir'
 
-const USER_KEY = 'lvh:user'
 const ACCOUNTS_KEY = 'lvh:accounts'
 const ANSWERS_KEY = 'lvh:answers'
 // Respostas gravadas aqui que ainda não chegaram na API (sem conexão, por exemplo)
