@@ -57,7 +57,7 @@ const Dicas = ({ answers, nextQuestionId }: { answers: Record<number, Answer>; n
       {
         id: 'voz',
         title: 'Grave a sua voz',
-        text: 'Conte uma lembrança falando. No livro, um QR code leva a família direto para a sua voz.',
+        text: 'Um áudio curto, de até 10 segundos, para uma palavra difícil ou uma cantiga. No livro, um QR code leva a família direto para a sua voz.',
         action: 'Gravar',
         href: `${working}#ferramentas`,
         done: answered.some(answer => answer.audio)

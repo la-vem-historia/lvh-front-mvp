@@ -6,8 +6,12 @@ import { blobToDataUrl } from '@/lib/lvh/media'
 import type { AudioRecording } from '@/lib/lvh/types'
 import { medir } from '@/lib/medir'
 
-// Gravação de voz: guarda o áudio de verdade, para a família ouvir depois
-export function useRecorder(onDone: (recording: AudioRecording) => void, maxSeconds = 180) {
+// Gravação de voz: guarda o áudio de verdade, para a família ouvir depois.
+// São áudios curtos, de até 10 segundos, para o que a voz diz melhor do que a escrita: uma palavra difícil,
+// uma expressão em outra língua, uma cantiga. A história em si vai escrita
+export const MAX_AUDIO_SECONDS = 10
+
+export function useRecorder(onDone: (recording: AudioRecording) => void, maxSeconds = MAX_AUDIO_SECONDS) {
   const [supported] = useState(() => 'MediaRecorder' in window && Boolean(navigator.mediaDevices?.getUserMedia))
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
