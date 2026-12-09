@@ -223,14 +223,20 @@ const ColaboradoresPergunta = ({
                     : hasText && !contribution?.revisionRequest
                       ? 'Já respondeu'
                       : 'Aguardando resposta'
+                  // Quem já respondeu fica só com a tag: reenviar e remover não fazem mais sentido aqui,
+                  // e a resposta se lê, aprova ou apaga na aba da pessoa, no cartão da pergunta
+                  const answered = status === 'Já respondeu'
 
                   return (
                     <li
                       key={collaborator.id}
-                      className='border-border flex flex-col gap-3 rounded-2xl border py-2 pr-2 pl-5 [&>*:not(:first-child)]:mr-3 [&>*:not(:first-child):last-child]:mb-3'
+                      className={cn(
+                        'border-border flex flex-col gap-3 rounded-2xl border py-2 pl-5 [&>*:not(:first-child)]:mr-3 [&>*:not(:first-child):last-child]:mb-3',
+                        answered ? 'pr-4' : 'pr-2'
+                      )}
                     >
                       {/* Uma linha: nome, situação e as ações em ícones. No celular, a situação desce para baixo do nome */}
-                      <div className='flex items-center gap-2'>
+                      <div className='flex min-h-9 items-center gap-2'>
                         <div className='flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2'>
                           <span className='max-w-full truncate font-medium sm:flex-1'>{collaborator.name}</span>
                           <span
@@ -243,7 +249,7 @@ const ColaboradoresPergunta = ({
                           </span>
                         </div>
 
-                        {hasAccess && (
+                        {hasAccess && !answered && (
                           <DropdownMenu>
                             <Tooltip>
                               <TooltipTrigger
@@ -283,6 +289,7 @@ const ColaboradoresPergunta = ({
 
                         {/* Remover pede um segundo clique: o ícone vira um botão escrito */}
                         {hasAccess &&
+                          !answered &&
                           (confirming === `remover-${collaborator.id}` ? (
                             <button
                               type='button'
