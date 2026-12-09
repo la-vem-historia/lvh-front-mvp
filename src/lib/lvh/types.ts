@@ -101,6 +101,8 @@ export type User = {
   extraSlots?: number
   // A pessoa fechou o card de primeiros passos da home
   checklistHidden?: boolean
+  // A pessoa já viu (ou pulou) o tour da tela da pergunta
+  questionTourSeen?: boolean
   // Foto de perfil: enviada pela pessoa ou, no futuro, vinda da conta Google
   avatar?: string
   coverColor?: CoverColor
@@ -144,6 +146,7 @@ export type UserChanges = Partial<
     | 'dedication'
     | 'onboarded'
     | 'checklistHidden'
+    | 'questionTourSeen'
     | 'avatar'
     | 'coverColor'
     | 'coverPhoto'
