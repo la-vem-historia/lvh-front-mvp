@@ -8,10 +8,12 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   BookmarkIcon,
+  ExpandIcon,
   ImageIcon,
   MicIcon,
   PauseIcon,
   PlayIcon,
+  ShrinkIcon,
   SquareIcon,
   XIcon
 } from 'lucide-react'
@@ -205,6 +207,9 @@ const Kbd = ({ children }: { children: string }) => (
 
 const Pergunta = ({ questionId }: { questionId: number }) => {
   const user = useUser()
+  // Tela cheia para escrever: some o cabeçalho e o aviso da assinatura, fica só a pergunta.
+  // A marca data-escrita diz que a tela cheia é desta tela (a leitura do livro tem a sua)
+  const [fullscreen, setFullscreen] = useState(false)
   const [context, setContext] = useState<QuestionContext | null | undefined>(undefined)
   const [text, setText] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
@@ -308,6 +313,34 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
 
     return () => window.removeEventListener('keydown', handleKey)
   }, [context, router])
+
+  useEffect(() => {
+    const handleChange = () => {
+      const active = Boolean(document.fullscreenElement) && document.documentElement.dataset.escrita !== undefined
+
+      // Saiu pelo Esc ou pelo navegador: a marca vai embora junto
+      if (!document.fullscreenElement) delete document.documentElement.dataset.escrita
+      setFullscreen(active)
+    }
+
+    handleChange()
+    document.addEventListener('fullscreenchange', handleChange)
+
+    return () => document.removeEventListener('fullscreenchange', handleChange)
+  }, [])
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {})
+
+      return
+    }
+
+    document.documentElement.dataset.escrita = ''
+    document.documentElement.requestFullscreen().catch(() => {
+      delete document.documentElement.dataset.escrita
+    })
+  }
 
   // O mesmo botão abre e fecha o convite
   const toggleInvite = () => {
@@ -472,15 +505,37 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
       {/* A tela tem a altura da janela, menos o cabeçalho (5rem), e não rola: o cartão de resposta ocupa o que sobra
           e para com uma folga antes da barra Anterior/Próxima (80px). O texto rola dentro dele, e as respostas de
           convidados viram abas no próprio cartão */}
-      <div className='flex h-[calc(100svh-5rem)] min-h-[30rem] flex-col gap-6 pt-6 pb-[13.75rem] [@media(max-height:820px)]:gap-5 [@media(max-height:820px)]:pt-4 [@media(max-height:820px)]:pb-28 max-sm:pb-28'>
+      <div className='flex h-[calc(100svh-5rem)] min-h-[30rem] flex-col [:root[data-escrita]:fullscreen_&]:h-svh gap-6 pt-6 pb-[13.75rem] [@media(max-height:820px)]:gap-5 [@media(max-height:820px)]:pt-4 [@media(max-height:820px)]:pb-28 max-sm:pb-28'>
         <div className='flex items-center justify-between text-sm'>
           <Link href='/app' className='text-muted-foreground hover:text-foreground flex items-center gap-2'>
             <ArrowLeftIcon className='size-4' />
             Capítulos
           </Link>
-          <span role='status' className='text-muted-foreground text-xs'>
-            {statusLabel[status]}
-          </span>
+          <div className='flex items-center gap-3'>
+            <span role='status' className='text-muted-foreground text-xs'>
+              {statusLabel[status]}
+            </span>
+            {/* No iPhone o navegador não deixa um site ocupar a tela: lá o botão não aparece */}
+            {document.fullscreenEnabled && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type='button'
+                      onClick={toggleFullscreen}
+                      aria-label={fullscreen ? 'Sair da tela cheia' : 'Escrever em tela cheia'}
+                      className='text-muted-foreground hover:bg-sand hover:text-foreground -my-2 flex size-9 cursor-pointer items-center justify-center rounded-full transition-colors'
+                    />
+                  }
+                >
+                  {fullscreen ? <ShrinkIcon className='size-4' /> : <ExpandIcon className='size-4' />}
+                </TooltipTrigger>
+                <TooltipContent side='bottom' sideOffset={6} className='rounded-lg px-3 py-2 text-sm'>
+                  {fullscreen ? 'Sair da tela cheia (Esc)' : 'Escrever em tela cheia'}
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
         </div>
 
         <div className='flex flex-col gap-2'>
