@@ -13,6 +13,7 @@ import { AppleIcon, FacebookIcon, GoogleIcon } from '@/components/app/social-ico
 
 import { sendLoginCode, signInWithProvider, updateUser, verifyLoginCode, type LoginProvider } from '@/lib/lvh/api'
 import { CADASTRO_EMAIL_KEY } from '@/lib/lvh/cadastro'
+import { lerContaSalva } from '@/lib/lvh/conta-salva'
 import { marcarLoginGoogle, medir } from '@/lib/medir'
 import { cn } from '@/lib/utils'
 
@@ -77,6 +78,12 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
     url.searchParams.delete('erro')
     window.history.replaceState(null, '', url)
   }, [initialError])
+
+  // Quem já entrou neste navegador vai direto para o app, sem pedir código de novo. Se a sessão tiver vencido, o app
+  // apaga a conta guardada antes de mandar de volta para cá, então não há vaivém. Com aviso de erro, fica para lê-lo
+  useEffect(() => {
+    if (!initialError && lerContaSalva()) router.replace('/app')
+  }, [initialError, router])
 
   // E-mail digitado no cadastro da landing: preenche o campo uma vez e é descartado
   useEffect(() => {
