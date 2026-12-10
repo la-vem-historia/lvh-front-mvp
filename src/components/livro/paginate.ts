@@ -3,7 +3,7 @@
 
 import type { AudioRecording, Book } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
-import { mediaCode } from '@/lib/lvh/livros'
+import { contributorLabel, mediaCode } from '@/lib/lvh/livros'
 
 // Página lógica; na tela ela é escalada para caber. No celular usamos um formato de
 // bolso, mais estreito, para o texto continuar legível sem precisar de zoom
@@ -30,7 +30,7 @@ const AUDIO_HEIGHT = 70
 
 export type FlowBlock =
   | { type: 'question'; text: string }
-  | { type: 'contributor'; name: string }
+  | { type: 'contributor'; name: string; relation?: string }
   | { type: 'paragraph'; text: string; lead?: boolean; continued?: boolean }
   | { type: 'photo'; src: string; caption: string; alt: string; tilt: number; code: string }
   | { type: 'audio'; audio: AudioRecording; questionId: number; code: string }
@@ -74,7 +74,7 @@ export const blockClassName = (block: FlowBlock) => {
 export const blockHeight = (block: FlowBlock) =>
   block.type === 'photo' ? PHOTO_HEIGHT : block.type === 'audio' ? AUDIO_HEIGHT : undefined
 
-export const contributorLabel = (name: string) => `Como ${name} lembra`
+export { contributorLabel }
 
 const createMeasureNode = (block: FlowBlock) => {
   const node = document.createElement(block.type === 'photo' || block.type === 'audio' ? 'div' : 'p')
@@ -82,7 +82,7 @@ const createMeasureNode = (block: FlowBlock) => {
 
   node.className = blockClassName(block)
   if (block.type === 'question' || block.type === 'paragraph') node.textContent = block.text
-  if (block.type === 'contributor') node.textContent = contributorLabel(block.name)
+  if (block.type === 'contributor') node.textContent = contributorLabel(block.name, block.relation)
   if (height) node.style.height = `${height}px`
 
   return node
@@ -229,7 +229,7 @@ export function paginate(
     pages.push({ type: 'chapter', chapterId: chapter.id, number: chapter.number, title: chapter.title })
 
     for (const { question, answer, contributions } of chapter.entries) {
-      // A resposta inteira, na ordem em que aparece: pergunta, texto, fotos, voz e as lembranças de quem respondeu
+      // A resposta inteira, na ordem em que aparece: pergunta, texto, fotos, voz e as respostas dos convidados
       // junto. Cada parágrafo é um bloco, como na medição
       const paragraphs = (text: string, lead: boolean): FlowBlock[] =>
         text
@@ -267,7 +267,10 @@ export function paginate(
       }
 
       for (const contribution of contributions) {
-        entry.push({ type: 'contributor', name: contribution.name }, ...paragraphs(contribution.text, false))
+        entry.push(
+          { type: 'contributor', name: contribution.name, relation: contribution.relation },
+          ...paragraphs(contribution.text, false)
+        )
       }
 
       placeEntry(entry)

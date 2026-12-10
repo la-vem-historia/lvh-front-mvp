@@ -1,7 +1,7 @@
 // O livro inteiro numa pasta: uma página que abre sem internet, as fotos e os áudios com o mesmo
 // código impresso no livro (P047-F1, P047-A) e todas as respostas em texto puro
 
-import { bookTitle, mediaCode } from './livros'
+import { bookTitle, contributorLabel, mediaCode } from './livros'
 import type { Book, UserBook } from './types'
 
 const extensions: Record<string, string> = {
@@ -99,7 +99,7 @@ export async function buildBookZip(book: Book, info: UserBook): Promise<{ blob: 
           return `[Foto ${media.code}${caption ? `: ${caption}` : ''}]`
         }),
         audios[question.id] ? `[Áudio ${audios[question.id].code}]` : '',
-        ...contributions.map(item => `\nComo ${item.name} lembra:\n${item.text}`)
+        ...contributions.map(item => `\n${contributorLabel(item.name, item.relation)}:\n${item.text}`)
       ])
     ])
   ]
@@ -153,7 +153,7 @@ ${chapter.entries
     const memories = contributions
       .map(
         item =>
-          `<div class="memory"><strong>Como ${escapeHtml(item.name)} lembra</strong>${paragraphs(item.text)}</div>`
+          `<div class="memory"><strong>${escapeHtml(contributorLabel(item.name, item.relation))}</strong>${paragraphs(item.text)}</div>`
       )
       .join('\n')
 

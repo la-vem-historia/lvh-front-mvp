@@ -175,7 +175,7 @@ const FlowBlockView = ({
     case 'question':
       return <p className={className}>{block.text}</p>
     case 'contributor':
-      return <p className={className}>{contributorLabel(block.name)}</p>
+      return <p className={className}>{contributorLabel(block.name, block.relation)}</p>
     case 'paragraph':
       return <p className={className}>{block.text}</p>
     case 'photo':
@@ -380,7 +380,7 @@ export const PageView = ({
             Este livro foi escrito por {book.author} em {book.year}, a partir das perguntas do Lá Vem História.
           </p>
           {book.contributors.length > 0 && (
-            <p className='font-heading max-w-[250px] italic'>Com lembranças de {listNames(book.contributors)}.</p>
+            <p className='font-heading max-w-[250px] italic'>Com respostas de {listNames(book.contributors)}.</p>
           )}
           <p className='mt-2 text-[7.5px] font-medium tracking-[0.22em] text-page-faint uppercase'>
             Composto em Fraunces
@@ -782,7 +782,7 @@ const BookReader = ({
             entry.answer?.updatedAt ?? '',
             entry.answer?.text.length ?? 0,
             entry.answer?.photos.length ?? 0,
-            entry.contributions.map(contribution => [contribution.name, contribution.text])
+            entry.contributions.map(contribution => [contribution.name, contribution.relation ?? '', contribution.text])
           ])
         ])
       ]),

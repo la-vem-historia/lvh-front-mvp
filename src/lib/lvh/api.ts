@@ -878,6 +878,7 @@ export async function getBook(user: User): Promise<Book> {
   const collaborators = read<Collaborator[]>(bookKey(COLLABORATORS_KEY, id), [])
   const contributions = read<Contribution[]>(bookKey(CONTRIBUTIONS_KEY, id), [])
   const nameOf = (id: string) => collaborators.find(collaborator => collaborator.id === id)?.name ?? 'Convidado'
+  const relationOf = (id: string) => collaborators.find(collaborator => collaborator.id === id)?.relation
 
   const approvedNames = contributions
     .filter(item => item.approved && item.text.trim())
@@ -905,7 +906,11 @@ export async function getBook(user: User): Promise<Book> {
             answer: isAnswered(answers[question.id]) ? answers[question.id] : undefined,
             contributions: contributions
               .filter(item => item.questionId === question.id && item.approved && item.text.trim())
-              .map(item => ({ name: nameOf(item.collaboratorId), text: item.text }))
+              .map(item => ({
+                name: nameOf(item.collaboratorId),
+                relation: relationOf(item.collaboratorId),
+                text: item.text
+              }))
           }))
           .filter(entry => entry.answer || entry.contributions.length)
       }))
@@ -1033,11 +1038,13 @@ export async function getCollaborators(): Promise<Collaborator[]> {
 export async function inviteCollaborator({
   name,
   email,
+  relation,
   questionId,
   message
 }: {
   name: string
   email: string
+  relation?: string
   questionId: number
   message?: string
 }): Promise<Collaborator> {
@@ -1049,12 +1056,14 @@ export async function inviteCollaborator({
     ? {
         ...existing,
         message: message ?? existing.message,
+        relation: relation?.trim() || existing.relation,
         questionIds: [...new Set([...existing.questionIds, questionId])]
       }
     : {
         id: crypto.randomUUID(),
         name: name.trim(),
         email: normalized,
+        ...(relation?.trim() && { relation: relation.trim() }),
         token: newToken(),
         questionIds: [questionId],
         message,
@@ -1109,6 +1118,32 @@ export async function setContributionApproval(contributionId: string, approved: 
   )
 }
 
+// O autor corrige o texto de um convidado: continua aprovado ou não, como estava
+export async function updateContributionText(contributionId: string, text: string) {
+  const ok = write(
+    bookKey(CONTRIBUTIONS_KEY),
+    read<Contribution[]>(bookKey(CONTRIBUTIONS_KEY), []).map(item =>
+      item.id === contributionId ? { ...item, text, updatedAt: new Date().toISOString() } : item
+    )
+  )
+
+  if (!ok) throw new Error('Não foi possível salvar.')
+}
+
+// O autor pede para o convidado refazer a resposta: o recado aparece para o convidado, acima da pergunta
+export async function requestContributionRevision(contributionId: string, message: string) {
+  const ok = write(
+    bookKey(CONTRIBUTIONS_KEY),
+    read<Contribution[]>(bookKey(CONTRIBUTIONS_KEY), []).map(item =>
+      item.id === contributionId
+        ? { ...item, revisionRequest: { message: message.trim(), requestedAt: new Date().toISOString() } }
+        : item
+    )
+  )
+
+  if (!ok) throw new Error('Não foi possível salvar.')
+}
+
 export async function deleteContribution(contributionId: string) {
   write(
     bookKey(CONTRIBUTIONS_KEY),
@@ -1149,13 +1184,16 @@ export async function saveContribution(token: string, questionId: number, text: 
   const key = bookKey(CONTRIBUTIONS_KEY, found.book.id)
   const contributions = read<Contribution[]>(key, [])
   const current = contributions.find(item => item.collaboratorId === collaborator.id && item.questionId === questionId)
+  const unchanged = current?.text === text
   const contribution: Contribution = {
     id: current?.id ?? crypto.randomUUID(),
     collaboratorId: collaborator.id,
     questionId,
     text,
-    approved: current?.text === text ? current.approved : false,
-    updatedAt: new Date().toISOString()
+    approved: unchanged ? current.approved : false,
+    updatedAt: new Date().toISOString(),
+    // Mudou o texto: o pedido para refazer foi atendido
+    ...(unchanged && current.revisionRequest && { revisionRequest: current.revisionRequest })
   }
 
   const next = current

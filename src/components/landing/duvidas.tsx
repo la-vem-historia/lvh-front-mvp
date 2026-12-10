@@ -62,7 +62,7 @@ const questions = [
   {
     question: 'A família pode ajudar a contar?',
     answer:
-      'Pode. Convide um irmão, um filho ou um amigo para responder uma pergunta com a versão dele. A pessoa nunca vê a sua resposta, e a lembrança dela só entra no livro depois que você aprovar.'
+      'Pode. Convide um irmão, um filho ou um amigo para responder uma pergunta também. A pessoa nunca vê a sua resposta, e a dela só entra no livro depois que você aprovar.'
   },
   {
     question: 'Dá para ter o livro impresso?',

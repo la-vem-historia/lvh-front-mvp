@@ -201,13 +201,23 @@ const AppHeader = () => {
   const focus = pathname.startsWith('/app/pergunta')
   const account = pathname === '/app/conta' || pathname === '/app/configuracoes' || pathname === '/app/assinatura'
 
+  // A tela cheia da pergunta é só para escrever: quem sai das perguntas (Capítulos, Livro) volta à janela normal.
+  // A leitura do livro tem a própria tela cheia, sem a marca data-escrita, e não é afetada
+  useEffect(() => {
+    if (focus || document.documentElement.dataset.escrita === undefined) return
+
+    delete document.documentElement.dataset.escrita
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+  }, [focus])
+
   // No onboarding (conta nova e novo livro) não há cabeçalho: nada ali é clicável ainda, e o foco fica nos passos
   if (pathname === '/app/boas-vindas' || pathname === '/app/livros/novo') return null
 
   return (
     // Mesma barra da landing: creme translúcido com desfoque e logo grande.
     // No celular, as duas visões descem para uma segunda linha, de ponta a ponta
-    <header className='bg-background/85 sticky top-0 z-50 backdrop-blur print:hidden'>
+    // Na tela cheia da pergunta, o cabeçalho some e fica só a escrita
+    <header className='bg-background/85 sticky top-0 z-50 backdrop-blur print:hidden [:root[data-escrita]:fullscreen_&]:hidden'>
       <div className='mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3 sm:grid sm:h-20 sm:grid-cols-[1fr_auto_1fr] sm:py-0 sm:px-6 lg:px-8'>
         {focus ? (
           <span className='max-sm:hidden' />

@@ -8,10 +8,12 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   BookmarkIcon,
+  ExpandIcon,
   ImageIcon,
   MicIcon,
   PauseIcon,
   PlayIcon,
+  ShrinkIcon,
   SquareIcon,
   XIcon
 } from 'lucide-react'
@@ -20,9 +22,17 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import ColaboradoresPergunta from '@/components/app/colaboradores-pergunta'
+import RespostaConvidado, {
+  AbasDoCartao,
+  isPending,
+  type GuestAnswer,
+  RESPOSTAS_CONVIDADOS_ID,
+  useGuestAnswers
+} from '@/components/app/respostas-convidados'
 import Lightbox from '@/components/app/lightbox'
+import TourPergunta, { type TourStep } from '@/components/app/tour-pergunta'
 import { eyebrowClassName, overlayDescriptionClassName, overlayTitleClassName, pageTitleClassName } from '@/components/app/page-heading'
-import { useUser } from '@/components/app/session'
+import { useUpdateUser, useUser } from '@/components/app/session'
 import { recipientOf } from '@/lib/lvh/livros'
 import { paperStyle } from '@/lib/lvh/paper'
 import { useDictation } from '@/components/app/use-dictation'
@@ -53,11 +63,14 @@ const ToolButton = ({
   pressed,
   disabled,
   onClick,
+  tour,
   className,
   children
 }: {
   label: string
   pressed?: boolean
+  // Nome da parte no tour da tela
+  tour?: string
   disabled?: boolean
   onClick: () => void
   className?: string
@@ -68,6 +81,7 @@ const ToolButton = ({
       render={
         <button
           type='button'
+          data-tour={tour}
           aria-label={label}
           aria-pressed={pressed}
           aria-disabled={disabled}
@@ -198,6 +212,12 @@ const Kbd = ({ children }: { children: string }) => (
 
 const Pergunta = ({ questionId }: { questionId: number }) => {
   const user = useUser()
+  const updateUser = useUpdateUser()
+  // Tour da tela: abre sozinho na primeira pergunta
+  const [touring, setTouring] = useState(false)
+  // Tela cheia para escrever: some o cabeçalho e o aviso da assinatura, fica só a pergunta.
+  // A marca data-escrita diz que a tela cheia é desta tela (a leitura do livro tem a sua)
+  const [fullscreen, setFullscreen] = useState(false)
   const [context, setContext] = useState<QuestionContext | null | undefined>(undefined)
   const [text, setText] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
@@ -211,6 +231,18 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
   const [openPhoto, setOpenPhoto] = useState<string | null>(null)
   const [bookmarked, setBookmarked] = useState(false)
   const [peopleCount, setPeopleCount] = useState(0)
+  // Respostas de convidados: viram abas no cartão. null é a aba da sua resposta. Ao trocar de pergunta,
+  // o id guardado não existe nas respostas da nova, e o cartão volta sozinho para a sua resposta
+  const [guestTab, setGuestTab] = useState<string | null>(null)
+  // Vindo do aviso do Início (#outras-respostas): abre direto na aba da primeira resposta nova
+  const openFromHome = useCallback((items: GuestAnswer[]) => {
+    if (window.location.hash !== `#${RESPOSTAS_CONVIDADOS_ID}` || !items.length) return
+
+    setGuestTab((items.find(isPending) ?? items[0]).contribution.id)
+    window.history.replaceState(null, '', window.location.pathname)
+  }, [])
+  const { items: guestAnswers, reload: reloadGuests } = useGuestAnswers(questionId, inviting, openFromHome)
+  const activeGuest = guestAnswers.find(item => item.contribution.id === guestTab)
   // Remover voz ou foto pede confirmação num modal: não dá para desfazer
   const [confirmRemove, setConfirmRemove] = useState<{ kind: 'audio' } | { kind: 'photo'; index: number } | null>(null)
   // Aberto à parte: o texto do modal não troca enquanto ele fecha
@@ -289,6 +321,51 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
 
     return () => window.removeEventListener('keydown', handleKey)
   }, [context, router])
+
+  // Primeira pergunta aberta: o tour começa depois que a tela assenta. Quem chega por um link com destino
+  // (#convidar, #ferramentas, #outras-respostas) já veio fazer algo; o tour espera a próxima visita
+  useEffect(() => {
+    if (!context || user.questionTourSeen || window.location.hash) return
+
+    const timer = window.setTimeout(() => setTouring(true), 600)
+
+    return () => window.clearTimeout(timer)
+  }, [context, user.questionTourSeen])
+
+  useEffect(() => {
+    const handleChange = () => {
+      const active = Boolean(document.fullscreenElement) && document.documentElement.dataset.escrita !== undefined
+
+      // Saiu pelo Esc ou pelo navegador: a marca vai embora junto
+      if (!document.fullscreenElement) delete document.documentElement.dataset.escrita
+      setFullscreen(active)
+    }
+
+    handleChange()
+    document.addEventListener('fullscreenchange', handleChange)
+
+    return () => document.removeEventListener('fullscreenchange', handleChange)
+  }, [])
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {})
+
+      return
+    }
+
+    document.documentElement.dataset.escrita = ''
+    document.documentElement.requestFullscreen().catch(() => {
+      delete document.documentElement.dataset.escrita
+    })
+  }
+
+  const closeTour = () => {
+    setTouring(false)
+    if (!user.questionTourSeen) updateUser({ questionTourSeen: true })
+    // Volta para onde se escreve, como quando a tela abre
+    if (window.matchMedia('(pointer: fine)').matches) textareaRef.current?.focus({ preventScroll: true })
+  }
 
   // O mesmo botão abre e fecha o convite
   const toggleInvite = () => {
@@ -447,21 +524,130 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
 
   const { question, chapter, position, previous, next, nextChapter } = context
   const modifier = isMac() ? '⌘' : 'Ctrl'
+  const recipient = user.activeBook ? recipientOf(user.activeBook) : 'a sua família'
+  const touch = window.matchMedia('(pointer: coarse)').matches
+  const tourSteps: TourStep[] = [
+    {
+      title: 'Este livro pede calma',
+      text: (
+        <>
+          <p>
+            Cada resposta vai ficar para {recipient} e para quem vier depois. Vale escrever com atenção e carinho,
+            sem pressa.
+          </p>
+          <p>Antes de começar, faça um café, vá para um lugar calmo e pause as notificações do celular e do computador.</p>
+        </>
+      )
+    },
+    {
+      target: 'resposta',
+      title: 'Sua folha de respostas',
+      text: (
+        <p>Sempre escreva como se estivesse falando com {recipient}. Tudo salva sozinho enquanto você escreve.</p>
+      )
+    },
+    {
+      target: 'ditar',
+      title: 'Prefere falar?',
+      text: <p>Toque no microfone e fale. O texto aparece na resposta no fim de cada frase.</p>
+    },
+    {
+      target: 'voz',
+      title: 'A sua voz no livro',
+      text: (
+        <>
+          <p>
+            Grave áudios curtos, de até 10 segundos, para o que a voz diz melhor do que a escrita: uma palavra
+            difícil, uma expressão em outra língua, uma cantiga cantarolada, o seu jeito de chamar alguém.
+          </p>
+          <p>O áudio entra no livro, e quem lê pode ouvir você.</p>
+        </>
+      )
+    },
+    {
+      target: 'foto',
+      title: 'Uma foto',
+      text: <p>Cada resposta pode ter uma foto, com uma legenda curta.</p>
+    },
+    {
+      target: 'convidar',
+      title: 'Outras pessoas da família',
+      text: (
+        <p>
+          Convide alguém para responder esta pergunta do ponto de vista dela. A resposta dessa pessoa só entra no
+          livro depois que você lê e aprova.
+        </p>
+      )
+    },
+    {
+      target: 'marcar',
+      title: 'Marcar para depois',
+      text: (
+        <p>
+          Marque uma pergunta para achar facilmente depois, seja para adicionar uma foto que você não tem em mãos ou
+          simplesmente para respondê-la depois com mais calma.
+        </p>
+      )
+    },
+    {
+      target: 'navegar',
+      title: 'No seu ritmo',
+      text: (
+        <p>
+          Não precisa seguir a ordem: passe para a próxima quando quiser e volte depois.
+          {!touch && ` ${modifier} + Enter também leva para a próxima.`}
+        </p>
+      )
+    },
+    {
+      target: 'tela-cheia',
+      title: 'Só você e a pergunta',
+      text: (
+        <p>
+          Para escrever sem distrações, deixe a pergunta ocupar a tela inteira. Para sair, aperte Esc ou clique no
+          botão de novo.
+        </p>
+      )
+    }
+  ]
 
   return (
     <div className={cn(columnClassName, 'flex flex-col')}>
       {/* A tela tem a altura da janela, menos o cabeçalho (5rem), e não rola: o cartão de resposta ocupa o que sobra
-          e para com uma folga antes da barra Anterior/Próxima (80px). O texto rola dentro dele, e as outras lembranças
-          ficam no modal de convite */}
-      <div className='flex h-[calc(100svh-5rem)] min-h-[30rem] flex-col gap-6 pt-6 pb-[13.75rem] [@media(max-height:820px)]:gap-5 [@media(max-height:820px)]:pt-4 [@media(max-height:820px)]:pb-28 max-sm:pb-28'>
+          e para com uma folga antes da barra Anterior/Próxima (80px). O texto rola dentro dele, e as respostas de
+          convidados viram abas no próprio cartão */}
+      <div className='flex h-[calc(100svh-5rem)] min-h-[30rem] flex-col [:root[data-escrita]:fullscreen_&]:h-svh gap-6 pt-6 pb-[13.75rem] [@media(max-height:820px)]:gap-5 [@media(max-height:820px)]:pt-4 [@media(max-height:820px)]:pb-28 max-sm:pb-28'>
         <div className='flex items-center justify-between text-sm'>
           <Link href='/app' className='text-muted-foreground hover:text-foreground flex items-center gap-2'>
             <ArrowLeftIcon className='size-4' />
             Capítulos
           </Link>
-          <span role='status' className='text-muted-foreground text-xs'>
-            {statusLabel[status]}
-          </span>
+          <div className='flex items-center gap-3'>
+            <span role='status' className='text-muted-foreground text-xs'>
+              {statusLabel[status]}
+            </span>
+            {/* No iPhone o navegador não deixa um site ocupar a tela: lá o botão não aparece */}
+            {document.fullscreenEnabled && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type='button'
+                      data-tour='tela-cheia'
+                      onClick={toggleFullscreen}
+                      aria-label={fullscreen ? 'Sair da tela cheia' : 'Escrever em tela cheia'}
+                      className='text-muted-foreground hover:bg-sand hover:text-foreground -my-2 flex size-9 cursor-pointer items-center justify-center rounded-full transition-colors'
+                    />
+                  }
+                >
+                  {fullscreen ? <ShrinkIcon className='size-4' /> : <ExpandIcon className='size-4' />}
+                </TooltipTrigger>
+                <TooltipContent side='bottom' sideOffset={6} className='rounded-lg px-3 py-2 text-sm'>
+                  {fullscreen ? 'Sair da tela cheia (Esc)' : 'Escrever em tela cheia'}
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
         </div>
 
         <div className='flex flex-col gap-2'>
@@ -480,6 +666,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
                 render={
                   <button
                     type='button'
+                    data-tour='marcar'
                     aria-pressed={bookmarked}
                     aria-label={bookmarked ? 'Desmarcar a pergunta' : 'Marcar para voltar depois'}
                     onClick={toggleBookmark}
@@ -502,9 +689,23 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
         {/* A resposta fica num cartão: o texto ocupa quase tudo e as ferramentas moram no rodapé dele.
           Ditar fica sozinho à esquerda, porque escreve no próprio campo; voz, foto e convite ficam juntos à direita */}
         <div
+          data-tour='resposta'
           className='bg-paper flex min-h-0 flex-1 flex-col rounded-[2rem] shadow-[0_28px_50px_-34px_rgb(60_45_30/0.35)]'
           style={paperStyle(user.answerPaper ?? user.paper)}
         >
+          {guestAnswers.length > 0 && (
+            <AbasDoCartao items={guestAnswers} active={activeGuest ? guestTab : null} onSelect={setGuestTab} />
+          )}
+          {activeGuest && (
+            <RespostaConvidado
+              key={`${activeGuest.contribution.id}-${activeGuest.contribution.updatedAt}`}
+              item={activeGuest}
+              onChange={reloadGuests}
+            />
+          )}
+
+          {/* A sua resposta só se esconde na aba de um convidado: o texto e o que estava sendo digitado continuam */}
+          <div className={cn('flex min-h-0 flex-1 flex-col', activeGuest && 'hidden')}>
           <textarea
             ref={textareaRef}
             value={text}
@@ -512,7 +713,10 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
             aria-label='Sua resposta'
             maxLength={10000}
             placeholder={`Conte como se estivesse falando com ${user.activeBook ? recipientOf(user.activeBook) : 'a sua família'}…`}
-            className='placeholder:text-muted-foreground/70 min-h-0 w-full flex-1 scrollbar-musgo resize-none overflow-y-auto bg-transparent px-6 pt-6 font-(family-name:--font-fell) text-xl leading-relaxed outline-none sm:px-8 sm:pt-8 sm:text-2xl'
+            className={cn(
+              'placeholder:text-muted-foreground/70 min-h-0 w-full flex-1 scrollbar-musgo resize-none overflow-y-auto bg-transparent px-6 font-(family-name:--font-fell) text-xl leading-relaxed outline-none sm:px-8 sm:text-2xl',
+              guestAnswers.length ? 'pt-4 sm:pt-5' : 'pt-6 sm:pt-8'
+            )}
           />
 
           {/* Anexos ficam dentro do cartão, logo acima das ferramentas: quem grava ou adiciona uma foto
@@ -582,6 +786,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
                   label={dictation.listening ? 'Parar ditado' : 'Ditar: fale e o texto aparece'}
                   pressed={dictation.listening}
                   onClick={dictation.listening ? dictation.stop : dictation.start}
+                  tour='ditar'
                   className={cn('shadow-button shrink-0', !dictation.listening && 'bg-cream/55')}
                 >
                   <MicIcon />
@@ -596,6 +801,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
                   label={recorder.recording ? 'Parar gravação' : 'Gravar sua voz'}
                   pressed={recorder.recording}
                   onClick={recorder.recording ? recorder.stop : recorder.start}
+                  tour='voz'
                   className={cn(recorder.recording && 'w-auto gap-2 px-4')}
                 >
                   {recorder.recording ? (
@@ -615,14 +821,16 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
                 label={photoFull ? 'Esta resposta já tem uma foto. Para usar outra, remova a atual.' : 'Adicionar foto'}
                 disabled={photoFull}
                 onClick={() => fileInput.current?.click()}
+                tour='foto'
               >
                 <ImageIcon />
               </ToolButton>
               {/* Com convidados, o número aparece no botão: as respostas deles ficam no modal */}
               <ToolButton
-                label={peopleCount ? `Outras lembranças (${peopleCount})` : 'Convidar alguém para responder'}
+                label={peopleCount ? `Outras respostas (${peopleCount})` : 'Convidar alguém para responder'}
                 pressed={inviting}
                 onClick={toggleInvite}
+                tour='convidar'
                 className='relative'
               >
                 <InviteIcon />
@@ -646,6 +854,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
               className='hidden'
               aria-label='Escolher uma foto'
             />
+          </div>
           </div>
         </div>
       </div>
@@ -705,7 +914,8 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
           perguntas em sequência sem mover o mouse */}
       <nav aria-label='Perguntas' className='bg-background/90 fixed inset-x-0 bottom-0 z-40 backdrop-blur'>
         {/* Os dois botões juntos no centro, a 24px um do outro */}
-        <div className={cn(columnClassName, 'flex items-center justify-center gap-6 py-4')}>
+        <div className={cn(columnClassName, 'flex items-center justify-center py-4')}>
+          <div data-tour='navegar' className='flex items-center justify-center gap-6 rounded-full'>
           {previous && (
             <Button
               render={<Link href={`/app/pergunta/${previous.id}`} />}
@@ -742,8 +952,11 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
               Voltar aos capítulos
             </Button>
           )}
+          </div>
         </div>
       </nav>
+
+      {touring && <TourPergunta steps={tourSteps} onClose={closeTour} />}
     </div>
   )
 }

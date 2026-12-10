@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import PageHeading from '@/components/app/page-heading'
 import Dicas from '@/components/app/dicas'
+import RespostasNovas from '@/components/app/respostas-novas'
 import { useUser } from '@/components/app/session'
 
 import { getAnswers, getBookmarks, getChapters, getCollaborators, isAnswered } from '@/lib/lvh/api'
@@ -148,6 +149,9 @@ const Painel = () => {
           )}
         </div>
       </div>
+
+      {/* Respostas de convidados esperando você: vêm antes das dicas, porque pedem uma decisão */}
+      <RespostasNovas questions={questions} />
 
       <Dicas answers={answers} nextQuestionId={next?.id} />
 
