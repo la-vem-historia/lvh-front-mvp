@@ -32,7 +32,7 @@ const questions = [
   {
     question: 'Preciso saber escrever bem?',
     answer:
-      'Não. Cada pergunta puxa uma lembrança de cada vez, e você responde do seu jeito, como se estivesse contando para alguém. Se preferir falar, use o ditado ou grave a sua voz.'
+      'Não. Cada pergunta puxa uma lembrança de cada vez, e você responde do seu jeito, como se estivesse contando para alguém. Se preferir falar, use o ditado: você fala e o texto aparece sozinho.'
   },
   {
     question: 'Como funcionam as perguntas?',
@@ -42,7 +42,7 @@ const questions = [
   {
     question: 'Posso responder falando, em vez de escrever?',
     answer:
-      'Pode. Você dita e o texto aparece sozinho, ou grava a sua voz. A gravação fica junto da resposta e toca dentro do livro, para a família ouvir a história contada por você.'
+      'Pode. Você dita e o texto aparece sozinho na resposta. E ainda grava áudios curtos, de até 10 segundos, para o que a voz diz melhor do que a escrita: uma palavra difícil, uma cantiga, o jeito de chamar alguém. O áudio toca dentro do livro, para a família ouvir você.'
   },
   {
     question: 'Onde dá para ler o livro?',

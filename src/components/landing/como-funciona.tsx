@@ -36,9 +36,9 @@ const steps: { title: string; text: string; image: StaticImageData; alt: string 
   },
   {
     title: 'Acrescente fotos e voz',
-    text: 'Junte fotos antigas às respostas e, se preferir falar a escrever, grave a sua voz. Cada lembrança fica guardada do jeito que ela merece.',
+    text: 'Junte fotos antigas às respostas e grave áudios curtos com a sua voz: uma palavra difícil, uma cantiga, o jeito de chamar alguém. Cada lembrança fica guardada do jeito que ela merece.',
     image: fotosEVozImage,
-    alt: 'Resposta com uma gravação de voz de 1 minuto e 34 segundos e uma foto antiga de uma criança num triciclo vermelho, com legenda'
+    alt: 'Resposta com uma gravação de voz de 8 segundos e uma foto antiga de uma criança num triciclo vermelho, com legenda'
   },
   {
     title: 'Entregue o livro para quem você escreveu',
