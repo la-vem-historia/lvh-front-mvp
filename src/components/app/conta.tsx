@@ -72,15 +72,16 @@ const Perfil = () => {
         <Avatar user={user} className='size-20 text-2xl' />
         <div className='flex flex-col items-start gap-2'>
           <Button type='button' variant='outline' size='md' onClick={() => fileInput.current?.click()}>
-            {user.avatar ? 'Trocar foto' : 'Enviar foto'}
+            {user.avatar || user.socialAvatar ? 'Trocar foto' : 'Enviar foto'}
           </Button>
+          {/* Tirar a foto enviada volta para a da conta Google, quando houver */}
           {user.avatar && (
             <button
               type='button'
               onClick={() => updateUser({ avatar: undefined })}
               className='text-muted-foreground hover:text-destructive cursor-pointer text-xs underline underline-offset-4'
             >
-              Remover foto
+              {user.socialAvatar ? 'Usar a foto do Google' : 'Remover foto'}
             </button>
           )}
           <input

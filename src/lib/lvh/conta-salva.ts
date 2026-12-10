@@ -5,7 +5,7 @@ import type { User } from '@/lib/lvh/types'
 // api.ts inteiro; o api.ts também é importado por páginas do servidor, onde hooks não podem entrar
 export const USER_KEY = 'lvh:user'
 
-export type ContaSalva = Pick<User, 'name' | 'avatar'>
+export type ContaSalva = Pick<User, 'name' | 'avatar' | 'socialAvatar'>
 
 export const lerContaBruta = () => {
   try {
@@ -19,7 +19,7 @@ export const paraContaSalva = (raw: string | null): ContaSalva | null => {
   try {
     const user = raw ? (JSON.parse(raw) as Partial<User>) : null
 
-    return typeof user?.name === 'string' ? { name: user.name, avatar: user.avatar } : null
+    return typeof user?.name === 'string' ? { name: user.name, avatar: user.avatar, socialAvatar: user.socialAvatar } : null
   } catch {
     return null
   }

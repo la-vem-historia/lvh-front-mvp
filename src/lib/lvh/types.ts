@@ -103,8 +103,10 @@ export type User = {
   checklistHidden?: boolean
   // A pessoa já viu (ou pulou) o tour da tela da pergunta
   questionTourSeen?: boolean
-  // Foto de perfil: enviada pela pessoa ou, no futuro, vinda da conta Google
+  // Foto de perfil enviada pela pessoa. Vale mais que a da conta social
   avatar?: string
+  // Foto da conta Google (ou Facebook) que a API devolve no /me. Vem sempre do servidor, nunca da pessoa
+  socialAvatar?: string
   coverColor?: CoverColor
   coverPhoto?: string
   paper?: Paper
