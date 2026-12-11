@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactN
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
+  ALargeSmallIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   BookmarkIcon,
@@ -56,6 +57,9 @@ const statusLabel: Record<Status, string> = {
   saved: 'Salvo',
   error: 'Não foi possível salvar'
 }
+
+// Chave da preferência de letra maior no localStorage
+const LETRA_MAIOR = 'lvh:letra-maior'
 
 // Botão redondo só com ícone, com o nome num balão. Ligado (ditando, gravando, convidando) fica escuro
 const ToolButton = ({
@@ -218,6 +222,11 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
   // Tela cheia para escrever: some o cabeçalho e o aviso da assinatura, fica só a pergunta.
   // A marca data-escrita diz que a tela cheia é desta tela (a leitura do livro tem a sua)
   const [fullscreen, setFullscreen] = useState(false)
+  // Letra maior na resposta: a escolha fica guardada no aparelho, para quem tem dificuldade de ler não precisar
+  // ligar de novo a cada pergunta
+  const [letraMaior, setLetraMaior] = useState(
+    () => typeof window !== 'undefined' && window.localStorage.getItem(LETRA_MAIOR) === '1'
+  )
   const [context, setContext] = useState<QuestionContext | null | undefined>(undefined)
   const [text, setText] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
@@ -626,6 +635,36 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
             <span role='status' className='text-muted-foreground text-xs'>
               {statusLabel[status]}
             </span>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    type='button'
+                    onClick={() => {
+                      const ligar = !letraMaior
+                      setLetraMaior(ligar)
+                      try {
+                        if (ligar) window.localStorage.setItem(LETRA_MAIOR, '1')
+                        else window.localStorage.removeItem(LETRA_MAIOR)
+                      } catch {
+                        // Sem localStorage (navegação privada), a escolha vale só nesta tela
+                      }
+                    }}
+                    aria-label='Letra maior'
+                    aria-pressed={letraMaior}
+                    className={cn(
+                      'hover:bg-sand hover:text-foreground -my-2 flex size-9 cursor-pointer items-center justify-center rounded-full transition-colors',
+                      letraMaior ? 'bg-sand text-foreground' : 'text-muted-foreground'
+                    )}
+                  />
+                }
+              >
+                <ALargeSmallIcon className='size-5' />
+              </TooltipTrigger>
+              <TooltipContent side='bottom' sideOffset={6} className='rounded-lg px-3 py-2 text-sm'>
+                {letraMaior ? 'Voltar a letra ao normal' : 'Aumentar a letra'}
+              </TooltipContent>
+            </Tooltip>
             {/* No iPhone o navegador não deixa um site ocupar a tela: lá o botão não aparece */}
             {document.fullscreenEnabled && (
               <Tooltip>
@@ -714,7 +753,8 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
             maxLength={10000}
             placeholder={`Conte como se estivesse falando com ${user.activeBook ? recipientOf(user.activeBook) : 'a sua família'}…`}
             className={cn(
-              'placeholder:text-muted-foreground/70 min-h-0 w-full flex-1 scrollbar-musgo resize-none overflow-y-auto bg-transparent px-6 font-(family-name:--font-fell) text-xl leading-relaxed outline-none sm:px-8 sm:text-2xl',
+              'placeholder:text-muted-foreground/70 min-h-0 w-full flex-1 scrollbar-musgo resize-none overflow-y-auto bg-transparent px-6 font-(family-name:--font-fell) leading-relaxed outline-none sm:px-8',
+              letraMaior ? 'text-2xl sm:text-[1.875rem]' : 'text-xl sm:text-2xl',
               guestAnswers.length ? 'pt-4 sm:pt-5' : 'pt-6 sm:pt-8'
             )}
           />
