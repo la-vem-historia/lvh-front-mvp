@@ -141,12 +141,12 @@ const Painel = () => {
     { id: 'bookmarks', label: 'Bookmarks', count: marked.length }
   ] as const
 
+  // Altura fixa, a da aba ativa: as duas mudam de tamanho na troca, e sem isso a lista abaixo sobe e desce junto.
+  // O conteúdo se apoia no pé da aba, para a menor ficar na mesma linha de base da maior
   const tabClassName = (selected: boolean) =>
     cn(
-      'font-heading flex items-center pb-3',
-      selected
-        ? 'text-foreground gap-2 text-xl font-semibold sm:text-2xl'
-        : 'text-muted-foreground gap-1.5 text-lg sm:text-xl'
+      'font-heading flex h-10 items-end pb-3 sm:h-11',
+      selected ? 'text-foreground text-xl font-semibold sm:text-2xl' : 'text-muted-foreground text-lg sm:text-xl'
     )
 
   // Ícone, nome e contagem de uma aba. Na aba de verdade (animate) os tamanhos deslizam de um para o outro
@@ -155,7 +155,7 @@ const Painel = () => {
     const iconSize = selected ? 'size-5 sm:size-6' : 'size-4 sm:size-5'
 
     return (
-      <>
+      <span className={cn('flex items-center', selected ? 'gap-2' : 'gap-1.5', motion)}>
         {/* Ícone: preenchido quando a aba está ativa, só o contorno quando não está */}
         {item.id === 'capitulos' ? (
           <LivroAbertoIcon solid={selected} className={cn('shrink-0', iconSize, motion)} />
@@ -184,7 +184,7 @@ const Painel = () => {
             {item.count}
           </span>
         )}
-      </>
+      </span>
     )
   }
 
@@ -254,7 +254,7 @@ const Painel = () => {
                   onClick={() => setTab(item.id)}
                   className={cn(
                     tabClassName(selected),
-                    'cursor-pointer transition-[color,font-size,gap] duration-300 ease-out motion-reduce:transition-none',
+                    'cursor-pointer transition-[color,font-size] duration-300 ease-out motion-reduce:transition-none',
                     !selected && 'hover:text-foreground'
                   )}
                 >
