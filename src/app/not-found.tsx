@@ -40,7 +40,8 @@ export default function NotFound() {
             <h1 className='font-heading text-display text-balance'>Página não encontrada.</h1>
           </div>
           <p className='text-muted-foreground text-base text-pretty'>
-            O endereço pode ter mudado, o conteúdo pode ter sido removido pelo usuário.
+            Talvez o endereço esteja diferente, ou esta página não esteja mais disponível para você. Confira se o
+            endereço está certo ou peça o link de novo a quem te enviou.
           </p>
         </div>
         <Button render={<Link href='/' />} nativeButton={false} variant='honey' size='cta' className='relative'>
