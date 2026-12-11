@@ -390,7 +390,7 @@ const MinhaConta = () => (
       </Link>
     </Section>
 
-    <Section title='Assinatura' description='O seu plano, as vagas para mais livros, o presente e o cartão.'>
+    <Section title='Assinatura' description='O seu plano, quanto custa, o presente e o cartão.'>
       <Link href='/app/assinatura' className='w-fit text-base underline underline-offset-4'>
         Ver assinatura
       </Link>
