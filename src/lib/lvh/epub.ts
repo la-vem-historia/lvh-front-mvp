@@ -5,6 +5,7 @@
 
 import { coverColors } from '@/components/livro/book-cover'
 
+import { carregarFontesDoLivro } from './fontes-do-livro'
 import { contributorLabel } from './livros'
 import type { Book, UserBook } from './types'
 
@@ -125,7 +126,7 @@ async function drawCover(book: Book) {
   const cqw = width / 100
   const font = headingFont()
 
-  await document.fonts.ready
+  await carregarFontesDoLivro()
 
   context.fillStyle = cloth
   context.fillRect(0, 0, width, height)
