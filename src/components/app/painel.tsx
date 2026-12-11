@@ -11,6 +11,7 @@ import PageHeading from '@/components/app/page-heading'
 import Dicas from '@/components/app/dicas'
 import RespostasNovas from '@/components/app/respostas-novas'
 import { useUser } from '@/components/app/session'
+import { LivroAbertoIcon } from '@/components/app/livro-aberto-icon'
 
 import { getAnswers, getBookmarks, getChapters, getCollaborators, isAnswered } from '@/lib/lvh/api'
 import { getSaudacao, type Saudacao } from '@/lib/lvh/saudacao'
@@ -211,6 +212,16 @@ const Painel = () => {
                     selected ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
+                  {/* Ícone da aba: preenchido quando ela está ativa, só o contorno quando não está */}
+                  {item.id === 'capitulos' ? (
+                    <LivroAbertoIcon solid={selected} className='size-5 shrink-0 sm:size-6' />
+                  ) : (
+                    <BookmarkIcon
+                      aria-hidden='true'
+                      strokeWidth={1.5}
+                      className={cn('size-5 shrink-0 sm:size-6', selected && 'fill-poppy text-poppy')}
+                    />
+                  )}
                   {/* Uma cópia invisível em negrito reserva a largura: trocar de aba não empurra a outra para o lado */}
                   <span className='grid'>
                     <span className='col-start-1 row-start-1'>{item.label}</span>
@@ -259,7 +270,7 @@ const Painel = () => {
                   defaultOpen={chapter.id === openChapter}
                   className='border-border border-t first:border-t-0'
                 >
-                  <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_auto_1rem] items-center gap-4 py-5 text-left transition-colors sm:grid-cols-[4rem_1fr_auto_1rem]'>
+                  <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_auto_1rem] items-center gap-4 px-3 py-5 text-left transition-colors sm:grid-cols-[4rem_1fr_auto_1rem]'>
                     <span className='text-clay text-sm font-bold'>{String(index + 1).padStart(2, '0')}</span>
                     <span className='font-heading text-xl sm:text-2xl'>{chapter.title}</span>
                     <span className='text-muted-foreground text-sm tabular-nums'>
@@ -292,7 +303,7 @@ const Painel = () => {
 
               return (
                 <Collapsible key={chapter.id} defaultOpen className='border-border border-t first:border-t-0'>
-                  <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_1rem] items-center gap-4 py-5 text-left transition-colors sm:grid-cols-[4rem_1fr_1rem]'>
+                  <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_1rem] items-center gap-4 px-3 py-5 text-left transition-colors sm:grid-cols-[4rem_1fr_1rem]'>
                     <span className='text-clay text-sm font-bold'>{String(index + 1).padStart(2, '0')}</span>
                     <span className='font-heading text-xl sm:text-2xl'>{chapter.title}</span>
                     <ChevronDownIcon className='size-4 transition-transform group-data-[panel-open]:rotate-180' />
