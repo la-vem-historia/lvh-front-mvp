@@ -7,14 +7,18 @@ import Link from 'next/link'
 import Logo from '@/components/shadcn-studio/logo'
 import Simbolo from '@/components/landing/simbolo'
 
-const email = 'ola@lavemhistoria.com.br'
+import { EMPRESA, LEGAL_DRAFT } from '@/lib/legal'
+
+const email = EMPRESA.email
 
 // Links para as outras páginas do site: ajudam quem procura e o Google a achar cada uma
 const links = [
   { label: 'Perguntas para a família', href: '/perguntas' },
   { label: 'Dar de presente', href: '/presente' },
   { label: 'Resgatar presente', href: '/presente/resgatar' },
-  { label: 'Entrar', href: '/entrar' }
+  { label: 'Entrar', href: '/entrar' },
+  { label: 'Privacidade', href: '/privacidade' },
+  { label: 'Termos de uso', href: '/termos' }
 ]
 
 const Rodape = () => {
@@ -48,15 +52,28 @@ const Rodape = () => {
             </ul>
           </nav>
           <div className='flex flex-col gap-1 max-sm:items-center sm:items-end'>
-          <button
-            type='button'
-            onClick={copyEmail}
-            className='hover:text-earth w-fit cursor-pointer underline underline-offset-4 transition-colors'
-            aria-label={`Copiar o e-mail ${email}`}
-          >
-            {copied ? 'Copiado!' : email}
-          </button>
-          <span className='text-muted-foreground'>© {new Date().getFullYear()} Lá Vem História</span>
+            <button
+              type='button'
+              onClick={copyEmail}
+              className='hover:text-earth w-fit cursor-pointer underline underline-offset-4 transition-colors'
+              aria-label={`Copiar o e-mail ${email}`}
+            >
+              {copied ? 'Copiado!' : email}
+            </button>
+            <span className='text-muted-foreground'>© {new Date().getFullYear()} Lá Vem História</span>
+            {/* Quem opera o serviço, como pede o Decreto 7.962/2013 para lojas online */}
+            <span className='text-muted-foreground text-xs'>
+              {EMPRESA.nome} · CNPJ {EMPRESA.cnpj}
+            </span>
+            {EMPRESA.endereco ? (
+              <span className='text-muted-foreground text-xs'>{EMPRESA.endereco}</span>
+            ) : (
+              LEGAL_DRAFT && (
+                <mark className='bg-honey text-foreground w-fit rounded px-1 text-xs'>
+                  [CONFIRMAR: endereço com CEP]
+                </mark>
+              )
+            )}
           </div>
         </div>
       </div>

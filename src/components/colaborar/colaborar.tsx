@@ -130,6 +130,18 @@ const Colaborar = ({ token }: { token: string }) => {
                 {view.ownerName} lê primeiro e escolhe o que entra no livro. Você não vê as respostas de{' '}
                 {view.ownerName}. Tudo é salvo sozinho.
               </p>
+              {/* Aceite do convidado (Termos, seção 4). Não há botão de enviar: cada resposta se salva sozinha */}
+              <p className='text-muted-foreground text-xs text-pretty'>
+                Ao responder, sua resposta entra no livro de {view.ownerName}.{' '}
+                <Link href='/termos' target='_blank' className='underline underline-offset-4'>
+                  Termos
+                </Link>{' '}
+                e{' '}
+                <Link href='/privacidade' target='_blank' className='underline underline-offset-4'>
+                  Privacidade
+                </Link>
+                .
+              </p>
             </div>
 
             {view.collaborator.message && (

@@ -6,6 +6,9 @@ const isDev = process.env.NODE_ENV === "development";
 const root = process.cwd();
 
 const nextConfig: NextConfig = {
+  // Rascunho das páginas legais (aviso e marcadores em amarelo). Passa também para o navegador, que mostra o
+  // endereço pendente no rodapé. Na publicação final, LEGAL_DRAFT=false na Vercel
+  env: { LEGAL_DRAFT: process.env.LEGAL_DRAFT ?? "true" },
   turbopack: { root },
   outputFileTracingRoot: root,
   // Só em dev: deixa abrir o servidor pelo IP da rede local (ex.: no celular, no mesmo Wi-Fi)
