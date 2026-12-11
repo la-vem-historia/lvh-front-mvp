@@ -7,13 +7,14 @@ import { BookmarkIcon, ChevronDownIcon, CircleCheckIcon, ImageIcon, MicIcon, Use
 
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { toast } from '@/components/ui/toast'
 import PageHeading from '@/components/app/page-heading'
 import Dicas from '@/components/app/dicas'
 import RespostasNovas from '@/components/app/respostas-novas'
 import { useUser } from '@/components/app/session'
 import { LivroAbertoIcon } from '@/components/app/livro-aberto-icon'
 
-import { getAnswers, getBookmarks, getChapters, getCollaborators, isAnswered } from '@/lib/lvh/api'
+import { getAnswers, getBookmarks, getChapters, getCollaborators, isAnswered, setBookmark } from '@/lib/lvh/api'
 import { getSaudacao, type Saudacao } from '@/lib/lvh/saudacao'
 import type { Answer, Chapter, Question } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
@@ -89,40 +90,71 @@ const Painel = () => {
     ? chapters.find(chapter => chapter.questions.some(question => !isAnswered(answers[question.id])))?.id
     : undefined
 
-  // Linha de pergunta, igual nos capítulos e nas marcadas; nas marcadas, diz de que capítulo ela vem
-  const renderQuestion = (question: Question, chapterTitle?: string, hideBookmark?: boolean) => {
+  // Marca ou desmarca direto da lista. Desmarcar avisa com "Desfazer", porque na aba Bookmarks a pergunta some
+  const toggleBookmark = (question: Question) => {
+    const isMarked = bookmarks.includes(question.id)
+
+    setBookmark(question.id, !isMarked).then(setBookmarks)
+
+    if (isMarked) {
+      toast({
+        title: 'Pergunta removida dos bookmarks',
+        action: { label: 'Desfazer', onClick: () => setBookmark(question.id, true).then(setBookmarks) }
+      })
+    } else {
+      toast({ title: 'Pergunta adicionada aos bookmarks' })
+    }
+  }
+
+  // Linha de pergunta, igual nas duas abas. A linha inteira leva à pergunta; o marcador é um botão à parte,
+  // por cima dela: sempre à vista quando a pergunta está marcada, e só no hover (ou no foco) quando não está
+  const renderQuestion = (question: Question) => {
     const answer = answers[question.id]
     const isDone = isAnswered(answer)
+    const isMarked = bookmarks.includes(question.id)
     // O que já foi usado nesta pergunta: foto, voz ou convite
     const extras = [
-      bookmarks.includes(question.id) && !hideBookmark
-        ? { label: 'Marcada', Icon: BookmarkIcon, className: 'fill-poppy text-poppy' }
-        : null,
       answer?.photos.length ? { label: 'Com foto', Icon: ImageIcon } : null,
       answer?.audio ? { label: 'Com gravação de voz', Icon: MicIcon } : null,
       invitedQuestions.has(question.id) ? { label: 'Com convidado', Icon: UserPlusIcon } : null
-    ].filter(item => item !== null) as { label: string; Icon: typeof BookmarkIcon; className?: string }[]
+    ].filter(item => item !== null) as { label: string; Icon: typeof ImageIcon }[]
 
     return (
       <li key={question.id} className='border-border border-t first:border-t-0'>
-        <Link
-          href={`/app/pergunta/${question.id}`}
-          className='hover:bg-sand flex items-baseline justify-between gap-6 rounded-xl py-3 transition-colors sm:px-3'
-        >
-          <span className='flex flex-col gap-0.5'>
-            <span className={cn('text-base', isDone && 'text-muted-foreground')}>{question.text}</span>
-            {chapterTitle && <span className='text-muted-foreground text-xs'>{chapterTitle}</span>}
-          </span>
-          <span className='text-muted-foreground flex shrink-0 items-center gap-2 text-xs'>
-            {extras.length > 0 && (
-              <span className='mr-1 flex items-center gap-1.5'>
-                {extras.map(({ label, Icon, className }) => (
-                  <span key={label} title={label} className='flex'>
-                    <Icon aria-label={label} className={cn('size-3.5', className)} strokeWidth={1.75} />
-                  </span>
-                ))}
-              </span>
+        <div className='group hover:bg-sand relative flex items-baseline justify-between gap-6 rounded-xl py-3 transition-colors sm:px-3'>
+          <Link
+            href={`/app/pergunta/${question.id}`}
+            className={cn(
+              'text-base outline-none after:absolute after:inset-0 after:rounded-xl',
+              'focus-visible:after:ring-foreground/30 focus-visible:after:ring-2',
+              isDone && 'text-muted-foreground'
             )}
+          >
+            {question.text}
+          </Link>
+          <span className='text-muted-foreground flex shrink-0 items-center gap-2 text-xs'>
+            <span className='mr-1 flex items-center gap-1.5'>
+              <button
+                type='button'
+                onClick={() => toggleBookmark(question)}
+                aria-label={isMarked ? 'Tirar dos bookmarks' : 'Adicionar aos bookmarks'}
+                aria-pressed={isMarked}
+                className={cn(
+                  'relative z-10 -m-1 flex cursor-pointer rounded-md p-1 transition-opacity',
+                  'focus-visible:ring-foreground/30 outline-none focus-visible:ring-2',
+                  isMarked
+                    ? 'text-poppy'
+                    : 'hover:text-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+                )}
+              >
+                <BookmarkIcon className={cn('size-3.5', isMarked && 'fill-poppy')} strokeWidth={1.75} />
+              </button>
+              {extras.map(({ label, Icon }) => (
+                <span key={label} title={label} className='flex'>
+                  <Icon aria-label={label} className='size-3.5' strokeWidth={1.75} />
+                </span>
+              ))}
+            </span>
             {isDone ? 'Respondida' : 'Responder'}
             {/* Check sólido: círculo preenchido com o traço na cor do fundo */}
             <CircleCheckIcon
@@ -130,7 +162,7 @@ const Painel = () => {
               className={cn('fill-foreground text-background size-4', !isDone && 'invisible')}
             />
           </span>
-        </Link>
+        </div>
       </li>
     )
   }
@@ -353,9 +385,7 @@ const Painel = () => {
                   </CollapsibleTrigger>
 
                   <CollapsibleContent>
-                    <ol className='flex flex-col pb-6 sm:pl-20'>
-                      {visible.map(question => renderQuestion(question, undefined, true))}
-                    </ol>
+                    <ol className='flex flex-col pb-6 sm:pl-20'>{visible.map(question => renderQuestion(question))}</ol>
                   </CollapsibleContent>
                 </Collapsible>
               )
