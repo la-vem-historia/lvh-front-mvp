@@ -4,6 +4,9 @@ import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 
 import { usePathname, useRouter } from 'next/navigation'
 
+import { TelaCarregando } from '@/components/estado/tela-carregando'
+import { TelaErro } from '@/components/estado/tela-erro'
+
 import { getCurrentUser, syncSession, updateUser } from '@/lib/lvh/api'
 import { redeemPendingGift } from '@/lib/lvh/presente'
 import type { User, UserChanges } from '@/lib/lvh/types'
@@ -25,6 +28,9 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter()
   const pathname = usePathname()
   const [user, setUser] = useState<User | null>(null)
+  // Falha inesperada ao abrir a conta: antes, a tela ficava vazia para sempre
+  const [falhou, setFalhou] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -49,12 +55,15 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
       else router.replace('/entrar')
     }
 
-    load()
+    load().catch(reason => {
+      console.error(reason)
+      if (active) setFalhou(true)
+    })
 
     return () => {
       active = false
     }
-  }, [router])
+  }, [router, tentativa])
 
   const needsOnboarding = Boolean(user && !user.onboarded && pathname !== ONBOARDING_PATH)
 
@@ -62,7 +71,18 @@ export const SessionProvider = ({ children }: { children: ReactNode }) => {
     if (needsOnboarding) router.replace(ONBOARDING_PATH)
   }, [needsOnboarding, router])
 
-  if (!user || needsOnboarding) return null
+  if (falhou) {
+    return (
+      <TelaErro
+        tentarDeNovo={() => {
+          setFalhou(false)
+          setTentativa(atual => atual + 1)
+        }}
+      />
+    )
+  }
+
+  if (!user || needsOnboarding) return <TelaCarregando />
 
   const update = async (changes: UserChanges) => {
     const next = await updateUser(changes)
