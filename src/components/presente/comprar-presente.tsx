@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { pageTitleClassName } from '@/components/app/page-heading'
 import CartaoDuplo from '@/components/presente/cartao-duplo'
-import SeloMaisEscolhido from '@/components/presente/selo-mais-escolhido'
+import SeloRecomendado from '@/components/presente/selo-recomendado'
 
 import { formatPrice } from '@/lib/lvh/livros'
 import { getCheckoutSession } from '@/lib/lvh/pagamento'
@@ -266,7 +266,7 @@ const ComprarPresente = ({
                     'relative flex-row items-center justify-between gap-6 px-6 py-5'
                   )}
                 >
-                  {item.months === FEATURED_MONTHS && <SeloMaisEscolhido className='left-6 right-auto' />}
+                  {item.months === FEATURED_MONTHS && <SeloRecomendado className='left-6 right-auto' />}
                   <span className='flex flex-col gap-1'>
                     <span className='font-heading text-2xl'>{monthsLabel(item.months)}</span>
                     <span className='text-muted-foreground text-sm tabular-nums'>
