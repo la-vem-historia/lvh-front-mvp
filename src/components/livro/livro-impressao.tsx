@@ -359,6 +359,7 @@ const LivroImpressao = () => {
           audioLinks={links}
           paperColor={colorOf(paperOption)}
           photoSlots={photoOption.value === 'colar'}
+          coverPlaceholder={photoOption.value === 'colar'}
         />
       </div>
     )

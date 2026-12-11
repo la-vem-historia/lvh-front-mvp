@@ -220,7 +220,8 @@ export const PageView = ({
   single,
   audioLinks,
   paperColor,
-  photoSlots
+  photoSlots,
+  coverPlaceholder = true
 }: {
   page: Page
   index: number
@@ -234,6 +235,9 @@ export const PageView = ({
   paperColor?: string
   // Quadros tracejados no lugar das fotos, para colar as fotos de papel
   photoSlots?: boolean
+  // Capa sem foto mostra o lugar dela com "Sua foto aqui". No app ajuda a escolher a foto; no PDF, só quando
+  // a pessoa vai colar as fotos de papel
+  coverPlaceholder?: boolean
 }) => {
   const content = contentSize(format)
   const outer: CSSProperties = index % 2 === 1 ? { left: format.marginX } : { right: format.marginX }
@@ -256,7 +260,7 @@ export const PageView = ({
         author={book.author}
         color={book.coverColor}
         photo={book.coverPhoto}
-        photoPlaceholder
+        photoPlaceholder={coverPlaceholder}
         photoCorners={book.photoCorners}
         year={book.year}
         className='aspect-auto h-full rounded-r-[5px]'

@@ -293,6 +293,17 @@
 }
 
 @media print {
+  /* Na página de baixar o livro, o PDF leva só as folhas do livro. Qualquer outra coisa (o aviso do teste
+     grátis, o menu) abria uma primeira folha avulsa no tamanho padrão do navegador, com cabeçalho e rodapé,
+     e o Chrome encolhia o livro inteiro para caber nela: as páginas saíam menores que o A5, coladas no canto */
+  body:has(.livro-folha) {
+    page: livro;
+  }
+
+  body:has(.livro-folha) :not(.livro-folha, .livro-folha *, :has(.livro-folha)) {
+    display: none !important;
+  }
+
   .livro-folha {
     page: livro;
     zoom: var(--print-zoom);
