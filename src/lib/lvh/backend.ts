@@ -30,6 +30,8 @@ export type ApiUser = {
   id: string
   email: string
   name: string | null
+  // Foto da conta social (o `picture` do Google). Opcional até a API passar a mandar
+  avatarUrl?: string | null
   providers: LoginProvider[]
   createdAt: string
   activeBookId: string | null

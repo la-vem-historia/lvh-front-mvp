@@ -213,7 +213,7 @@ const cacheBook = (remote: ApiBook) => {
 }
 
 // Junta a conta que veio da API com o que este navegador já guarda dela (preferências locais).
-// E-mail, nome, livro aberto e vagas valem os do servidor
+// E-mail, nome, foto da conta social, livro aberto e vagas valem os do servidor
 const adoptRemoteUser = (remote: ApiUser, books?: ApiBook[]): User => {
   if (books) cacheBooks(books)
 
@@ -222,6 +222,7 @@ const adoptRemoteUser = (remote: ApiUser, books?: ApiBook[]): User => {
     ...local,
     email: remote.email,
     name: remote.name ?? local?.name ?? nameFromEmail(remote.email),
+    socialAvatar: remote.avatarUrl || undefined,
     providers: remote.providers.length ? remote.providers : local?.providers,
     activeBookId: remote.activeBookId ?? undefined,
     extraSlots: Math.max(0, remote.slots.total - 1)
