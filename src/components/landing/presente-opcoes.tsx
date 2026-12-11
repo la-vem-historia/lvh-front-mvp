@@ -3,7 +3,7 @@
 import Link from 'next/link'
 
 import { Button } from '@/components/ui/button'
-import SeloMaisEscolhido from '@/components/presente/selo-mais-escolhido'
+import SeloRecomendado from '@/components/presente/selo-recomendado'
 
 import { formatPrice } from '@/lib/lvh/livros'
 import {
@@ -42,7 +42,7 @@ const PresenteOpcoes = ({ months, onChange }: { months: GiftMonths; onChange: (m
                   : 'bg-sand hover:border-foreground/30 border-transparent'
               )}
             >
-              {option.months === FEATURED_MONTHS && <SeloMaisEscolhido />}
+              {option.months === FEATURED_MONTHS && <SeloRecomendado />}
               <span className='font-heading text-2xl'>{monthsLabel(option.months)}</span>
               <span className='text-base font-medium tabular-nums'>{formatPrice(option.price)}</span>
               <span className='text-muted-foreground text-xs tabular-nums'>
