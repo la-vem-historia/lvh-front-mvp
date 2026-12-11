@@ -1,8 +1,11 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 
 import { Button } from '@/components/ui/button'
 import Logo from '@/components/shadcn-studio/logo'
+
+import livroRasgado from '@/assets/nao-encontrada/livro-rasgado.webp'
 
 export const metadata: Metadata = {
   title: 'Página não encontrada | Lá Vem História'
@@ -18,6 +21,15 @@ export default function NotFound() {
         </Link>
       </header>
       <main className='mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-6 px-4 pb-24 text-center'>
+        {/* O livro com a página arrancada e a foto descolada: a página que a pessoa procurava não está aqui.
+            O alto e o pé da foto somem num degradê, para a sombra não deixar uma borda reta no fundo */}
+        <Image
+          src={livroRasgado}
+          alt='Um livro de fotos aberto, com uma página arrancada e o lugar de uma foto vazio'
+          priority
+          sizes='(min-width: 640px) 32rem, 100vw'
+          className='w-full max-w-lg [mask-image:linear-gradient(to_bottom,transparent,black_8%,black_92%,transparent)]'
+        />
         <p className='text-sm font-medium uppercase'>Erro 404</p>
         <h1 className='font-heading text-display text-balance'>Essa página não está aqui.</h1>
         <p className='text-muted-foreground text-base text-pretty'>
