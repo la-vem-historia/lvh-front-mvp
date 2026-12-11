@@ -4,16 +4,15 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { ChevronDownIcon } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
 import Section from '@/components/app/section'
-import { pageTitleClassName, textLinkClassName } from '@/components/app/page-heading'
+import { pageTitleClassName } from '@/components/app/page-heading'
 import ResgatarPresente from '@/components/app/resgatar-presente'
 import { useAccess, useAssinaturaActions, type AssinaturaActions } from '@/components/app/assinatura/acesso'
 import CartaoAssinatura from '@/components/app/assinatura/cartao-assinatura'
 import { Assinar } from '@/components/app/assinatura/paywall'
 import RetornoCheckout from '@/components/app/assinatura/retorno-checkout'
 
-import { getBilling, setExtraSlots } from '@/lib/lvh/api'
+import { getBilling } from '@/lib/lvh/api'
 import { PLAN_PRICES, isSubscriber, type Access } from '@/lib/lvh/assinatura'
 import { formatPrice } from '@/lib/lvh/livros'
 import { formatGiftDate } from '@/lib/lvh/presente'
@@ -44,46 +43,6 @@ export const PlanoAtual = ({ access, actions }: { access: Access; actions: Assin
     {(!isSubscriber(access) || access.kind === 'presente') && <Assinar access={access} actions={actions} />}
   </div>
 )
-
-// Vagas: a assinatura cobre um livro em andamento; cada vaga a mais é outro ao mesmo tempo
-const Vagas = ({ billing, onChange }: { billing: Billing; onChange: () => void }) => {
-  const [error, setError] = useState<string | null>(null)
-  const freeSlots = billing.slots - billing.inProgress
-
-  const changeSlots = async (extraSlots: number) => {
-    try {
-      setError(null)
-      await setExtraSlots(extraSlots)
-      onChange()
-    } catch (reason) {
-      setError((reason as Error).message)
-    }
-  }
-
-  return (
-    <div className='flex flex-col gap-3'>
-      <p className='text-base'>
-        {plural(billing.inProgress, 'livro em andamento', 'livros em andamento')} de{' '}
-        {plural(billing.slots, 'vaga', 'vagas')}
-      </p>
-      <div className='flex flex-wrap items-center gap-4'>
-        <Button type='button' variant='outline' size='md' onClick={() => changeSlots(billing.extraSlots + 1)}>
-          Adicionar vaga · +{formatPrice(billing.extraPrice)}/mês
-        </Button>
-        {billing.extraSlots > 0 && freeSlots > 0 && (
-          <button type='button' onClick={() => changeSlots(billing.extraSlots - 1)} className={textLinkClassName}>
-            Tirar uma vaga livre
-          </button>
-        )}
-      </div>
-      {error && (
-        <p role='alert' className='text-destructive text-sm'>
-          {error}
-        </p>
-      )}
-    </div>
-  )
-}
 
 // Quanto sai por mês: a assinatura, as vagas a mais e o desconto do presente
 const Valores = ({ billing, access }: { billing: Billing; access: Access }) => {
@@ -167,8 +126,9 @@ const CodigoPresente = ({ onChange }: { onChange: () => void }) => {
   )
 }
 
-// /app/assinatura, no menu da conta. Quem ainda não assina (teste, encerrada) só vê a situação e os planos;
-// vagas e valores são de quem assina. O código de presente é um link discreto embaixo do plano, para todos.
+// /app/assinatura, no menu da conta. Uma seção só: o plano, com os valores logo abaixo do cartão. Quem ainda não
+// assina (teste, encerrada) só vê a situação e os planos; os valores são de quem assina. Vaga a mais não se pede
+// aqui: ela aparece no Novo livro, quando todas estão em uso. O código de presente é um link discreto no fim, para todos.
 // A nota fiscal não tem seção: o CPF é pedido no pagamento. Os avisos do topo trazem para cá
 const Assinatura = ({ checkoutId, checkoutCanceled }: { checkoutId?: string; checkoutCanceled?: boolean }) => {
   const { access, refresh } = useAccess()
@@ -181,14 +141,6 @@ const Assinatura = ({ checkoutId, checkoutCanceled }: { checkoutId?: string; che
 
   // Relê os valores sempre que o status muda (assinou, cancelou, trocou de plano): o presente e o total dependem dele
   useEffect(load, [load, access])
-
-  // A página só aparece depois de carregar, então o navegador não acha a âncora sozinho (#vagas, vindo de Meus
-  // livros): rola até ela assim que as seções existem
-  const ready = Boolean(access && billing)
-
-  useEffect(() => {
-    if (ready && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
-  }, [ready])
 
   if (!access || !billing) return null
 
@@ -217,25 +169,10 @@ const Assinatura = ({ checkoutId, checkoutCanceled }: { checkoutId?: string; che
       >
         <div className='flex flex-col gap-6'>
           <PlanoAtual access={access} actions={actions} />
+          {subscriber && <Valores billing={billing} access={access} />}
           <CodigoPresente onChange={reload} />
         </div>
       </Section>
-
-      {subscriber && (
-        <>
-          <Section
-            id='vagas'
-            title='Livros ao mesmo tempo'
-            description='A assinatura cobre um livro em andamento. Para escrever dois ao mesmo tempo, adicione uma vaga. Livro concluído não ocupa vaga.'
-          >
-            <Vagas billing={billing} onChange={load} />
-          </Section>
-
-          <Section id='valores' title='Valores' description='Quanto você paga por mês, com as vagas e o presente.'>
-            <Valores billing={billing} access={access} />
-          </Section>
-        </>
-      )}
     </div>
   )
 }
