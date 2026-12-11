@@ -207,19 +207,28 @@ const Painel = () => {
                   role='tab'
                   aria-selected={selected}
                   onClick={() => setTab(item.id)}
+                  // A aba ativa fica maior (texto, ícone e contagem) e a outra recua, para as duas se distinguirem bem
                   className={cn(
-                    'font-heading flex cursor-pointer items-center gap-2 pb-3 text-xl transition-colors duration-300 sm:text-2xl',
-                    selected ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
+                    'font-heading flex cursor-pointer items-center pb-3 transition-colors duration-300',
+                    selected
+                      ? 'text-foreground gap-2 text-xl font-semibold sm:text-2xl'
+                      : 'text-muted-foreground hover:text-foreground gap-1.5 text-lg sm:text-xl'
                   )}
                 >
                   {/* Ícone da aba: preenchido quando ela está ativa, só o contorno quando não está */}
                   {item.id === 'capitulos' ? (
-                    <LivroAbertoIcon solid={selected} className='size-5 shrink-0 sm:size-6' />
+                    <LivroAbertoIcon
+                      solid={selected}
+                      className={cn('shrink-0', selected ? 'size-5 sm:size-6' : 'size-4 sm:size-5')}
+                    />
                   ) : (
                     <BookmarkIcon
                       aria-hidden='true'
                       strokeWidth={1.5}
-                      className={cn('size-5 shrink-0 sm:size-6', selected && 'fill-poppy text-poppy')}
+                      className={cn(
+                        'shrink-0',
+                        selected ? 'fill-poppy text-poppy size-5 sm:size-6' : 'size-4 sm:size-5'
+                      )}
                     />
                   )}
                   {/* Uma cópia invisível em negrito reserva a largura: trocar de aba não empurra a outra para o lado */}
@@ -230,7 +239,12 @@ const Painel = () => {
                     </span>
                   </span>
                   {'count' in item && item.count > 0 && (
-                    <span className='bg-moss text-background flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-sans text-xs font-medium tabular-nums'>
+                    <span
+                      className={cn(
+                        'bg-moss text-background flex items-center justify-center rounded-full font-sans font-medium tabular-nums',
+                        selected ? 'h-5 min-w-5 px-1.5 text-xs' : 'h-4 min-w-4 px-1 text-[0.625rem]'
+                      )}
+                    >
                       {item.count}
                     </span>
                   )}
