@@ -128,7 +128,7 @@ O responsável (controlador) é **AHS - Arthur Henrique Silva LTDA**, CNPJ 39.14
 ## 2. Quais dados coletamos
 
 - **Conta:** nome, e-mail e senha (guardada de forma protegida).
-- **Suas histórias:** textos, fotos e áudios que você escreve ou envia [CONFIRMAR: fotos e áudios hoje ficam só no navegador, e esta linha vale quando forem para o servidor].
+- **Suas histórias:** textos, fotos e áudios que você escreve ou envia [CONFIRMAR: armazenamento de fotos e áudios].
 - **Convidados:** nome, e-mail e as respostas que enviam para o seu livro.
 - **Pagamento:** o Stripe processa o pagamento e nos informa apenas o status, a data e o valor [CONFIRMAR]. Para a nota fiscal, podemos pedir CPF e endereço de cobrança.
 - **Cartão-presente:** quem presenteia informa nome e e-mail do destinatário, usados só para entregar o presente. O destinatário recebe um e-mail dizendo quem o presenteou.
