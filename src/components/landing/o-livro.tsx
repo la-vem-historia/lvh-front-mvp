@@ -1,3 +1,6 @@
+import Link from 'next/link'
+
+import { Button } from '@/components/ui/button'
 import { MotionPreset } from '@/components/ui/motion-preset'
 import { DrawLine, WordsReveal } from '@/components/landing/motion'
 import Cta from '@/components/landing/cta'
@@ -62,8 +65,18 @@ const OLivro = () => {
             ))}
           </dl>
 
-          <MotionPreset {...reveal} delay={0.5}>
+          {/* Antes de começar, dá para folhear o livro de exemplo da Maria no mesmo modo de leitura da família */}
+          <MotionPreset {...reveal} delay={0.5} className='flex flex-wrap gap-3 max-md:justify-center'>
             <Cta>Começar o meu livro</Cta>
+            <Button
+              render={<Link href='/livro-de-exemplo' />}
+              nativeButton={false}
+              variant='outline'
+              size='cta'
+              className='w-full sm:w-fit'
+            >
+              Folhear um livro de exemplo
+            </Button>
           </MotionPreset>
         </div>
       </div>
