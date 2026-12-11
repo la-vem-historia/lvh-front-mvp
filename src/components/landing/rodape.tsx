@@ -14,7 +14,9 @@ const links = [
   { label: 'Perguntas para a família', href: '/perguntas' },
   { label: 'Dar de presente', href: '/presente' },
   { label: 'Resgatar presente', href: '/presente/resgatar' },
-  { label: 'Entrar', href: '/entrar' }
+  { label: 'Entrar', href: '/entrar' },
+  { label: 'Privacidade', href: '/privacidade' },
+  { label: 'Termos de uso', href: '/termos' }
 ]
 
 const Rodape = () => {
