@@ -157,7 +157,7 @@ const Painel = () => {
               aria-valuemax={100}
               aria-label='Progresso da sua história'
               // Trilho em oliva bem claro, com contorno; o que já foi feito vai no oliva da etiqueta do perfil
-              className='border-olive/35 bg-olive/15 h-1.5 w-full overflow-hidden rounded-full border'
+              className='border-olive/35 bg-olive/15 h-2.5 w-full overflow-hidden rounded-full border'
             >
               <div className='bg-olive h-full rounded-full transition-all' style={{ width: `${progress}%` }} />
             </div>
