@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import Link from 'next/link'
 import { BookmarkIcon, ChevronDownIcon, CircleCheckIcon, ImageIcon, MicIcon, UserPlusIcon } from 'lucide-react'
@@ -22,6 +22,12 @@ const Painel = () => {
   const [chapters, setChapters] = useState<Chapter[] | null>(null)
   const [answers, setAnswers] = useState<Record<number, Answer>>({})
   const [hideAnswered, setHideAnswered] = useState(false)
+  // Aba da lista: todos os capítulos ou só as perguntas marcadas (bookmarks), agrupadas por capítulo
+  const [tab, setTab] = useState<'capitulos' | 'bookmarks'>('capitulos')
+  // Traço da aba ativa: um só, que desliza de uma aba para a outra. Começa sem transição, para não entrar
+  // deslizando quando a página abre
+  const tabRefs = useRef<Partial<Record<'capitulos' | 'bookmarks', HTMLButtonElement | null>>>({})
+  const [indicator, setIndicator] = useState({ left: 0, width: 0, animate: false })
   // Perguntas com convidado, para o ícone de convite na lista
   const [invitedQuestions, setInvitedQuestions] = useState<Set<number>>(new Set())
   const [bookmarks, setBookmarks] = useState<number[]>([])
@@ -44,6 +50,26 @@ const Painel = () => {
     )
   }, [user])
 
+  // Mede a aba ativa a cada troca, quando a contagem de marcadas muda e quando a janela muda de tamanho.
+  // Na primeira medida o traço só aparece; nas seguintes, desliza
+  useLayoutEffect(() => {
+    const measure = () => {
+      const button = tabRefs.current[tab]
+
+      if (!button) return
+      setIndicator(current => ({
+        left: button.offsetLeft,
+        width: button.offsetWidth,
+        animate: current.width > 0
+      }))
+    }
+
+    measure()
+    window.addEventListener('resize', measure)
+
+    return () => window.removeEventListener('resize', measure)
+  }, [tab, chapters, saudacao, bookmarks.length])
+
   if (!chapters || !saudacao) return null
 
   const questions = chapters.flatMap(chapter => chapter.questions)
@@ -63,12 +89,12 @@ const Painel = () => {
     : undefined
 
   // Linha de pergunta, igual nos capítulos e nas marcadas; nas marcadas, diz de que capítulo ela vem
-  const renderQuestion = (question: Question, chapterTitle?: string) => {
+  const renderQuestion = (question: Question, chapterTitle?: string, hideBookmark?: boolean) => {
     const answer = answers[question.id]
     const isDone = isAnswered(answer)
     // O que já foi usado nesta pergunta: foto, voz ou convite
     const extras = [
-      bookmarks.includes(question.id)
+      bookmarks.includes(question.id) && !hideBookmark
         ? { label: 'Marcada', Icon: BookmarkIcon, className: 'fill-poppy text-poppy' }
         : null,
       answer?.photos.length ? { label: 'Com foto', Icon: ImageIcon } : null,
@@ -111,7 +137,7 @@ const Painel = () => {
   return (
     <div className='mx-auto flex w-full max-w-7xl flex-col gap-16 px-4 pt-8 pb-16 sm:px-6 lg:px-16 lg:pb-24'>
       <div className='grid gap-10 lg:grid-cols-12 lg:gap-8'>
-        <PageHeading eyebrow='O seu livro' title={saudacao.title} className='lg:col-span-6'>
+        <PageHeading title={saudacao.title} className='lg:col-span-6'>
           {saudacao.line}
         </PageHeading>
 
@@ -155,32 +181,61 @@ const Painel = () => {
 
       <Dicas answers={answers} nextQuestionId={next?.id} />
 
-      {/* Marcadas: mesmo visual de um capítulo, mas fora da lista deles. Começa sempre fechada */}
-      <Collapsible className='border-foreground border-y'>
-        <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_auto_1rem] items-center gap-4 py-5 text-left transition-colors sm:grid-cols-[4rem_1fr_auto_1rem]'>
-          <BookmarkIcon aria-hidden='true' className='fill-poppy text-poppy size-4' />
-          <span className='font-heading text-xl sm:text-2xl'>Marcadas</span>
-          <span className='text-muted-foreground text-sm tabular-nums'>{marked.length}</span>
-          <ChevronDownIcon className='size-4 transition-transform group-data-[panel-open]:rotate-180' />
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <ol className='flex flex-col pb-6 sm:pl-20'>
-            {marked.map(({ chapter, question }) => renderQuestion(question, chapter.title))}
-            {marked.length === 0 && (
-              <li className='text-muted-foreground py-3 text-sm sm:px-3'>
-                Nenhuma pergunta marcada. Toque no{' '}
-                <BookmarkIcon aria-label='marcador' className='inline size-4 -translate-y-px align-middle' /> em uma
-                pergunta para guardá-la aqui e voltar quando tiver a foto ou a lembrança.
-              </li>
-            )}
-          </ol>
-        </CollapsibleContent>
-      </Collapsible>
-
+      {/* Lista em duas abas: Capítulos (todos) e Bookmarks (só as marcadas, agrupadas pelo capítulo de origem).
+          O filtro de respondidas vale para as duas */}
       <section className='flex flex-col'>
-        <div className='flex items-center justify-between pb-4'>
-          <h2 className='text-sm font-medium uppercase'>Capítulos</h2>
-          <label className='text-muted-foreground flex cursor-pointer items-center gap-2 text-sm'>
+        {/* Barra das abas: uma linha escura abre a lista, e a aba ativa se apoia nela com um traço mais grosso.
+            Entre os capítulos, a linha é clara, igual à das perguntas */}
+        <div className='border-foreground flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b'>
+          <div role='tablist' aria-label='Lista de perguntas' className='relative flex items-end gap-8'>
+            {(
+              [
+                { id: 'capitulos', label: 'Capítulos' },
+                { id: 'bookmarks', label: 'Bookmarks', count: marked.length }
+              ] as const
+            ).map(item => {
+              const selected = tab === item.id
+
+              return (
+                <button
+                  key={item.id}
+                  ref={element => {
+                    tabRefs.current[item.id] = element
+                  }}
+                  type='button'
+                  role='tab'
+                  aria-selected={selected}
+                  onClick={() => setTab(item.id)}
+                  className={cn(
+                    'font-heading flex cursor-pointer items-center gap-2 pb-3 text-xl transition-colors duration-300 sm:text-2xl',
+                    selected ? 'text-foreground font-semibold' : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {/* Uma cópia invisível em negrito reserva a largura: trocar de aba não empurra a outra para o lado */}
+                  <span className='grid'>
+                    <span className='col-start-1 row-start-1'>{item.label}</span>
+                    <span aria-hidden='true' className='invisible col-start-1 row-start-1 font-semibold'>
+                      {item.label}
+                    </span>
+                  </span>
+                  {'count' in item && item.count > 0 && (
+                    <span className='bg-moss text-background flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-sans text-xs font-medium tabular-nums'>
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+            <span
+              aria-hidden='true'
+              className={cn(
+                'bg-foreground pointer-events-none absolute -bottom-px h-0.5',
+                indicator.animate && 'transition-[left,width] duration-300 ease-out motion-reduce:transition-none'
+              )}
+              style={{ left: indicator.left, width: indicator.width }}
+            />
+          </div>
+          <label className='text-muted-foreground flex cursor-pointer items-center gap-2 pb-4 text-sm'>
             <input
               type='checkbox'
               checked={hideAnswered}
@@ -191,36 +246,88 @@ const Painel = () => {
           </label>
         </div>
 
-        {chapters.map((chapter, index) => {
-          const done = chapter.questions.filter(question => isAnswered(answers[question.id])).length
-          const visible = chapter.questions.filter(question => !hideAnswered || !isAnswered(answers[question.id]))
+        {/* Os capítulos ficam num bloco próprio, para o primeiro não ganhar a linha de cima logo abaixo das abas */}
+        <div className='flex flex-col'>
+          {tab === 'capitulos' &&
+            chapters.map((chapter, index) => {
+              const done = chapter.questions.filter(question => isAnswered(answers[question.id])).length
+              const visible = chapter.questions.filter(question => !hideAnswered || !isAnswered(answers[question.id]))
 
-          return (
-            <Collapsible
-              key={chapter.id}
-              defaultOpen={chapter.id === openChapter}
-              className='border-foreground border-t'
-            >
-              <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_auto_1rem] items-center gap-4 py-5 text-left transition-colors sm:grid-cols-[4rem_1fr_auto_1rem]'>
-                <span className='text-clay text-sm font-bold'>{String(index + 1).padStart(2, '0')}</span>
-                <span className='font-heading text-xl sm:text-2xl'>{chapter.title}</span>
-                <span className='text-muted-foreground text-sm tabular-nums'>
-                  <strong className='text-foreground font-bold'>{done}</strong>/{chapter.questions.length}
-                </span>
-                <ChevronDownIcon className='size-4 transition-transform group-data-[panel-open]:rotate-180' />
-              </CollapsibleTrigger>
+              return (
+                <Collapsible
+                  key={chapter.id}
+                  defaultOpen={chapter.id === openChapter}
+                  className='border-border border-t first:border-t-0'
+                >
+                  <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_auto_1rem] items-center gap-4 py-5 text-left transition-colors sm:grid-cols-[4rem_1fr_auto_1rem]'>
+                    <span className='text-clay text-sm font-bold'>{String(index + 1).padStart(2, '0')}</span>
+                    <span className='font-heading text-xl sm:text-2xl'>{chapter.title}</span>
+                    <span className='text-muted-foreground text-sm tabular-nums'>
+                      <strong className='text-foreground font-bold'>{done}</strong>/{chapter.questions.length}
+                    </span>
+                    <ChevronDownIcon className='size-4 transition-transform group-data-[panel-open]:rotate-180' />
+                  </CollapsibleTrigger>
 
-              <CollapsibleContent>
-                <ol className='flex flex-col pb-6 sm:pl-20'>
-                  {visible.map(question => renderQuestion(question))}
-                  {visible.length === 0 && (
-                    <li className='text-muted-foreground py-3 text-sm sm:px-3'>Todas as perguntas respondidas.</li>
-                  )}
-                </ol>
-              </CollapsibleContent>
-            </Collapsible>
-          )
-        })}
+                  <CollapsibleContent>
+                    <ol className='flex flex-col pb-6 sm:pl-20'>
+                      {visible.map(question => renderQuestion(question))}
+                      {visible.length === 0 && (
+                        <li className='text-muted-foreground py-3 text-sm sm:px-3'>Todas as perguntas respondidas.</li>
+                      )}
+                    </ol>
+                  </CollapsibleContent>
+                </Collapsible>
+              )
+            })}
+
+          {/* Bookmarks: os mesmos capítulos, só com as perguntas marcadas, todos abertos e sem a contagem */}
+          {tab === 'bookmarks' &&
+            chapters.map((chapter, index) => {
+              const visible = marked
+                .filter(item => item.chapter.id === chapter.id)
+                .map(item => item.question)
+                .filter(question => !hideAnswered || !isAnswered(answers[question.id]))
+
+              if (visible.length === 0) return null
+
+              return (
+                <Collapsible key={chapter.id} defaultOpen className='border-border border-t first:border-t-0'>
+                  <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_1rem] items-center gap-4 py-5 text-left transition-colors sm:grid-cols-[4rem_1fr_1rem]'>
+                    <span className='text-clay text-sm font-bold'>{String(index + 1).padStart(2, '0')}</span>
+                    <span className='font-heading text-xl sm:text-2xl'>{chapter.title}</span>
+                    <ChevronDownIcon className='size-4 transition-transform group-data-[panel-open]:rotate-180' />
+                  </CollapsibleTrigger>
+
+                  <CollapsibleContent>
+                    <ol className='flex flex-col pb-6 sm:pl-20'>
+                      {visible.map(question => renderQuestion(question, undefined, true))}
+                    </ol>
+                  </CollapsibleContent>
+                </Collapsible>
+              )
+            })}
+        </div>
+
+        {/* Sem nenhuma marcada: o estado vazio explica de onde elas vêm */}
+        {tab === 'bookmarks' && marked.length === 0 && (
+          <div className='flex flex-col items-center gap-3 py-16 text-center'>
+            <span className='bg-sand flex size-12 items-center justify-center rounded-full'>
+              <BookmarkIcon aria-hidden='true' className='text-muted-foreground size-5' strokeWidth={1.75} />
+            </span>
+            <p className='font-heading text-xl'>Nenhuma pergunta marcada</p>
+            <p className='text-muted-foreground max-w-sm text-sm text-pretty'>
+              As perguntas que você marcar no painel de perguntas aparecem aqui.
+            </p>
+          </div>
+        )}
+
+        {/* Tem marcadas, mas o filtro escondeu todas */}
+        {tab === 'bookmarks' &&
+          marked.length > 0 &&
+          hideAnswered &&
+          marked.every(item => isAnswered(answers[item.question.id])) && (
+            <p className='text-muted-foreground py-6 text-sm'>Todas as perguntas marcadas já foram respondidas.</p>
+          )}
       </section>
     </div>
   )
