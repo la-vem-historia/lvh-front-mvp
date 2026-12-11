@@ -27,7 +27,7 @@ const Painel = () => {
   const [tab, setTab] = useState<'capitulos' | 'bookmarks'>('capitulos')
   // Traço da aba ativa: um só, que desliza de uma aba para a outra. Começa sem transição, para não entrar
   // deslizando quando a página abre
-  const tabRefs = useRef<Partial<Record<'capitulos' | 'bookmarks', HTMLButtonElement | null>>>({})
+  const tabRefs = useRef<Partial<Record<'capitulos' | 'bookmarks', HTMLElement | null>>>({})
   const [indicator, setIndicator] = useState({ left: 0, width: 0, animate: false })
   // Perguntas com convidado, para o ícone de convite na lista
   const [invitedQuestions, setInvitedQuestions] = useState<Set<number>>(new Set())
@@ -51,8 +51,8 @@ const Painel = () => {
     )
   }, [user])
 
-  // Mede a aba ativa a cada troca, quando a contagem de marcadas muda e quando a janela muda de tamanho.
-  // Na primeira medida o traço só aparece; nas seguintes, desliza
+  // Mede a aba ativa (na cópia invisível, já no tamanho final) a cada troca, quando a contagem de marcadas muda
+  // e quando a janela muda de tamanho. Na primeira medida o traço só aparece; nas seguintes, desliza
   useLayoutEffect(() => {
     const measure = () => {
       const button = tabRefs.current[tab]
@@ -135,6 +135,59 @@ const Painel = () => {
     )
   }
 
+  // As duas abas da lista. A ativa fica maior (texto, ícone e contagem) e a outra recua, para se distinguirem bem
+  const tabItems = [
+    { id: 'capitulos', label: 'Capítulos', count: 0 },
+    { id: 'bookmarks', label: 'Bookmarks', count: marked.length }
+  ] as const
+
+  const tabClassName = (selected: boolean) =>
+    cn(
+      'font-heading flex items-center pb-3',
+      selected
+        ? 'text-foreground gap-2 text-xl font-semibold sm:text-2xl'
+        : 'text-muted-foreground gap-1.5 text-lg sm:text-xl'
+    )
+
+  // Ícone, nome e contagem de uma aba. Na aba de verdade (animate) os tamanhos deslizam de um para o outro
+  const renderTabContent = (item: (typeof tabItems)[number], selected: boolean, animate: boolean) => {
+    const motion = animate && 'transition-all duration-300 ease-out motion-reduce:transition-none'
+    const iconSize = selected ? 'size-5 sm:size-6' : 'size-4 sm:size-5'
+
+    return (
+      <>
+        {/* Ícone: preenchido quando a aba está ativa, só o contorno quando não está */}
+        {item.id === 'capitulos' ? (
+          <LivroAbertoIcon solid={selected} className={cn('shrink-0', iconSize, motion)} />
+        ) : (
+          <BookmarkIcon
+            aria-hidden='true'
+            strokeWidth={1.5}
+            className={cn('shrink-0', iconSize, selected && 'fill-poppy text-poppy', motion)}
+          />
+        )}
+        {/* Uma cópia invisível em negrito reserva a largura: o peso da letra muda de uma vez, sem empurrar nada */}
+        <span className='grid'>
+          <span className='col-start-1 row-start-1'>{item.label}</span>
+          <span aria-hidden='true' className='invisible col-start-1 row-start-1 font-semibold'>
+            {item.label}
+          </span>
+        </span>
+        {item.count > 0 && (
+          <span
+            className={cn(
+              'bg-moss text-background flex items-center justify-center rounded-full font-sans font-medium tabular-nums',
+              selected ? 'h-5 min-w-5 px-1.5 text-xs' : 'h-4 min-w-4 px-1 text-[0.625rem]',
+              motion
+            )}
+          >
+            {item.count}
+          </span>
+        )}
+      </>
+    )
+  }
+
   return (
     <div className='mx-auto flex w-full max-w-7xl flex-col gap-16 px-4 pt-16 pb-16 sm:px-6 lg:px-16 lg:pb-24'>
       <div className='grid gap-10 lg:grid-cols-12 lg:gap-8'>
@@ -189,68 +242,44 @@ const Painel = () => {
             Entre os capítulos, a linha é clara, igual à das perguntas */}
         <div className='border-foreground flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b'>
           <div role='tablist' aria-label='Lista de perguntas' className='relative flex items-end gap-8'>
-            {(
-              [
-                { id: 'capitulos', label: 'Capítulos' },
-                { id: 'bookmarks', label: 'Bookmarks', count: marked.length }
-              ] as const
-            ).map(item => {
+            {tabItems.map(item => {
               const selected = tab === item.id
 
               return (
                 <button
                   key={item.id}
-                  ref={element => {
-                    tabRefs.current[item.id] = element
-                  }}
                   type='button'
                   role='tab'
                   aria-selected={selected}
                   onClick={() => setTab(item.id)}
-                  // A aba ativa fica maior (texto, ícone e contagem) e a outra recua, para as duas se distinguirem bem
                   className={cn(
-                    'font-heading flex cursor-pointer items-center pb-3 transition-colors duration-300',
-                    selected
-                      ? 'text-foreground gap-2 text-xl font-semibold sm:text-2xl'
-                      : 'text-muted-foreground hover:text-foreground gap-1.5 text-lg sm:text-xl'
+                    tabClassName(selected),
+                    'cursor-pointer transition-[color,font-size,gap] duration-300 ease-out motion-reduce:transition-none',
+                    !selected && 'hover:text-foreground'
                   )}
                 >
-                  {/* Ícone da aba: preenchido quando ela está ativa, só o contorno quando não está */}
-                  {item.id === 'capitulos' ? (
-                    <LivroAbertoIcon
-                      solid={selected}
-                      className={cn('shrink-0', selected ? 'size-5 sm:size-6' : 'size-4 sm:size-5')}
-                    />
-                  ) : (
-                    <BookmarkIcon
-                      aria-hidden='true'
-                      strokeWidth={1.5}
-                      className={cn(
-                        'shrink-0',
-                        selected ? 'fill-poppy text-poppy size-5 sm:size-6' : 'size-4 sm:size-5'
-                      )}
-                    />
-                  )}
-                  {/* Uma cópia invisível em negrito reserva a largura: trocar de aba não empurra a outra para o lado */}
-                  <span className='grid'>
-                    <span className='col-start-1 row-start-1'>{item.label}</span>
-                    <span aria-hidden='true' className='invisible col-start-1 row-start-1 font-semibold'>
-                      {item.label}
-                    </span>
-                  </span>
-                  {'count' in item && item.count > 0 && (
-                    <span
-                      className={cn(
-                        'bg-moss text-background flex items-center justify-center rounded-full font-sans font-medium tabular-nums',
-                        selected ? 'h-5 min-w-5 px-1.5 text-xs' : 'h-4 min-w-4 px-1 text-[0.625rem]'
-                      )}
-                    >
-                      {item.count}
-                    </span>
-                  )}
+                  {renderTabContent(item, selected, true)}
                 </button>
               )
             })}
+            {/* Cópia invisível das abas já no tamanho final, sem animação: a barrinha mede o destino aqui e
+                desliza até ele junto com a aba, em vez de seguir o tamanho que a aba tem no meio da animação */}
+            <div
+              aria-hidden='true'
+              className='pointer-events-none invisible absolute bottom-0 left-0 flex items-end gap-8'
+            >
+              {tabItems.map(item => (
+                <span
+                  key={item.id}
+                  ref={element => {
+                    tabRefs.current[item.id] = element
+                  }}
+                  className={tabClassName(tab === item.id)}
+                >
+                  {renderTabContent(item, tab === item.id, false)}
+                </span>
+              ))}
+            </div>
             <span
               aria-hidden='true'
               className={cn(
