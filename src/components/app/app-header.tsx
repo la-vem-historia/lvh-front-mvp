@@ -228,7 +228,7 @@ const Views = ({ pathname, className }: { pathname: string; className?: string }
 
 // Menu do celular: tudo numa gaveta que sai da direita, como a da landing. Quem é, as três visões,
 // a conta, o livro aberto e o sair. A foto, sozinha no canto, abre a gaveta
-const MobileMenu = ({ pathname, accountActive }: { pathname: string; accountActive: boolean }) => {
+const MobileMenu = ({ pathname }: { pathname: string }) => {
   const user = useUser()
   const router = useRouter()
   const views = useViews(pathname)
@@ -246,10 +246,7 @@ const MobileMenu = ({ pathname, accountActive }: { pathname: string; accountActi
     <Sheet open={isOpen} onOpenChange={setOpen}>
       <SheetTrigger
         aria-label={`Abrir o menu, ${user.name}`}
-        className={cn(
-          'flex size-11 cursor-pointer items-center justify-center rounded-full sm:hidden',
-          accountActive && 'ring-moss ring-2 ring-offset-2 ring-offset-[var(--background)]'
-        )}
+        className='flex size-11 cursor-pointer items-center justify-center rounded-full sm:hidden'
       >
         <Avatar user={user} className='bg-stone size-11' />
       </SheetTrigger>
@@ -400,7 +397,7 @@ const AppHeader = () => {
           <>
             <span className='max-sm:hidden' />
             <div className='flex items-center gap-2 sm:hidden'>
-              <MobileMenu pathname={pathname} accountActive={account} />
+              <MobileMenu pathname={pathname} />
             </div>
           </>
         ) : (
@@ -408,7 +405,7 @@ const AppHeader = () => {
           <div className='flex min-w-0 items-center justify-end gap-2'>
             <BookSelector active={pathname.startsWith('/app/livros')} />
             <AccountMenu active={account} />
-            <MobileMenu pathname={pathname} accountActive={account} />
+            <MobileMenu pathname={pathname} />
           </div>
         )}
       </div>
