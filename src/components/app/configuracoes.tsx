@@ -23,6 +23,8 @@ import {
 } from '@/lib/lvh/api'
 import { chaptersFor } from '@/lib/lvh/perguntas'
 import type { Collaborator, Contribution, Share, User } from '@/lib/lvh/types'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
+import { cn } from '@/lib/utils'
 
 const questionText = (user: User, id: number) =>
   chaptersFor(user.profile, user.activeBook ?? {})
@@ -184,7 +186,7 @@ const Leitores = () => {
       ) : (
         <p className='text-muted-foreground text-base'>Ninguém tem acesso ao seu livro ainda.</p>
       )}
-      <Link href='/app/livro' className='w-fit text-sm underline underline-offset-4'>
+      <Link href='/app/livro' className={cn('w-fit text-sm underline underline-offset-4', alvoDeToqueClassName)}>
         Convidar leitores em O livro
       </Link>
     </>

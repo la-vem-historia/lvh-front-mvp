@@ -9,6 +9,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 import capas from '@/assets/landing/livro/capas.webp'
 import abertoDia from '@/assets/landing/livro/aberto-dia.webp'
@@ -153,6 +154,7 @@ const LivroFotos = ({ className }: { className?: string }) => {
             onClick={() => escolher(index)}
             className={cn(
               'flex flex-col gap-2.5 text-left text-sm transition-colors',
+              alvoDeToqueClassName,
               index === active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
             )}
           >
