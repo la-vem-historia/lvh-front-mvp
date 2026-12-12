@@ -5,11 +5,11 @@ import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 // Título de página no estilo do hero da landing: Fraunces semibold, um pouco menor que o hero
 export const pageTitleClassName =
-  'font-heading text-[2rem] leading-[1.1] font-semibold tracking-[-0.01em] text-balance lg:text-[2.25rem]'
+  'font-heading text-[2rem] leading-[1.1] font-semibold tracking-[-0.01em] text-balance max-md:text-[1.75rem] lg:text-[2.25rem]'
 
 // Título e descrição de janelas (Dialog) e painéis laterais (Sheet): o mesmo nos dois, um degrau abaixo
 // do título de página e em peso regular, como os títulos de seção
-export const overlayTitleClassName = 'font-heading text-2xl font-normal text-balance'
+export const overlayTitleClassName = 'font-heading text-2xl font-normal text-balance max-md:text-xl'
 export const overlayDescriptionClassName = 'text-muted-foreground text-base text-pretty'
 
 // Link em texto que é uma ação solta (Cancelar, Dispensar, Ver todos): 14px, cinza, escurece no hover.

@@ -43,7 +43,7 @@ const Frame = ({
 }) => (
   <div className='border-border flex flex-col gap-5 rounded-2xl border p-6'>
     <div className='flex flex-wrap items-center justify-between gap-3'>
-      <span className='font-heading text-2xl'>{title}</span>
+      <span className='font-heading text-2xl max-md:text-xl'>{title}</span>
       <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium', badgeClassName)}>{badge}</span>
     </div>
     {children}

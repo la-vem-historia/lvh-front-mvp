@@ -232,8 +232,8 @@ export const PaywallView = ({ access, actions }: { access: Access; actions: Assi
   const subscriber = access.kind === 'ativa' || access.kind === 'cancelamento-agendado'
 
   return (
-    <div className='grid gap-12 lg:grid-cols-12 lg:gap-8'>
-      <div className='flex flex-col gap-10 lg:col-span-5'>
+    <div className='grid gap-12 max-md:gap-8 lg:grid-cols-12 lg:gap-8'>
+      <div className='flex flex-col gap-10 max-md:gap-8 lg:col-span-5'>
         <PageHeading eyebrow={copy.eyebrow} title={copy.title}>
           {copy.line}
         </PageHeading>

@@ -86,7 +86,7 @@ const EscolherPlano = ({
 
               <span className='flex flex-col gap-1'>
                 <span className='flex flex-wrap items-baseline gap-x-2'>
-                  <span className='font-heading text-3xl tabular-nums'>{formatPrice(option.price)}</span>
+                  <span className='font-heading text-3xl tabular-nums max-md:text-2xl'>{formatPrice(option.price)}</span>
                   <span className='text-sm'>/ mês</span>
                   {option.strike && (
                     <s className='text-muted-foreground text-sm tabular-nums'>{formatPrice(option.strike)}</s>
