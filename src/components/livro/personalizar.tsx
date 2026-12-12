@@ -24,7 +24,7 @@ import {
 
 import { clothStyle } from '@/lib/lvh/cloth'
 import { DEFAULT_COVER_TITLE } from '@/lib/lvh/livros'
-import { resizeImage } from '@/lib/lvh/media'
+import { PhotoError, resizeImage } from '@/lib/lvh/media'
 import { DEFAULT_PAPER } from '@/lib/lvh/paper'
 import type { Book, CoverColor, Paper, PhotoCorners } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
@@ -100,9 +100,13 @@ const Personalizar = ({
     event.target.value = ''
     if (!file) return
 
-    const resized = await resizeImage(file, 900, 0.85)
-
-    setPhoto(resized)
+    // Arquivo que não abre ou grande demais: avisa em vez de não fazer nada
+    try {
+      setPhoto(await resizeImage(file, 900, 0.85))
+      setError(null)
+    } catch (reason) {
+      setError(reason instanceof PhotoError ? reason.message : 'Não foi possível abrir esta foto. Tente uma em JPG ou PNG.')
+    }
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {

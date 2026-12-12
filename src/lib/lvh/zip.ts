@@ -2,6 +2,7 @@
 // código impresso no livro (P047-F1, P047-A) e todas as respostas em texto puro
 
 import { bookTitle, contributorLabel, mediaCode } from './livros'
+import { isSafeMediaUrl } from './midia'
 import type { Book, UserBook } from './types'
 
 const extensions: Record<string, string> = {
@@ -22,9 +23,16 @@ const extensionOf = (mime: string) => {
   return extensions[base] ?? base.split('/')[1] ?? 'bin'
 }
 
-// Fotos e áudios ainda são data URLs (sem backend); fetch lê os dois tipos, data URL ou endereço
+// Fotos e áudios: data URL (ainda no aparelho) ou URL assinada do storage. Nada além disso é baixado,
+// e o storage é lido sem cookie e sem cache (a URL assinada vence)
 const download = async (url: string) => {
-  const blob = await (await fetch(url)).blob()
+  if (!isSafeMediaUrl(url)) throw new Error('Endereço de mídia inválido.')
+
+  const response = await fetch(url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' })
+
+  if (!response.ok) throw new Error('Não foi possível baixar a mídia.')
+
+  const blob = await response.blob()
 
   return { bytes: new Uint8Array(await blob.arrayBuffer()), extension: extensionOf(blob.type) }
 }
