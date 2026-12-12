@@ -39,9 +39,20 @@ import { paperStyle } from '@/lib/lvh/paper'
 import { useDictation } from '@/components/app/use-dictation'
 import { useRecorder } from '@/components/app/use-recorder'
 
-import { getAnswer, getBookmarks, getQuestionContext, saveAnswer, setBookmark } from '@/lib/lvh/api'
-import { formatSeconds, resizeImage } from '@/lib/lvh/media'
-import type { AnswerChanges, AudioRecording, QuestionContext } from '@/lib/lvh/types'
+import {
+  addAudio as addAudioToAnswer,
+  addPhoto as addPhotoToAnswer,
+  getAnswer,
+  getBookmarks,
+  getQuestionContext,
+  removeAudio as removeAudioFromAnswer,
+  removePhoto as removePhotoFromAnswer,
+  saveAnswer,
+  setBookmark,
+  setPhotoCaption
+} from '@/lib/lvh/api'
+import { PhotoError, formatSeconds, preparePhoto } from '@/lib/lvh/media'
+import type { Answer, AnswerChanges, AudioRecording, QuestionContext } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
 
 // Uma foto por resposta: para trocar, a pessoa remove a atual
@@ -427,14 +438,52 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
     updateText(current ? `${current.replace(/\s*$/, '')} ${spoken}` : spoken)
   })
 
+  // Fotos e voz: a tela mostra na hora e a mídia sobe para o storage em seguida. Quando a API responde,
+  // a tela passa a mostrar o que ficou guardado (ou volta atrás, se não deu certo)
+  const currentQuestion = useRef(questionId)
+
+  useEffect(() => {
+    currentQuestion.current = questionId
+  }, [questionId])
+
+  const showMedia = useCallback(
+    (answer: Answer | undefined, forQuestion: number) => {
+      if (currentQuestion.current !== forQuestion) return
+
+      setPhotos(answer?.photos ?? [])
+      setCaptions(answer?.photoCaptions ?? [])
+      setAudio(answer?.audio)
+    },
+    []
+  )
+
+  const runMedia = (task: () => Promise<Answer | undefined | void>) => {
+    const forQuestion = questionId
+
+    setStatus('saving')
+    setError(null)
+    task()
+      .then(answer => {
+        if (answer) showMedia(answer, forQuestion)
+        if (currentQuestion.current === forQuestion) setStatus('saved')
+      })
+      .catch((reason: Error) => {
+        if (currentQuestion.current !== forQuestion) return
+        setStatus('error')
+        setError(reason.message)
+        // Mostra o que de fato ficou: a mídia que não pôde ser removida volta, a que foi recusada sai
+        getAnswer(forQuestion).then(answer => showMedia(answer, forQuestion))
+      })
+  }
+
   const recorder = useRecorder(recording => {
     setAudio(recording)
-    persist({ audio: recording })
+    runMedia(() => addAudioToAnswer(questionId, recording))
   })
 
   const removeAudio = () => {
     setAudio(undefined)
-    persist({ audio: undefined })
+    runMedia(() => removeAudioFromAnswer(questionId))
   }
 
   const addPhoto = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -443,33 +492,29 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
     event.target.value = ''
     if (!file || photos.length >= MAX_PHOTOS) return
 
-    let resized: string
+    let photo: Awaited<ReturnType<typeof preparePhoto>>
 
-    // Formato que o navegador não abre (HEIC no computador, arquivo corrompido): avisa em vez de não fazer nada
+    // Formato que o navegador não abre, arquivo grande demais ou corrompido: avisa em vez de não fazer nada
     try {
-      resized = await resizeImage(file)
-    } catch {
-      setError('Não foi possível abrir esta foto. Tente uma em JPG ou PNG.')
+      photo = await preparePhoto(file)
+    } catch (reason) {
+      setError(reason instanceof PhotoError ? reason.message : 'Não foi possível abrir esta foto. Tente uma em JPG ou PNG.')
 
       return
     }
 
-    const next = [...photos, resized]
-    const nextCaptions = next.map((_, photoIndex) => captions[photoIndex] ?? '')
-
-    setPhotos(next)
-    setCaptions(nextCaptions)
-    persist({ photos: next, photoCaptions: nextCaptions })
+    setPhotos([...photos, photo.dataUrl])
+    setCaptions([...captions.slice(0, photos.length), ''])
+    runMedia(() => addPhotoToAnswer(questionId, photo))
   }
 
   const removePhoto = (index: number) => {
-    const next = photos.filter((_, photoIndex) => photoIndex !== index)
-    const nextCaptions = captions.filter((_, photoIndex) => photoIndex !== index)
-
-    setPhotos(next)
-    setCaptions(nextCaptions)
-    persist({ photos: next, photoCaptions: nextCaptions })
+    setPhotos(photos.filter((_, photoIndex) => photoIndex !== index))
+    setCaptions(captions.filter((_, photoIndex) => photoIndex !== index))
+    runMedia(() => removePhotoFromAnswer(questionId, index))
   }
+
+  const saveCaption = (index: number, value: string) => runMedia(() => setPhotoCaption(questionId, index, value))
 
   // Legenda opcional: salva sozinha depois de uma pausa, como o texto da resposta
   const updateCaption = (index: number, value: string) => {
@@ -480,7 +525,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
     setStatus('saving')
     captionTimer.current = window.setTimeout(() => {
       captionTimer.current = undefined
-      persist({ photoCaptions: next })
+      saveCaption(index, value)
     }, SAVE_DELAY)
   }
 
@@ -796,7 +841,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
                       if (captionTimer.current === undefined) return
                       window.clearTimeout(captionTimer.current)
                       captionTimer.current = undefined
-                      persist({ photoCaptions: captions })
+                      saveCaption(index, captions[index] ?? '')
                     }}
                     maxLength={90}
                     aria-label='Legenda da foto (opcional)'
