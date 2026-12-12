@@ -11,7 +11,8 @@ import { cn } from '@/lib/utils'
 
 // Tour da tela da pergunta: aparece uma vez, na primeira pergunta que a pessoa abre.
 // Começa com um convite para escrever com calma e depois escurece a tela e acende uma parte por vez.
-// Cada parte é marcada na tela com data-tour; a que não existe neste aparelho (ditar no Firefox, por exemplo) fica de fora
+// Cada parte é marcada na tela com data-tour; a que não existe neste aparelho (ditar no Firefox, por exemplo)
+// ou que está escondida nesta largura (tela cheia no celular) fica de fora
 
 export type TourStep = {
   // Parte acesa na tela. Sem alvo, o cartão aparece no meio, como a abertura
@@ -32,8 +33,8 @@ const targetOf = (step?: TourStep) =>
   step?.target ? document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`) : null
 
 const TourPergunta = ({ steps, onClose }: { steps: TourStep[]; onClose: () => void }) => {
-  // Só as partes que existem nesta tela agora
-  const [available] = useState(() => steps.filter(step => !step.target || targetOf(step)))
+  // Só as partes que existem e aparecem nesta tela agora
+  const [available] = useState(() => steps.filter(step => !step.target || targetOf(step)?.getClientRects().length))
   const [index, setIndex] = useState(0)
   const [rect, setRect] = useState<Rect | null>(null)
   const [cardPosition, setCardPosition] = useState<{ top: number; left: number } | null>(null)
