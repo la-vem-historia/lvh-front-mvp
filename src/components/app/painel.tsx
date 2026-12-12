@@ -25,6 +25,8 @@ const Painel = () => {
   const [chapters, setChapters] = useState<Chapter[] | null>(null)
   const [answers, setAnswers] = useState<Record<number, Answer>>({})
   const [hideAnswered, setHideAnswered] = useState(false)
+  // No celular, a lista abre com todos os capítulos fechados: o primeiro toque escolhe o capítulo
+  const [celular, setCelular] = useState(false)
   // Aba da lista: todos os capítulos ou só as perguntas marcadas (bookmarks), agrupadas por capítulo
   const [tab, setTab] = useState<'capitulos' | 'bookmarks'>('capitulos')
   // Traço da aba ativa: um só, que desliza de uma aba para a outra. Começa sem transição, para não entrar
@@ -39,6 +41,8 @@ const Painel = () => {
   useEffect(() => {
     Promise.all([getChapters(user), getAnswers(), getCollaborators(), getBookmarks()]).then(
       ([nextChapters, nextAnswers, collaborators, nextBookmarks]) => {
+        // Lido junto com os dados: os capítulos só montam depois, já com o estado inicial certo
+        setCelular(window.matchMedia('(width < 48rem)').matches)
         setChapters(nextChapters)
         setAnswers(nextAnswers)
         setBookmarks(nextBookmarks)
@@ -329,7 +333,8 @@ const Painel = () => {
               style={{ left: indicator.left, width: indicator.width }}
             />
           </div>
-          <label className={cn('text-muted-foreground flex cursor-pointer items-center gap-2 pb-4 text-sm max-md:py-3', alvoDeToqueClassName)}>
+          {/* No celular o filtro não aparece: a lista fica só com as abas */}
+          <label className={cn('text-muted-foreground flex cursor-pointer items-center gap-2 pb-4 text-sm max-md:hidden', alvoDeToqueClassName)}>
             <input
               type='checkbox'
               checked={hideAnswered}
@@ -350,7 +355,7 @@ const Painel = () => {
               return (
                 <Collapsible
                   key={chapter.id}
-                  defaultOpen={chapter.id === openChapter}
+                  defaultOpen={!celular && chapter.id === openChapter}
                   className='border-border border-t first:border-t-0'
                 >
                   <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_auto_1rem] items-center gap-4 px-3 py-5 max-md:px-0 text-left transition-colors sm:grid-cols-[4rem_1fr_auto_1rem]'>
