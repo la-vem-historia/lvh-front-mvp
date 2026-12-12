@@ -20,11 +20,11 @@ export default async function EntrarPage({ searchParams }: PageProps<'/entrar'>)
 
   return (
     <div className='grid min-h-svh lg:grid-cols-[3fr_2fr]'>
-      <div className='flex flex-col px-4 py-6 sm:px-6 lg:px-16 lg:py-8'>
+      <div className='flex flex-col px-4 py-6 max-md:pt-5 sm:px-6 lg:px-16 lg:py-8'>
         <Link href='/' className='w-fit'>
-          <Logo className='[&_svg]:h-[2.125rem]' />
+          <Logo className='[&_svg]:h-[2.125rem] max-md:[&_svg]:h-7' />
         </Link>
-        <div className='flex flex-1 items-center justify-center py-16'>
+        <div className='flex flex-1 items-center justify-center py-16 max-md:items-start max-md:pt-10 max-md:pb-4'>
           <EntrarForm
             initialMode={modo === 'criar' ? 'criar' : 'entrar'}
             initialError={typeof erro === 'string' ? erro : undefined}
