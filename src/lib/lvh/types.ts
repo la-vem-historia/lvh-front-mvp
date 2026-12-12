@@ -163,17 +163,22 @@ export type UserChanges = Partial<
 >
 
 export type AudioRecording = {
-  // data URL enquanto não há backend; vira URL de arquivo depois
+  // data URL enquanto está só no aparelho; depois de subir, URL assinada do storage (expira, ver expiresAt)
   url: string
   seconds: number
+  // Id no servidor. Sem ele, a gravação ainda não subiu
+  id?: string
 }
 
 export type Answer = {
   questionId: number
   text: string
+  // Fonte de cada foto: data URL (ainda no aparelho) ou URL assinada do storage
   photos: string[]
   // Legenda opcional de cada foto, na mesma ordem de photos
   photoCaptions?: string[]
+  // Id de cada foto no servidor, na mesma ordem de photos. null: a foto ainda não subiu
+  photoIds?: (string | null)[]
   audio?: AudioRecording
   updatedAt: string
 }
