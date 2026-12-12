@@ -1,8 +1,10 @@
 // Camada de dados do app.
 // - Conta, livros, catálogo e respostas vêm da API (lvh-services). O localStorage guarda um espelho
 //   deles: o app lê daqui na hora e toda mudança passa pela API.
-// - Leitores, colaboradores, links de voz, marcadores, presente, preferências da conta, fotos e
-//   áudio ainda moram só no navegador, até ganharem rota na API.
+// - Fotos e áudio das respostas sobem para o storage (R2) pela API (ver midia.ts). Enquanto não sobem
+//   (sem conexão), ficam no aparelho como data URL e sobem depois.
+// - Leitores, colaboradores, links de voz, marcadores, presente, preferências da conta e a foto da
+//   capa ainda moram só no navegador, até ganharem rota na API.
 
 import {
   API_URL,
@@ -10,6 +12,7 @@ import {
   apiFetch,
   apiGetIfChanged,
   type ApiAnswer,
+  type ApiAudio,
   type ApiBook,
   type ApiCatalog,
   type ApiMe,
@@ -17,6 +20,15 @@ import {
 } from './backend'
 import { bookTitle, DEFAULT_COVER_TITLE } from './livros'
 import { DEFAULT_PAPER } from './paper'
+import {
+  deleteMedia,
+  isMediaId,
+  isStorageUrl,
+  mediaToDataUrl,
+  setMediaCaption,
+  uploadMedia,
+  type MediaKind
+} from './midia'
 import { chaptersFor, setBank, type BankChapter } from './perguntas'
 import { EXTRA_SLOT_PRICE, PLAN_PRICES } from './precos'
 import type {
@@ -57,6 +69,10 @@ const AUDIO_LINKS_KEY = 'lvh:audio-links'
 const BOOKMARKS_KEY = 'lvh:bookmarks'
 const BOOKS_KEY = 'lvh:books'
 const PRINT_INTEREST_KEY = 'lvh:livro-impresso'
+// Perguntas com legenda de foto alterada aqui que ainda não chegou na API
+const MEDIA_PENDING_KEY = 'lvh:media-pending'
+// Quando vence a primeira URL assinada de foto/áudio do livro: antes disso, o app busca as respostas de novo
+const MEDIA_EXPIRES_KEY = 'lvh:media-expires'
 
 // Tudo o que é de um livro (respostas, leitores, colaboradores, voz) fica numa chave com o id dele
 const PER_BOOK_KEYS = [
@@ -67,7 +83,9 @@ const PER_BOOK_KEYS = [
   COLLABORATORS_KEY,
   CONTRIBUTIONS_KEY,
   AUDIO_LINKS_KEY,
-  PRINT_INTEREST_KEY
+  PRINT_INTEREST_KEY,
+  MEDIA_PENDING_KEY,
+  MEDIA_EXPIRES_KEY
 ]
 
 const read = <T>(key: string, fallback: T): T => {
@@ -341,9 +359,15 @@ export async function changeProfile(profile: string): Promise<User> {
 }
 
 export async function signOut() {
+  // Antes de sair, tenta enviar o que ainda está só neste aparelho (texto, fotos, áudio), por até 5 s
+  const bookId = activeBookId()
+
+  if (bookId) await Promise.race([flushBook(bookId), new Promise(resolve => setTimeout(resolve, 5000))]).catch(() => {})
+
   // Encerra a sessão no servidor (o cookie para de valer); se a rede falhar, sai do mesmo jeito
   await apiFetch('/auth/logout', { method: 'POST' }).catch(() => {})
 
+  forgetServerCopies()
   forgetSession()
 }
 
@@ -360,6 +384,7 @@ export async function syncSession(): Promise<User | null> {
     return current
   } catch (reason) {
     if (reason instanceof ApiError && reason.status === 401) {
+      forgetServerCopies()
       forgetSession()
 
       return null
@@ -462,12 +487,15 @@ export async function createBook({ copyFrom, ...input }: NewBookInput): Promise<
   })
   const book = cacheBook(created.book)
 
-  // A cópia das respostas é feita no aparelho (fotos e voz ainda moram aqui), com o id do servidor
+  // A cópia das respostas é feita no aparelho: fotos e voz do outro livro são baixadas e sobem de novo
+  // como mídia do livro novo (o arquivo de um livro nunca é compartilhado com outro)
   if (copyFrom) {
     const now = new Date().toISOString()
-    const copied = Object.fromEntries(
-      copyableAnswers(copyFrom, book.role).map(answer => [answer.questionId, { ...answer, updatedAt: now }])
-    )
+
+    await syncAnswers(copyFrom).catch(() => {})
+
+    const portable = await Promise.all(copyableAnswers(copyFrom, book.role).map(toPortableAnswer))
+    const copied = Object.fromEntries(portable.map(answer => [answer.questionId, { ...answer, updatedAt: now }]))
 
     if (!write(bookKey(ANSWERS_KEY, book.id), copied)) {
       await apiFetch(`/books/${book.id}`, { method: 'DELETE' }).catch(() => {})
@@ -477,7 +505,7 @@ export async function createBook({ copyFrom, ...input }: NewBookInput): Promise<
 
     // As copiadas sobem para a API aos poucos, sem segurar a tela
     writePending(book.id, Object.keys(copied).map(Number))
-    void flushPendingAnswers(book.id)
+    void flushBook(book.id).catch(() => {})
   }
 
   return adoptRemoteUser(created.user)
@@ -658,6 +686,8 @@ export const isAnswered = (answer?: Answer) =>
   Boolean(answer && (answer.text.trim() || answer.photos.length || answer.audio))
 
 export async function getAnswers(): Promise<Record<number, Answer>> {
+  await ensureFreshMedia(activeBookId())
+
   return read<Record<number, Answer>>(bookKey(ANSWERS_KEY), {})
 }
 
@@ -767,41 +797,469 @@ async function flushPendingAnswers(bookId: string) {
   }
 }
 
-// Traz as respostas do livro da API para o aparelho. O texto vem do servidor; fotos e áudio ainda
-// moram só no aparelho. Respostas com alteração pendente aqui não são sobrescritas
+// Traz as respostas do livro da API para o aparelho. O texto com alteração pendente aqui não é
+// sobrescrito; fotos e áudio vêm do servidor, mais o que ainda está só no aparelho (sobe em seguida)
 async function syncAnswers(bookId: string) {
   const { answers: remote } = await apiFetch<{ answers: ApiAnswer[]; answeredCount: number }>(
     `/books/${bookId}/answers`
   )
   const local = read<Record<number, Answer>>(bookKey(ANSWERS_KEY, bookId), {})
   const pending = readPending(bookId)
-  const merged: Record<number, Answer> = { ...local }
+  const captionsPending = readCaptionsPending(bookId)
+  const merged: Record<number, Answer> = {}
   const remoteIds = new Set(remote.map(answer => answer.questionId))
 
   remote.forEach(answer => {
-    if (pending.has(answer.questionId)) return
-
     const mine = local[answer.questionId]
 
     merged[answer.questionId] = {
       questionId: answer.questionId,
-      text: answer.text,
-      photos: mine?.photos ?? [],
-      photoCaptions: mine?.photoCaptions,
-      audio: mine?.audio,
-      updatedAt: answer.updatedAt
+      text: pending.has(answer.questionId) && mine ? mine.text : answer.text,
+      ...mergeMedia(mine, answer, captionsPending.has(answer.questionId)),
+      updatedAt: pending.has(answer.questionId) && mine ? mine.updatedAt : answer.updatedAt
     }
   })
 
+  // Só neste aparelho: a mídia que já tinha subido e o servidor não tem mais sai daqui
+  Object.values(local)
+    .filter(answer => !remoteIds.has(answer.questionId))
+    .forEach(answer => {
+      merged[answer.questionId] = { ...answer, ...unsentMediaOf(answer) }
+    })
+
   // Respondidas aqui que a API não conhece (gravadas sem conexão ou antes do backend): sobem agora
-  const unsent = Object.values(local)
+  const unsent = Object.values(merged)
     .filter(answer => isAnswered(answer) && !remoteIds.has(answer.questionId))
     .map(answer => answer.questionId)
 
   write(bookKey(ANSWERS_KEY, bookId), merged)
+  noteMediaExpiry(bookId, remote)
   if (unsent.length) writePending(bookId, unsent)
 
   await flushPendingAnswers(bookId)
+
+  // Fotos e áudio que ainda não subiram (sem conexão, ou de antes do storage): sobem em segundo plano
+  void flushMedia(bookId).catch(() => {})
+}
+
+// ─── Fotos e áudio ───────────────────────────────────────────────────────────
+// Adicionar funciona sem conexão: a mídia fica no aparelho (data URL, sem id) e sobe assim que der.
+// Remover uma mídia que já subiu precisa da API (o arquivo sai do storage na hora). Cada pergunta
+// tem uma fila: envios e legendas da mesma resposta nunca se cruzam
+
+const SAVED_HERE = 'Salvo neste aparelho. Enviamos assim que a conexão voltar.'
+
+const readAnswersOf = (bookId: string) => read<Record<number, Answer>>(bookKey(ANSWERS_KEY, bookId), {})
+
+const writeAnswerOf = (bookId: string, answer: Answer) => {
+  if (!write(bookKey(ANSWERS_KEY, bookId), { ...readAnswersOf(bookId), [answer.questionId]: answer })) {
+    throw new Error('Não foi possível salvar. O espaço do navegador pode ter acabado.')
+  }
+
+  return answer
+}
+
+const readCaptionsPending = (bookId: string) => new Set(read<number[]>(bookKey(MEDIA_PENDING_KEY, bookId), []))
+
+const writeCaptionsPending = (bookId: string, questionId: number, pending: boolean) => {
+  const set = readCaptionsPending(bookId)
+
+  if (pending) set.add(questionId)
+  else set.delete(questionId)
+  write(bookKey(MEDIA_PENDING_KEY, bookId), [...set])
+}
+
+type PhotoItem = { src: string; caption: string; id: string | null }
+
+const photoItems = (answer?: Answer): PhotoItem[] =>
+  (answer?.photos ?? []).map((src, index) => ({
+    src,
+    caption: answer?.photoCaptions?.[index] ?? '',
+    id: answer?.photoIds?.[index] ?? null
+  }))
+
+const photoFields = (items: PhotoItem[]) => ({
+  photos: items.map(item => item.src),
+  photoCaptions: items.map(item => item.caption),
+  photoIds: items.map(item => item.id)
+})
+
+const hasUnsentMedia = (answer?: Answer) =>
+  Boolean(answer && (photoItems(answer).some(item => !item.id) || (answer.audio && !answer.audio.id)))
+
+// Só o que ainda não subiu
+const unsentMediaOf = (answer: Answer) => ({
+  ...photoFields(photoItems(answer).filter(item => !item.id)),
+  audio: answer.audio && !answer.audio.id ? answer.audio : undefined
+})
+
+// Mídia do servidor mais a que ainda está só no aparelho. URL que não for do storage é descartada.
+// Legenda alterada aqui e ainda não enviada vale a daqui
+const mergeMedia = (local: Answer | undefined, remote: ApiAnswer, keepLocalCaptions: boolean) => {
+  const localCaptions = new Map(photoItems(local).flatMap(item => (item.id ? [[item.id, item.caption]] : [])))
+  const fromServer: PhotoItem[] = remote.photos
+    .filter(photo => isMediaId(photo.id) && isStorageUrl(photo.url))
+    .map(photo => ({
+      src: photo.url,
+      id: photo.id,
+      caption: keepLocalCaptions && localCaptions.has(photo.id) ? localCaptions.get(photo.id)! : photo.caption
+    }))
+  const serverAudio: ApiAudio | null =
+    remote.audio && isMediaId(remote.audio.id) && isStorageUrl(remote.audio.url) ? remote.audio : null
+  const localAudio = local?.audio && !local.audio.id ? local.audio : undefined
+
+  return {
+    ...photoFields([...fromServer, ...photoItems(local).filter(item => !item.id)]),
+    audio: localAudio ?? (serverAudio ? { url: serverAudio.url, seconds: serverAudio.seconds, id: serverAudio.id } : undefined)
+  }
+}
+
+// Guarda quando vence a primeira URL assinada (full: a lista é o livro inteiro)
+const noteMediaExpiry = (bookId: string, remote: ApiAnswer[], full = true) => {
+  const times = remote.flatMap(answer => [
+    ...answer.photos.map(photo => Date.parse(photo.expiresAt)),
+    ...(answer.audio ? [Date.parse(answer.audio.expiresAt)] : [])
+  ])
+  const current = full ? NaN : Date.parse(read<string>(bookKey(MEDIA_EXPIRES_KEY, bookId), ''))
+  const earliest = Math.min(...times.filter(Number.isFinite), ...(Number.isFinite(current) ? [current] : []))
+
+  try {
+    if (Number.isFinite(earliest)) write(bookKey(MEDIA_EXPIRES_KEY, bookId), new Date(earliest).toISOString())
+    else window.localStorage.removeItem(bookKey(MEDIA_EXPIRES_KEY, bookId))
+  } catch {}
+}
+
+// Busca as respostas de novo quando as URLs das fotos e áudios estão para vencer (10 min de folga)
+let refreshingMedia: Promise<void> | null = null
+
+async function ensureFreshMedia(bookId: string | undefined) {
+  if (!bookId) return
+
+  const expiresAt = Date.parse(read<string>(bookKey(MEDIA_EXPIRES_KEY, bookId), ''))
+
+  if (!Number.isFinite(expiresAt) || expiresAt - Date.now() > 10 * 60 * 1000) return
+
+  refreshingMedia ??= syncAnswers(bookId)
+    .catch(() => {})
+    .finally(() => {
+      refreshingMedia = null
+    })
+  await refreshingMedia
+}
+
+// Aplica a resposta que a API devolveu (fotos, áudio e legendas), mantendo o texto daqui e o que
+// ainda não subiu. `without`: mídia daqui que já foi resolvida e não deve continuar como pendente
+const adoptMediaResult = (bookId: string, remote: ApiAnswer | null, questionId: number, without?: string) => {
+  const local = readAnswersOf(bookId)[questionId]
+  const base: Answer = local ?? { questionId, text: remote?.text ?? '', photos: [], updatedAt: new Date().toISOString() }
+  const cleaned: Answer = {
+    ...base,
+    ...photoFields(photoItems(base).filter(item => item.src !== without)),
+    audio: base.audio?.url === without ? undefined : base.audio
+  }
+  const answer: Answer = remote
+    ? { ...cleaned, ...mergeMedia(cleaned, remote, readCaptionsPending(bookId).has(questionId)) }
+    : { ...cleaned, ...unsentMediaOf(cleaned) }
+
+  if (remote) noteMediaExpiry(bookId, [remote], false)
+
+  return writeAnswerOf(bookId, answer)
+}
+
+const mediaQueues = new Map<string, Promise<unknown>>()
+
+const inMediaQueue = <T>(bookId: string, questionId: number, task: () => Promise<T>) => {
+  const key = `${bookId}:${questionId}`
+  const run = (mediaQueues.get(key) ?? Promise.resolve()).catch(() => {}).then(task)
+
+  mediaQueues.set(key, run)
+  void run
+    .finally(() => {
+      if (mediaQueues.get(key) === run) mediaQueues.delete(key)
+    })
+    .catch(() => {})
+
+  return run
+}
+
+// Erro que não vai mudar tentando de novo: arquivo recusado, pergunta fora do livro, resposta já com mídia.
+// Conexão, sessão vencida, limite de requisições e servidor fora do ar passam com o tempo
+const isPermanent = (reason: unknown) =>
+  reason instanceof ApiError &&
+  [400, 404, 409, 413].includes(reason.status) &&
+  !['ANSWER_BUSY', 'UPLOAD_MISSING'].includes(reason.code)
+
+// Largura e altura da foto, para a diagramação do livro (só enquanto a página está aberta)
+const photoSizes = new Map<string, { width: number; height: number }>()
+
+// Sobe o que está só no aparelho e envia as legendas pendentes da pergunta.
+// `justAdded`: a mídia que a pessoa acabou de pôr. Se ela for recusada de vez (formato, tamanho), sai do
+// aparelho e a tela mostra o motivo. Mídia antiga que não passa (ex.: gravação longa de antes do limite de
+// 10 s) nunca é apagada sozinha: continua no aparelho, como era antes do storage
+function sendMedia(bookId: string, questionId: number, justAdded?: string) {
+  return inMediaQueue(bookId, questionId, async () => {
+    let failure: unknown
+    const attempt = async (kind: MediaKind, src: string, seconds?: number) => {
+      try {
+        await uploadOne(bookId, questionId, kind, src, seconds, src === justAdded)
+      } catch (reason) {
+        if (!isPermanent(reason)) throw reason
+        failure ??= reason
+      }
+    }
+
+    for (const photo of photoItems(readAnswersOf(bookId)[questionId]).filter(item => !item.id)) {
+      await attempt('photo', photo.src)
+    }
+
+    const audio = readAnswersOf(bookId)[questionId]?.audio
+
+    if (audio && !audio.id) await attempt('audio', audio.url, audio.seconds)
+
+    if (readCaptionsPending(bookId).has(questionId)) {
+      for (const photo of photoItems(readAnswersOf(bookId)[questionId]).filter(item => item.id)) {
+        const remote = await setMediaCaption(bookId, questionId, photo.id!, photo.caption)
+
+        adoptMediaResult(bookId, remote, questionId)
+      }
+      writeCaptionsPending(bookId, questionId, false)
+    }
+
+    if (failure) throw failure
+
+    return readAnswersOf(bookId)[questionId]
+  })
+}
+
+async function uploadOne(
+  bookId: string,
+  questionId: number,
+  kind: MediaKind,
+  src: string,
+  seconds: number | undefined,
+  dropIfRefused: boolean
+) {
+  const stillHere = () => {
+    const answer = readAnswersOf(bookId)[questionId]
+
+    return kind === 'photo' ? Boolean(answer?.photos.includes(src)) : answer?.audio?.url === src
+  }
+
+  if (!stillHere()) return
+
+  let result: Awaited<ReturnType<typeof uploadMedia>>
+
+  try {
+    result = await uploadMedia(bookId, questionId, { kind, dataUrl: src, seconds, ...photoSizes.get(src) })
+  } catch (reason) {
+    // Recusada de vez logo depois de adicionar: sai do aparelho e a tela mostra o motivo
+    if (dropIfRefused && isPermanent(reason)) adoptMediaResult(bookId, null, questionId, src)
+    throw reason
+  }
+
+  photoSizes.delete(src)
+
+  // Removida enquanto subia: sai do servidor também
+  if (!stillHere()) {
+    const remote = await deleteMedia(bookId, questionId, result.mediaId).catch(() => undefined)
+
+    if (remote !== undefined) adoptMediaResult(bookId, remote, questionId)
+
+    return
+  }
+
+  const caption = photoItems(readAnswersOf(bookId)[questionId]).find(item => item.src === src)?.caption.trim()
+
+  adoptMediaResult(bookId, result.answer, questionId, src)
+
+  if (kind === 'photo' && caption) {
+    adoptMediaResult(bookId, await setMediaCaption(bookId, questionId, result.mediaId, caption), questionId)
+  }
+}
+
+// Todas as perguntas do livro com algo para subir, uma de cada vez. Para no primeiro erro de conexão
+async function flushMedia(bookId: string) {
+  const answers = readAnswersOf(bookId)
+  const captions = readCaptionsPending(bookId)
+  const questionIds = Object.values(answers)
+    .filter(answer => hasUnsentMedia(answer) || captions.has(answer.questionId))
+    .map(answer => answer.questionId)
+
+  for (const questionId of questionIds) {
+    try {
+      await sendMedia(bookId, questionId)
+    } catch (reason) {
+      if (!isPermanent(reason)) return
+    }
+  }
+}
+
+// Tudo o que está só no aparelho: texto e mídia
+async function flushBook(bookId: string) {
+  await flushPendingAnswers(bookId)
+  await flushMedia(bookId)
+}
+
+// Depois de sair, o que o servidor já guarda (respostas, URLs de fotos e áudio) não fica neste navegador.
+// O que ainda não subiu fica, para não se perder: sobe quando a pessoa entrar de novo
+const forgetServerCopies = () => {
+  try {
+    readBooks().forEach(book => {
+      const key = bookKey(ANSWERS_KEY, book.id)
+      const pending = readPending(book.id)
+      const captions = readCaptionsPending(book.id)
+      const keep = Object.values(readAnswersOf(book.id)).filter(
+        answer => pending.has(answer.questionId) || captions.has(answer.questionId) || hasUnsentMedia(answer)
+      )
+
+      if (keep.length) write(key, Object.fromEntries(keep.map(answer => [answer.questionId, answer])))
+      else window.localStorage.removeItem(key)
+      window.localStorage.removeItem(bookKey(MEDIA_EXPIRES_KEY, book.id))
+    })
+  } catch {}
+}
+
+// Mede a primeira foto/voz da resposta como a primeira resposta (igual ao texto)
+const measureMedia = (before: Answer | undefined, after: Answer, changes: AnswerChanges) => {
+  if (!isAnswered(before) && isAnswered(after)) void measureNewAnswer(changes)
+}
+
+const requireBook = () => {
+  const bookId = activeBookId()
+
+  if (!bookId) throw new Error('Crie um livro antes de responder.')
+
+  return bookId
+}
+
+// Erro de conexão vira o aviso de "salvo aqui"; os outros seguem com a mensagem da API
+const asSaveError = (reason: unknown) =>
+  reason instanceof ApiError && (reason.status === 0 || reason.status === 429 || reason.status >= 500)
+    ? new Error(SAVED_HERE)
+    : reason
+
+export async function addPhoto(questionId: number, photo: { dataUrl: string; width: number; height: number }) {
+  const bookId = requireBook()
+  const before = readAnswersOf(bookId)[questionId]
+  const base = before ?? { questionId, text: '', photos: [], updatedAt: '' }
+  const answer = writeAnswerOf(bookId, {
+    ...base,
+    ...photoFields([...photoItems(base), { src: photo.dataUrl, caption: '', id: null }]),
+    updatedAt: new Date().toISOString()
+  })
+
+  photoSizes.set(photo.dataUrl, { width: photo.width, height: photo.height })
+  measureMedia(before, answer, { photos: answer.photos })
+
+  try {
+    return (await sendMedia(bookId, questionId, photo.dataUrl)) ?? answer
+  } catch (reason) {
+    throw asSaveError(reason)
+  }
+}
+
+export async function addAudio(questionId: number, recording: AudioRecording) {
+  const bookId = requireBook()
+  const before = readAnswersOf(bookId)[questionId]
+  const base = before ?? { questionId, text: '', photos: [], updatedAt: '' }
+  const answer = writeAnswerOf(bookId, {
+    ...base,
+    audio: { url: recording.url, seconds: recording.seconds },
+    updatedAt: new Date().toISOString()
+  })
+
+  measureMedia(before, answer, { audio: answer.audio })
+
+  try {
+    return (await sendMedia(bookId, questionId, recording.url)) ?? answer
+  } catch (reason) {
+    throw asSaveError(reason)
+  }
+}
+
+const OFFLINE_REMOVE = 'Sem conexão. Para remover, conecte-se à internet e tente de novo.'
+
+export async function removePhoto(questionId: number, index: number): Promise<Answer | undefined> {
+  const bookId = requireBook()
+  const target = photoItems(readAnswersOf(bookId)[questionId])[index]
+
+  if (!target) return readAnswersOf(bookId)[questionId]
+
+  // Ainda não subiu: sai daqui (se estiver subindo agora, o envio percebe e apaga no servidor)
+  if (!target.id) return adoptMediaResult(bookId, null, questionId, target.src)
+
+  try {
+    const remote = await inMediaQueue(bookId, questionId, () => deleteMedia(bookId, questionId, target.id!))
+
+    return adoptMediaResult(bookId, remote, questionId, target.src)
+  } catch (reason) {
+    if (reason instanceof ApiError && reason.code === 'MEDIA_NOT_FOUND') {
+      return adoptMediaResult(bookId, null, questionId, target.src)
+    }
+    throw reason instanceof ApiError && reason.status === 0 ? new Error(OFFLINE_REMOVE) : reason
+  }
+}
+
+export async function removeAudio(questionId: number): Promise<Answer | undefined> {
+  const bookId = requireBook()
+  const audio = readAnswersOf(bookId)[questionId]?.audio
+
+  if (!audio) return readAnswersOf(bookId)[questionId]
+  if (!audio.id) return adoptMediaResult(bookId, null, questionId, audio.url)
+
+  try {
+    const remote = await inMediaQueue(bookId, questionId, () => deleteMedia(bookId, questionId, audio.id!))
+
+    return adoptMediaResult(bookId, remote, questionId, audio.url)
+  } catch (reason) {
+    if (reason instanceof ApiError && reason.code === 'MEDIA_NOT_FOUND') {
+      return adoptMediaResult(bookId, null, questionId, audio.url)
+    }
+    throw reason instanceof ApiError && reason.status === 0 ? new Error(OFFLINE_REMOVE) : reason
+  }
+}
+
+// Legenda: salva aqui na hora e na API em seguida (sem conexão, vai depois)
+export async function setPhotoCaption(questionId: number, index: number, caption: string) {
+  const bookId = requireBook()
+  const answer = readAnswersOf(bookId)[questionId]
+  const items = photoItems(answer)
+
+  if (!answer || !items[index]) return
+
+  writeAnswerOf(bookId, {
+    ...answer,
+    ...photoFields(items.map((item, itemIndex) => (itemIndex === index ? { ...item, caption } : item)))
+  })
+
+  // Foto que ainda não subiu leva a legenda junto quando subir
+  if (!items[index].id) return
+
+  writeCaptionsPending(bookId, questionId, true)
+
+  try {
+    await sendMedia(bookId, questionId)
+  } catch (reason) {
+    throw asSaveError(reason)
+  }
+}
+
+// Mídia de outro livro (ou da cópia de segurança) como data URL, para subir de novo como nova
+async function toPortableAnswer(answer: Answer): Promise<Answer> {
+  const photos = await Promise.all(
+    photoItems(answer).map(item =>
+      mediaToDataUrl(item.src, 'photo')
+        .then(src => ({ src, caption: item.caption, id: null }))
+        .catch(() => null)
+    )
+  )
+  const audio = answer.audio
+    ? await mediaToDataUrl(answer.audio.url, 'audio')
+        .then(url => ({ url, seconds: answer.audio!.seconds }))
+        .catch(() => undefined)
+    : undefined
+
+  return { ...answer, ...photoFields(photos.filter(item => item !== null)), audio }
 }
 
 // ─── Catálogo na API ─────────────────────────────────────────────────────────
@@ -874,6 +1332,9 @@ export async function setBookmark(questionId: number, marked: boolean): Promise<
 
 export async function getBook(user: User): Promise<Book> {
   const id = user.activeBookId
+
+  await ensureFreshMedia(id)
+
   const chapters = await getChapters(user)
   const answers = read<Record<number, Answer>>(bookKey(ANSWERS_KEY, id), {})
   const collaborators = read<Collaborator[]>(bookKey(COLLABORATORS_KEY, id), [])
@@ -1244,7 +1705,9 @@ const BACKUP_FIELDS = [
 ] as const
 
 export async function exportMyData(): Promise<Backup> {
-  const books = readBooks().map(book => {
+  const books: BackupBook[] = []
+
+  for (const book of readBooks()) {
     const copy: BackupBook = { ...book }
 
     BACKUP_FIELDS.forEach(([key, field]) => {
@@ -1253,8 +1716,29 @@ export async function exportMyData(): Promise<Backup> {
       if (value !== null) Object.assign(copy, { [field]: value })
     })
 
-    return copy
-  })
+    // Fotos e voz vão dentro do arquivo: as URLs do storage vencem em horas e só abrem com sessão
+    if (copy.answers) {
+      if (Object.values(copy.answers).some(answer => photoItems(answer).some(item => item.id) || answer.audio?.id)) {
+        await syncAnswers(book.id).catch(() => {})
+        copy.answers = read<Record<number, Answer>>(bookKey(ANSWERS_KEY, book.id), copy.answers)
+      }
+
+      const answers = await Promise.all(Object.values(copy.answers).map(toPortableAnswer))
+
+      copy.answers = Object.fromEntries(
+        answers.map(answer => {
+          // Ids do servidor não servem fora daqui: na volta, tudo sobe como mídia nova
+          const portable: Answer = { ...answer }
+
+          delete portable.photoIds
+
+          return [answer.questionId, portable]
+        })
+      )
+    }
+
+    books.push(copy)
+  }
 
   return {
     app: 'la-vem-historia',
