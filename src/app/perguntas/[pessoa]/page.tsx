@@ -76,12 +76,12 @@ export default async function PerguntasPessoaPage({ params }: PageProps<'/pergun
     return (
       <section key={capitulo.id} id={capitulo.id} aria-labelledby={`${capitulo.id}-titulo`} className='scroll-mt-28'>
         <p className='text-muted-foreground text-sm font-medium uppercase'>Capítulo {index + 1}</p>
-        <h2 id={`${capitulo.id}-titulo`} className='font-heading mt-2 text-2xl text-balance sm:text-3xl'>
+        <h2 id={`${capitulo.id}-titulo`} className='font-heading mt-2 text-2xl text-balance max-sm:text-xl sm:text-3xl'>
           {capitulo.titulo}
         </h2>
         <ol className='mt-6 flex flex-col'>
           {capitulo.perguntas.map(pergunta => (
-            <li key={pergunta} className='border-stone border-t py-4 text-lg leading-snug text-pretty'>
+            <li key={pergunta} className='border-stone border-t py-4 text-lg leading-snug text-pretty max-md:py-3 max-md:text-base'>
               {pergunta}
             </li>
           ))}
@@ -99,10 +99,10 @@ export default async function PerguntasPessoaPage({ params }: PageProps<'/pergun
     <PaginaPerguntas>
       <JsonLd data={jsonLd} />
 
-      <header className='mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-12 pb-10 max-md:text-center sm:px-6 lg:pt-20'>
+      <header className='mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-12 pb-10 max-md:pt-8 max-md:text-center sm:px-6 lg:pt-20'>
         <Trilha itens={[{ nome: 'Início', href: '/' }, { nome: 'Perguntas', href: '/perguntas' }, { nome: pessoa.rotulo }]} />
-        <h1 className='font-heading text-[2.25rem] leading-[1.1] font-semibold text-balance sm:text-5xl'>{titulo}</h1>
-        <p className='text-muted-foreground text-lg leading-relaxed text-pretty'>
+        <h1 className='font-heading text-[2.25rem] leading-[1.1] font-semibold text-balance max-sm:text-[1.75rem] sm:text-5xl'>{titulo}</h1>
+        <p className='text-muted-foreground text-lg leading-relaxed text-pretty max-md:text-base'>
           Ninguém conta a história {pessoa.de} como {pessoa.ela}. Separamos {mostradas} perguntas, na ordem de uma vida,
           para puxar as lembranças que {pessoa.ela} talvez nunca tenha contado: de onde veio a família, a infância, os
           amores, o trabalho e o que {pessoa.ela} quer deixar dito. No Lá Vem História são {total}.
@@ -125,7 +125,7 @@ export default async function PerguntasPessoaPage({ params }: PageProps<'/pergun
         </nav>
       </header>
 
-      <div className='mx-auto flex w-full max-w-3xl flex-col gap-16 px-4 pb-24 sm:px-6'>
+      <div className='mx-auto flex w-full max-w-3xl flex-col gap-16 px-4 pb-24 max-md:gap-12 max-md:pb-16 sm:px-6'>
         {capitulos.slice(0, meio).map((capitulo, index) => renderCapitulo(capitulo, index))}
 
         <Convite pessoa={pessoa} />
@@ -133,7 +133,7 @@ export default async function PerguntasPessoaPage({ params }: PageProps<'/pergun
         {capitulos.slice(meio).map((capitulo, index) => renderCapitulo(capitulo, index + meio))}
 
         <section aria-labelledby='dicas-titulo' className='bg-paper rounded-2xl p-8 max-md:p-6'>
-          <h2 id='dicas-titulo' className='font-heading text-2xl sm:text-3xl'>
+          <h2 id='dicas-titulo' className='font-heading text-2xl max-sm:text-xl sm:text-3xl'>
             Como fazer essas perguntas
           </h2>
           <ul className='mt-6 grid gap-6 sm:grid-cols-3'>

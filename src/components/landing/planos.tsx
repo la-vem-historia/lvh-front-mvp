@@ -64,14 +64,14 @@ const Planos = () => {
 
   return (
     <section id='planos' className='scroll-mt-24'>
-      <div className='mx-auto flex max-w-7xl flex-col gap-16 px-4 py-24 max-md:gap-10 max-md:py-16 sm:px-6 lg:gap-20 lg:px-16 lg:py-32'>
+      <div className='mx-auto flex max-w-7xl flex-col gap-16 px-4 py-24 max-md:gap-10 max-md:py-12 sm:px-6 lg:gap-20 lg:px-16 lg:py-32'>
         <MotionPreset {...reveal} className='flex flex-col items-center gap-6 text-center'>
           <div className='flex flex-col items-center gap-4'>
             <p className='text-sm font-medium uppercase'>Planos</p>
             <WordsReveal
               as='h2'
               text='Um preço simples para guardar o que importa.'
-              className='font-heading text-display text-balance'
+              className='font-heading text-display text-balance max-md:text-[1.625rem] max-md:leading-[1.25]'
             />
           </div>
           <p className='text-muted-foreground max-w-xl text-base text-pretty'>{TRIAL}. Depois, sem fidelidade.</p>
@@ -114,7 +114,7 @@ const Planos = () => {
           >
             <div className='flex flex-col gap-8 max-md:text-center'>
               <div className='flex flex-col gap-2'>
-                <h3 className='font-heading text-display'>Lá Vem História</h3>
+                <h3 className='font-heading text-display max-md:text-[1.625rem] max-md:leading-[1.25]'>Lá Vem História</h3>
                 <p className='text-base text-pretty'>
                   A história contada do seu jeito, com imagem, voz e a família junto.
                 </p>
@@ -123,7 +123,7 @@ const Planos = () => {
               {/* No anual, o preço por mês já com desconto, o mensal riscado e o total do ano */}
               <div className='flex flex-col gap-1'>
                 <p className='flex flex-wrap items-baseline gap-x-3 gap-y-1 max-md:justify-center'>
-                  <span className='font-heading text-display-lg tabular-nums'>
+                  <span className='font-heading text-display-lg tabular-nums max-md:text-[2rem]'>
                     {formatPrice(annual ? ANNUAL_PER_MONTH : MONTHLY)}
                   </span>
                   <span className='text-sm'>/ mês</span>

@@ -44,7 +44,7 @@ const PresenteOpcoes = ({ months, onChange }: { months: GiftMonths; onChange: (m
               )}
             >
               {option.months === FEATURED_MONTHS && <SeloRecomendado />}
-              <span className='font-heading text-2xl'>{monthsLabel(option.months)}</span>
+              <span className='font-heading text-2xl max-md:text-xl'>{monthsLabel(option.months)}</span>
               <span className='text-base font-medium tabular-nums'>{formatPrice(option.price)}</span>
               <span className='text-muted-foreground text-xs tabular-nums'>
                 {formatPrice(pricePerMonth(option))} por mês

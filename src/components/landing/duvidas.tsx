@@ -207,13 +207,13 @@ const Duvidas = () => {
   return (
     <section id='duvidas' className='bg-paper scroll-mt-24'>
       <script type='application/ld+json' dangerouslySetInnerHTML={{ __html: faqJsonLd }} />
-      <div className='mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 py-24 max-md:gap-10 max-md:py-16 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-16 lg:py-32'>
+      <div className='mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 py-24 max-md:gap-10 max-md:py-12 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-16 lg:py-32'>
         <MotionPreset {...reveal} className='flex flex-col gap-4 max-md:text-center lg:sticky lg:top-28 lg:col-span-5 lg:self-start'>
           <p className='text-sm font-medium uppercase'>Dúvidas frequentes</p>
           <WordsReveal
             as='h2'
             text='Perguntas que a gente sempre ouve.'
-            className='font-heading text-display text-balance'
+            className='font-heading text-display text-balance max-md:text-[1.625rem] max-md:leading-[1.25]'
           />
           <p className='text-muted-foreground text-base text-pretty'>
             Reunimos o que mais perguntam antes de começar o livro para os filhos ou netos.
