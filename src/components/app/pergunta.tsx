@@ -540,7 +540,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
 
   if (context === null) {
     return (
-      <div className='mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-24 sm:px-6'>
+      <div className='mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-24 max-md:py-8 sm:px-6'>
         <h1 className={pageTitleClassName}>Pergunta não encontrada.</h1>
         <Button render={<Link href='/app' />} nativeButton={false} variant='honey' size='cta' className='w-fit'>
           Voltar aos capítulos
