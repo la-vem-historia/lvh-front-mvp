@@ -116,7 +116,7 @@ const PerguntaDaSemana = () => {
   return (
     <div className='flex flex-col gap-6'>
       <div className='flex items-center justify-between gap-4'>
-        <span id='lembrete-rotulo' className='text-base font-medium'>
+        <span id='lembrete-rotulo' className='text-base font-medium max-md:text-sm'>
           Receber a pergunta da semana por e-mail
         </span>
         <button
