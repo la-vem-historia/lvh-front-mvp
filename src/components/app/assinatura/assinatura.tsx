@@ -58,7 +58,7 @@ const Valores = ({ billing, access }: { billing: Billing; access: Access }) => {
   return (
     <div className='flex flex-col gap-3'>
       <ul className='border-border flex flex-col rounded-2xl border'>
-        <li className='flex items-center justify-between gap-4 px-5 py-4 text-sm'>
+        <li className='flex items-center justify-between gap-4 px-5 py-4 text-sm max-md:px-4 max-md:py-3'>
           <span>
             Assinatura{annual && ' anual'}
             <span className='text-muted-foreground'> · inclui 1 livro em andamento</span>
@@ -66,7 +66,7 @@ const Valores = ({ billing, access }: { billing: Billing; access: Access }) => {
           <span className='tabular-nums'>{formatPrice(base)}</span>
         </li>
         {billing.extraSlots > 0 && (
-          <li className='border-border flex items-center justify-between gap-4 border-t px-5 py-4 text-sm'>
+          <li className='border-border flex items-center justify-between gap-4 border-t px-5 py-4 text-sm max-md:px-4 max-md:py-3'>
             <span>
               {plural(billing.extraSlots, 'vaga a mais', 'vagas a mais')}
               <span className='text-muted-foreground'> · {formatPrice(billing.extraPrice)} cada</span>
@@ -75,7 +75,7 @@ const Valores = ({ billing, access }: { billing: Billing; access: Access }) => {
           </li>
         )}
         {giftUntil && (
-          <li className='border-border flex items-center justify-between gap-4 border-t px-5 py-4 text-sm'>
+          <li className='border-border flex items-center justify-between gap-4 border-t px-5 py-4 text-sm max-md:px-4 max-md:py-3'>
             <span>
               Presente
               <span className='text-muted-foreground'> · até {formatGiftDate(giftUntil)}</span>
@@ -83,7 +83,7 @@ const Valores = ({ billing, access }: { billing: Billing; access: Access }) => {
             <span className='tabular-nums'>−{formatPrice(base)}</span>
           </li>
         )}
-        <li className='border-foreground flex items-center justify-between gap-4 border-t px-5 py-4 text-base font-medium'>
+        <li className='border-foreground flex items-center justify-between gap-4 border-t px-5 py-4 text-base font-medium max-md:px-4 max-md:py-3'>
           <span>Total por mês</span>
           <span className='tabular-nums'>{formatPrice(giftUntil ? total - base : total)}</span>
         </li>
