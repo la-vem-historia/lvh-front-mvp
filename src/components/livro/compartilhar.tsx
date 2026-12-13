@@ -70,7 +70,7 @@ const Compartilhar = () => {
 
   return (
     <Sheet>
-      <SheetTrigger render={<Button variant='outline' size='cta' className='gap-2' />}>
+      <SheetTrigger render={<Button variant='outline' size='cta' className='gap-2 max-md:min-w-0' />}>
         Compartilhar
         <ForwardIcon className='size-5' />
       </SheetTrigger>

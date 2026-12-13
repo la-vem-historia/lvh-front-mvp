@@ -194,7 +194,13 @@ const Livro = () => {
   return (
     // Altura da tela menos o header: com o livro inteiro visível, a página não rola.
     // Uma pré-visualização: o título e as ações à esquerda, a capa do livro à direita. Folhear é no modo de leitura
-    <div className='mx-auto flex h-[calc(100svh-5rem)] min-h-[36rem] w-full max-w-7xl flex-col gap-8 px-4 pt-8 sm:px-6 lg:flex-row lg:gap-16 lg:px-16'>
+    // No celular, fora do Personalizar, a página rola: com a altura presa, o texto e os botões espremiam a capa (103px de largura)
+    <div
+      className={cn(
+        'mx-auto flex h-[calc(100svh-5rem)] min-h-[36rem] w-full max-w-7xl flex-col gap-8 px-4 pt-8 sm:px-6 lg:flex-row lg:gap-16 lg:px-16',
+        !customizing && 'max-md:h-auto max-md:pb-6'
+      )}
+    >
       {/* Coluna da esquerda: o resumo do livro e as ações, ou o Personalizar no lugar delas. Personalizando, a
           coluna alarga e rola sozinha (com folga dos lados, para o contorno das opções escolhidas não ser cortado), e o
           livro ao lado vira a prévia ao vivo */}
@@ -267,7 +273,7 @@ const Livro = () => {
 
       {/* Um leitor por vez: enquanto o modo de leitura está aberto, o da página sai de cena */}
       {answered > 0 && (
-        <div className={cn('min-h-0 min-w-0 flex-1 flex-col', customizing ? 'hidden lg:flex' : 'flex')}>
+        <div className={cn('min-h-0 min-w-0 flex-1 flex-col max-md:h-[30rem] max-md:flex-none', customizing ? 'hidden lg:flex' : 'flex')}>
           {!reading && (
             <BookReader
               book={previewBook}
