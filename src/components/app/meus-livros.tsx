@@ -81,7 +81,7 @@ const Concluido = ({ book, onClose }: { book: UserBook; onClose: () => void }) =
   }, [book])
 
   return (
-    <div className='bg-moss text-cream flex flex-col gap-5 rounded-2xl p-6 sm:p-8'>
+    <div className='bg-moss text-cream flex flex-col gap-5 rounded-2xl p-6 max-sm:p-5 sm:p-8'>
       <PartyPopperIcon className='size-7' aria-hidden='true' />
       <div className='flex flex-col gap-2'>
         <h2 className='font-heading text-2xl text-balance'>
@@ -182,7 +182,7 @@ const Livros = ({
           const isConfirming = confirming?.id === book.id
 
           return (
-            <li key={book.id} className='border-border flex flex-col gap-4 rounded-2xl border p-5 sm:p-6'>
+            <li key={book.id} className='border-border flex flex-col gap-4 rounded-2xl border p-5 max-sm:p-4 sm:p-6'>
               <div className='flex flex-wrap items-start justify-between gap-4'>
                 <div className='flex flex-col gap-1'>
                   <span className='flex flex-wrap items-center gap-2'>
