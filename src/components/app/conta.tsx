@@ -209,7 +209,7 @@ const Papel = () => {
       )}
 
       {choosing && !locked && (
-        <div className='border-border flex flex-col gap-5 rounded-2xl border p-6'>
+        <div className='border-border flex flex-col gap-5 rounded-2xl border p-6 max-md:p-5'>
           <div className='flex flex-col gap-3'>
             <span className='text-sm font-medium'>Contar como</span>
             <div className='flex flex-wrap gap-2'>
@@ -310,7 +310,7 @@ const Login = () => {
     })
 
   return (
-    <div className='flex flex-col gap-8'>
+    <div className='flex flex-col gap-8 max-md:gap-6'>
       <div className='flex flex-col gap-2'>
         <Label htmlFor='conta-email'>E-mail</Label>
         <Input id='conta-email' value={user.email} readOnly disabled />
@@ -326,7 +326,7 @@ const Login = () => {
             return (
               <li
                 key={provider}
-                className='border-border flex items-center justify-between gap-4 border-t px-5 py-4 first:border-t-0'
+                className='border-border flex items-center justify-between gap-4 border-t px-5 py-4 first:border-t-0 max-md:px-4 max-md:py-3'
               >
                 <span className='flex items-center gap-3 text-sm font-medium'>
                   <Icon className='size-5' />
