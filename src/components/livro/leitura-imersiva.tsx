@@ -218,7 +218,8 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
         onPointerEnter={() => (hovering.current = true)}
         onPointerLeave={() => (hovering.current = false)}
         className={cn(
-          'absolute top-0 right-0 flex flex-col items-end gap-3.5 p-3 transition-opacity duration-500 sm:p-5',
+          // No celular, 16px da borda, como as setas e a régua embaixo
+          'absolute top-0 right-0 flex flex-col items-end gap-3.5 p-3 transition-opacity duration-500 max-sm:p-4 sm:p-5',
           visible ? 'opacity-100' : 'pointer-events-none opacity-0'
         )}
       >
