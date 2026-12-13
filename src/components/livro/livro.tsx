@@ -194,11 +194,13 @@ const Livro = () => {
   return (
     // Altura da tela menos o header: com o livro inteiro visível, a página não rola.
     // Uma pré-visualização: o título e as ações à esquerda, a capa do livro à direita. Folhear é no modo de leitura
-    // No celular, fora do Personalizar, a página rola: com a altura presa, o texto e os botões espremiam a capa (103px de largura)
+    // No celular, a página rola: com a altura presa, o texto e os botões espremiam a capa (103px de largura). No
+    // Personalizar também, para não haver duas rolagens: com o aviso do teste grátis, a página passava da tela e a barra
+    // do Salvar começava cortada embaixo
     <div
       className={cn(
-        'mx-auto flex h-[calc(100svh-5rem)] min-h-[36rem] w-full max-w-7xl flex-col gap-8 px-4 pt-8 sm:px-6 lg:flex-row lg:gap-16 lg:px-16',
-        !customizing && 'max-md:h-auto max-md:pb-6'
+        'mx-auto flex h-[calc(100svh-5rem)] min-h-[36rem] w-full max-w-7xl flex-col gap-8 px-4 pt-8 sm:px-6 lg:flex-row lg:gap-16 lg:px-16 max-md:h-auto',
+        !customizing && 'max-md:pb-6'
       )}
     >
       {/* Coluna da esquerda: o resumo do livro e as ações, ou o Personalizar no lugar delas. Personalizando, a
@@ -208,7 +210,7 @@ const Livro = () => {
         className={cn(
           'flex flex-col lg:shrink-0',
           customizing
-            ? '-mx-3 min-h-0 flex-1 overflow-y-auto px-3 [scrollbar-width:thin] lg:w-[34rem] lg:flex-none lg:pr-5'
+            ? '-mx-3 min-h-0 flex-1 overflow-y-auto px-3 [scrollbar-width:thin] max-md:flex-none max-md:overflow-visible lg:w-[34rem] lg:flex-none lg:pr-5'
             : 'gap-8 lg:w-64'
         )}
       >
