@@ -13,6 +13,8 @@ import { overlayDescriptionClassName, overlayTitleClassName } from '@/components
 import { addShare, getShares, removeShare } from '@/lib/lvh/api'
 import type { Share } from '@/lib/lvh/types'
 import { medir } from '@/lib/medir'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
+import { cn } from '@/lib/utils'
 
 const linkFor = (share: Share) => `${window.location.origin}/ler/${share.token}`
 
@@ -74,7 +76,9 @@ const Compartilhar = () => {
         Compartilhar
         <ForwardIcon className='size-5' />
       </SheetTrigger>
-      <SheetContent className='bg-background w-full gap-0 overflow-y-auto sm:max-w-md'>
+      {/* No celular, a gaveta ocupa a tela toda: o w-full sozinho perdia para o w-3/4 da gaveta, que deixava 293px e
+          cortava o nome e o e-mail de quem tem acesso */}
+      <SheetContent className='bg-background w-full gap-0 overflow-y-auto max-sm:data-[side=right]:w-full sm:max-w-md'>
         <SheetHeader className='gap-3 p-6 pt-10'>
           <SheetTitle className={overlayTitleClassName}>Quem pode ler</SheetTitle>
           <SheetDescription className={overlayDescriptionClassName}>
@@ -106,23 +110,27 @@ const Compartilhar = () => {
           <ul className='flex flex-col'>
             {shares.map(share => (
               <li key={share.id} className='border-border flex flex-col gap-3 border-t py-3'>
-                <div className='flex items-center justify-between gap-4'>
-                  <div className='flex min-w-0 flex-col'>
+                {/* No celular, os links vão para baixo do nome, com letra de 14px: ao lado, o nome e o e-mail não cabiam */}
+                <div className='flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-start max-sm:gap-2'>
+                  <div className='flex min-w-0 flex-col max-sm:w-full'>
                     <span className='truncate text-sm font-medium'>{share.name}</span>
                     <span className='text-muted-foreground truncate text-xs'>{share.email}</span>
                   </div>
-                  <div className='flex shrink-0 items-center gap-4 text-xs'>
+                  <div className='flex shrink-0 items-center gap-4 text-xs max-sm:gap-6 max-sm:text-sm'>
                     <button
                       type='button'
                       onClick={() => copy(share)}
-                      className='cursor-pointer underline underline-offset-4'
+                      className={cn('cursor-pointer underline underline-offset-4', alvoDeToqueClassName)}
                     >
                       {copied === share.id ? 'Copiado!' : 'Copiar link'}
                     </button>
                     <button
                       type='button'
                       onClick={() => revoke(share)}
-                      className='text-muted-foreground hover:text-destructive cursor-pointer underline underline-offset-4'
+                      className={cn(
+                        'text-muted-foreground hover:text-destructive cursor-pointer underline underline-offset-4',
+                        alvoDeToqueClassName
+                      )}
                     >
                       Remover acesso
                     </button>
