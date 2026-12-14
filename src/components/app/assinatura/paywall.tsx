@@ -144,7 +144,7 @@ const AtualizarPagamento = ({
   const price = access.interval === 'anual' ? PLAN_PRICES.anual : PLAN_PRICES.mensal
 
   return (
-    <div className='border-border flex flex-col gap-5 rounded-2xl border p-6'>
+    <div className='border-border flex flex-col gap-5 rounded-2xl border p-6 max-md:p-5'>
       {access.card && (
         <p className='text-clay flex items-center gap-2 text-sm'>
           <CreditCardIcon aria-hidden='true' className='size-4' strokeWidth={1.75} />

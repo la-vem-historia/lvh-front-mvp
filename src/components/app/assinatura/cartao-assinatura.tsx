@@ -41,7 +41,7 @@ const Frame = ({
   badgeClassName: string
   children: ReactNode
 }) => (
-  <div className='border-border flex flex-col gap-5 rounded-2xl border p-6'>
+  <div className='border-border flex flex-col gap-5 rounded-2xl border p-6 max-md:p-5'>
     <div className='flex flex-wrap items-center justify-between gap-3'>
       <span className='font-heading text-2xl max-md:text-xl'>{title}</span>
       <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium', badgeClassName)}>{badge}</span>
@@ -150,7 +150,7 @@ const ConviteAnual = ({ access, actions }: { access: Extract<Access, { kind: 'at
 
   if (access.nextInterval === 'anual') {
     return (
-      <div className='bg-honey/25 flex flex-col gap-3 rounded-2xl p-5 text-sm'>
+      <div className='bg-honey/25 flex flex-col gap-3 rounded-2xl p-5 text-sm max-md:p-4'>
         <p className='text-pretty'>
           <strong className='font-medium'>Muda para o anual em {formatDay(access.renewsAt)}.</strong> Nesse dia,{' '}
           {formatPrice(PLAN_PRICES.anual)} são cobrados de uma vez, e você passa a economizar{' '}
@@ -170,7 +170,7 @@ const ConviteAnual = ({ access, actions }: { access: Extract<Access, { kind: 'at
   }
 
   return (
-    <div className='bg-honey/25 flex flex-col gap-4 rounded-2xl p-5'>
+    <div className='bg-honey/25 flex flex-col gap-4 rounded-2xl p-5 max-md:p-4'>
       <div className='flex flex-col gap-1'>
         <p className='text-base font-medium'>Economize {formatPrice(ANNUAL_SAVINGS)} por ano no anual</p>
         <p className='text-sm text-pretty'>

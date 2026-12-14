@@ -61,7 +61,7 @@ const EscolherPlano = ({
               aria-checked={selected}
               onClick={() => setInterval(option.interval)}
               className={cn(
-                'flex cursor-pointer flex-col gap-4 rounded-2xl border p-5 text-left transition-colors',
+                'flex cursor-pointer flex-col gap-4 rounded-2xl border p-5 text-left transition-colors max-md:gap-3 max-md:p-4',
                 selected ? 'border-moss bg-moss/5 ring-moss ring-1' : 'border-border hover:border-foreground/40'
               )}
             >
