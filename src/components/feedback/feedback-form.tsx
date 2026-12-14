@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { formatSeconds, resizeImage } from '@/lib/lvh/media'
+import { PhotoError, formatSeconds, preparePhoto } from '@/lib/lvh/media'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 import { cn } from '@/lib/utils'
 
 // Formulário de feedback: texto, imagens e um áudio, tudo opcional, desde que venha ao menos um.
@@ -125,17 +126,21 @@ function useFeedbackRecorder(onDone: (recording: Recording) => void) {
   return { recording, seconds, error, start, stop }
 }
 
-// Foto do celular pode ter 5 MB: reduz para 1600 px antes de enviar. Se o navegador não souber abrir o formato,
-// manda o arquivo original quando ele for pequeno
-const shrinkImage = async (file: File): Promise<Blob | null> => {
+// A mesma preparação das fotos das respostas: JPEG de até 1600 px e 2 MB, sem os metadados do arquivo (EXIF),
+// inclusive a localização de onde a foto foi tirada. Se não der, devolve o motivo para mostrar à pessoa
+const shrinkImage = async (file: File): Promise<Blob | string> => {
   try {
-    const dataUrl = await resizeImage(file, 1600, 0.82)
+    const { dataUrl } = await preparePhoto(file)
 
     return await (await fetch(dataUrl)).blob()
-  } catch {
-    return file.size <= 1_500_000 ? file : null
+  } catch (reason) {
+    return reason instanceof PhotoError ? reason.message : 'Uma das imagens não abriu. Tente um print ou outra foto.'
   }
 }
+
+// HEIC às vezes chega sem tipo: vale pelo nome do arquivo
+const looksLikeImage = (file: File) =>
+  file.type.startsWith('image/') || (file.type === '' && /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name))
 
 const FeedbackForm = () => {
   const [kind, setKind] = useState<Kind | null>(null)
@@ -167,7 +172,7 @@ const FeedbackForm = () => {
   useEffect(() => () => urlsRef.current.forEach(url => URL.revokeObjectURL(url)), [])
 
   const addImages = async (files: File[]) => {
-    const images = files.filter(file => file.type.startsWith('image/'))
+    const images = files.filter(looksLikeImage)
 
     if (!images.length) return
 
@@ -184,8 +189,9 @@ const FeedbackForm = () => {
     if (images.length > room) setError(`Cabem até ${MAX_IMAGES} imagens. Ficaram as primeiras.`)
 
     const shrunk = await Promise.all(images.slice(0, room).map(shrinkImage))
+    const failure = shrunk.find((result): result is string => typeof result === 'string')
     const added = shrunk
-      .filter((blob): blob is Blob => blob !== null)
+      .filter((result): result is Blob => typeof result !== 'string')
       .map(blob => {
         const url = URL.createObjectURL(blob)
 
@@ -194,7 +200,7 @@ const FeedbackForm = () => {
         return { id: url, blob, url }
       })
 
-    if (added.length < Math.min(images.length, room)) setError('Uma das imagens não abriu. Tente um print ou outra foto.')
+    if (failure) setError(failure)
 
     setPictures(current => [...current, ...added].slice(0, MAX_IMAGES))
   }
@@ -205,7 +211,7 @@ const FeedbackForm = () => {
   const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = Array.from(event.clipboardData.files)
 
-    if (files.some(file => file.type.startsWith('image/'))) {
+    if (files.some(looksLikeImage)) {
       event.preventDefault()
       void addImages(files)
     }
@@ -340,7 +346,7 @@ const FeedbackForm = () => {
               aria-pressed={kind === option.value}
               onClick={() => setKind(current => (current === option.value ? null : option.value))}
               className={cn(
-                'border-input hover:border-moss cursor-pointer rounded-full border px-4 py-2 text-sm transition-colors',
+                `border-input hover:border-moss cursor-pointer rounded-full border px-4 py-2 text-sm transition-colors ${alvoDeToqueClassName}`,
                 kind === option.value && 'border-moss bg-moss text-cream hover:border-moss'
               )}
             >
@@ -421,6 +427,7 @@ const FeedbackForm = () => {
               type='button'
               variant='ghost'
               size='icon-lg'
+              className={alvoDeToqueClassName}
               onClick={() => setAudio(null)}
               aria-label='Apagar o áudio'
             >
@@ -443,7 +450,7 @@ const FeedbackForm = () => {
                   type='button'
                   onClick={() => removePicture(picture.id)}
                   aria-label={`Tirar a imagem ${index + 1}`}
-                  className='bg-foreground text-background absolute -top-2 -right-2 flex size-7 cursor-pointer items-center justify-center rounded-full shadow'
+                  className='bg-foreground text-background absolute -top-2 -right-2 flex size-7 cursor-pointer max-md:size-9 items-center justify-center rounded-full shadow'
                 >
                   <XIcon aria-hidden='true' className='size-4' />
                 </button>
