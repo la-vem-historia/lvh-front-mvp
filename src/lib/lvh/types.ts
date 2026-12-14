@@ -101,8 +101,12 @@ export type User = {
   extraSlots?: number
   // A pessoa fechou o card de primeiros passos da home
   checklistHidden?: boolean
-  // Foto de perfil: enviada pela pessoa ou, no futuro, vinda da conta Google
+  // A pessoa já viu (ou pulou) o tour da tela da pergunta
+  questionTourSeen?: boolean
+  // Foto de perfil enviada pela pessoa. Vale mais que a da conta social
   avatar?: string
+  // Foto da conta Google (ou Facebook) que a API devolve no /me. Vem sempre do servidor, nunca da pessoa
+  socialAvatar?: string
   coverColor?: CoverColor
   coverPhoto?: string
   paper?: Paper
@@ -144,6 +148,7 @@ export type UserChanges = Partial<
     | 'dedication'
     | 'onboarded'
     | 'checklistHidden'
+    | 'questionTourSeen'
     | 'avatar'
     | 'coverColor'
     | 'coverPhoto'
@@ -158,17 +163,22 @@ export type UserChanges = Partial<
 >
 
 export type AudioRecording = {
-  // data URL enquanto não há backend; vira URL de arquivo depois
+  // data URL enquanto está só no aparelho; depois de subir, URL assinada do storage (expira, ver expiresAt)
   url: string
   seconds: number
+  // Id no servidor. Sem ele, a gravação ainda não subiu
+  id?: string
 }
 
 export type Answer = {
   questionId: number
   text: string
+  // Fonte de cada foto: data URL (ainda no aparelho) ou URL assinada do storage
   photos: string[]
   // Legenda opcional de cada foto, na mesma ordem de photos
   photoCaptions?: string[]
+  // Id de cada foto no servidor, na mesma ordem de photos. null: a foto ainda não subiu
+  photoIds?: (string | null)[]
   audio?: AudioRecording
   updatedAt: string
 }
@@ -189,7 +199,7 @@ export type QuestionContext = {
 export type BookEntry = {
   question: Question
   answer?: Answer
-  contributions: { name: string; text: string }[]
+  contributions: { name: string; relation?: string; text: string }[]
 }
 
 export type BookChapter = {
@@ -209,7 +219,7 @@ export type Book = {
   paper: Paper
   photoCorners: PhotoCorners
   year: number
-  // Quem teve lembranças aprovadas no livro, para o colofão
+  // Quem teve respostas aprovadas no livro, para o colofão
   contributors: string[]
   chapters: BookChapter[]
 }
@@ -236,6 +246,8 @@ export type Collaborator = {
   id: string
   name: string
   email: string
+  // Quem é a pessoa em relação a quem escreve ("mãe do Moreno"): no livro, o leitor sabe de quem é a resposta
+  relation?: string
   token: string
   questionIds: number[]
   // Última mensagem enviada com o convite; aparece no topo da página do convidado
@@ -251,6 +263,8 @@ export type Contribution = {
   // Só entra no livro depois que o autor aprova; editar depois volta a pedir aprovação
   approved?: boolean
   updatedAt: string
+  // O autor pediu para o convidado refazer, com um recado. Some quando o convidado muda o texto
+  revisionRequest?: { message: string; requestedAt: string }
 }
 
 // O que o convidado enxerga: as perguntas liberadas e as respostas dele, nada mais

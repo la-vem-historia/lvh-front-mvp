@@ -36,9 +36,9 @@ const steps: { title: string; text: string; image: StaticImageData; alt: string 
   },
   {
     title: 'Acrescente fotos e voz',
-    text: 'Junte fotos antigas às respostas e, se preferir falar a escrever, grave a sua voz. Cada lembrança fica guardada do jeito que ela merece.',
+    text: 'Junte fotos antigas às respostas e grave áudios curtos com a sua voz: uma palavra difícil, uma cantiga, o jeito de chamar alguém. Cada lembrança fica guardada do jeito que ela merece.',
     image: fotosEVozImage,
-    alt: 'Resposta com uma gravação de voz de 1 minuto e 34 segundos e uma foto antiga de uma criança num triciclo vermelho, com legenda'
+    alt: 'Resposta com uma gravação de voz de 8 segundos e uma foto antiga de uma criança num triciclo vermelho, com legenda'
   },
   {
     title: 'Entregue o livro para quem você escreveu',
@@ -171,7 +171,7 @@ const PassosCarrossel = () => {
         ))}
       </div>
 
-      <div className='flex justify-center gap-1.5'>
+      <div className='flex justify-center gap-1.5 max-md:gap-0'>
         {steps.map((step, index) => (
           <button
             key={step.title}
@@ -179,7 +179,7 @@ const PassosCarrossel = () => {
             aria-label={`Ir para o passo ${index + 1}: ${step.title}`}
             aria-current={index === atual ? 'step' : undefined}
             onClick={() => irPara(index)}
-            className='cursor-pointer py-2'
+            className='cursor-pointer py-2 max-md:flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center max-md:py-0'
           >
             <span
               className={cn(

@@ -17,7 +17,7 @@ type Nenhum = Record<string, never>
 
 type Eventos = {
   // Site
-  cta_click: { local: string; destino: 'criar_conta' | 'presente' | 'resgatar' }
+  cta_click: { local: string; destino: 'criar_conta' | 'presente' | 'resgatar' | 'app' }
   abrir_duvida: { duvida: string }
   generate_lead: { origem: 'duvidas' }
   select_item: Compra

@@ -12,6 +12,7 @@ import { useAccess } from '@/components/app/assinatura/acesso'
 
 import { canEdit, formatDay, type Access } from '@/lib/lvh/assinatura'
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
@@ -22,8 +23,10 @@ export type Banner = {
   Icon: LucideIcon
   text: ReactNode
   cta: { label: string; href: string }
-  // Só o teste pode ser fechado: o resto pede uma ação para não perder o livro
+  // Só o teste e o cancelamento agendado podem ser fechados: o resto pede uma ação para não perder o livro
   dismissible?: boolean
+  // Versão curta para o celular: com ela, o aviso vira uma faixa de duas linhas, com o link no fim do texto
+  short?: ReactNode
 }
 
 // Um aviso por estado. Ativa sem pendência não tem aviso: quem paga em dia não vê cobrança no topo
@@ -38,6 +41,12 @@ export const bannerOf = (access: Access): Banner | null => {
             Teste grátis: faltam <strong className='font-medium'>{plural(access.daysLeft, 'dia', 'dias')}</strong> ou{' '}
             <strong className='font-medium'>{plural(access.answersLeft, 'resposta', 'respostas')}</strong>, o que vier
             primeiro.
+          </>
+        ),
+        short: (
+          <>
+            Teste grátis: <strong className='font-medium'>{plural(access.daysLeft, 'dia', 'dias')}</strong> ou{' '}
+            <strong className='font-medium'>{plural(access.answersLeft, 'resposta', 'respostas')}</strong>.
           </>
         ),
         cta: { label: 'Ver planos', href: '/app/assinatura' },
@@ -108,7 +117,14 @@ export const bannerOf = (access: Access): Banner | null => {
             o livro fica fechado para edição.
           </>
         ),
-        cta: { label: 'Manter assinatura', href: '/app/assinatura' }
+        short: (
+          <>
+            Sua assinatura termina em <strong className='font-medium'>{formatDay(access.endsAt)}</strong>.
+          </>
+        ),
+        cta: { label: 'Manter assinatura', href: '/app/assinatura' },
+        // Quem cancelou já decidiu: o lembrete pode sair do caminho
+        dismissible: true
       }
 
     case 'pagamento-recusado':
@@ -168,27 +184,52 @@ export const AvisoAssinaturaView = ({
   semBotao?: boolean
   className?: string
 }) => {
-  const { tone, Icon, text, cta, dismissible } = banner
+  const { tone, Icon, text, cta, dismissible, short } = banner
+  // No celular, o lembrete calmo vira uma faixa de duas linhas: texto curto com o link no fim e o X ao lado.
+  // Na página Assinatura (semBotao) ele continua inteiro, sem link para a própria página
+  const compacto = Boolean(short) && !semBotao
 
   return (
     <div
       role={tone === 'alerta' ? 'alert' : 'status'}
       className={cn(
-        'flex items-center gap-4 rounded-2xl px-5 py-3 text-sm max-sm:flex-col max-sm:items-start',
+        'flex items-center gap-4 rounded-2xl px-5 py-3 text-sm',
+        compacto ? 'max-sm:gap-1 max-sm:py-1.5 max-sm:pr-1.5 max-sm:pl-4' : 'max-sm:flex-col max-sm:items-start',
         semBotao ? cn(pageToneClassName[tone], 'py-4') : toneClassName[tone],
         className
       )}
     >
       <p className='flex flex-1 items-start gap-3 text-pretty'>
         <Icon aria-hidden='true' className='mt-0.5 size-4 shrink-0' strokeWidth={1.75} />
-        <span>{text}</span>
+        <span className={cn(compacto && 'max-sm:hidden')}>{text}</span>
+        {compacto && (
+          <span className='sm:hidden'>
+            {short}{' '}
+            <Link href={cta.href} className={cn('font-medium whitespace-nowrap underline underline-offset-4', alvoDeToqueClassName)}>
+              {cta.label}
+            </Link>
+          </span>
+        )}
       </p>
-      <div className={cn('flex shrink-0 items-center gap-2 max-sm:w-full max-sm:pl-7', semBotao && 'hidden')}>
-        <Button render={<Link href={cta.href} />} nativeButton={false} variant={ctaVariant[tone]} size='md'>
+      <div className={cn('flex shrink-0 items-center gap-2', !compacto && 'max-sm:w-full max-sm:pl-7', semBotao && 'hidden')}>
+        <Button
+          render={<Link href={cta.href} />}
+          nativeButton={false}
+          variant={ctaVariant[tone]}
+          size='md'
+          className={cn(compacto && 'max-sm:hidden')}
+        >
           {cta.label}
         </Button>
         {dismissible && onDismiss && (
-          <Button type='button' variant='ghost' size='icon-lg' onClick={onDismiss} aria-label='Fechar aviso'>
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon-lg'
+            onClick={onDismiss}
+            aria-label='Fechar aviso'
+            className={alvoDeToqueClassName}
+          >
             <XIcon />
           </Button>
         )}
@@ -223,8 +264,12 @@ const AvisoAssinatura = () => {
     setDismissed(access.kind)
   }
 
+  // No celular, a tela de responder precisa de toda a altura: o lembrete calmo (teste, cancelamento agendado)
+  // fica nas outras telas. Os avisos que pedem ação continuam aparecendo
+  const escondeNoCelular = pathname.startsWith('/app/pergunta') && banner.tone === 'calmo'
+
   return (
-    <div className='mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-16'>
+    <div className={cn('mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-16', escondeNoCelular && 'max-sm:hidden')}>
       <AvisoAssinaturaView banner={banner} onDismiss={dismiss} />
     </div>
   )

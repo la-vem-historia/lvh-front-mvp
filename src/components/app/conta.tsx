@@ -22,6 +22,7 @@ import { useEditLocked } from '@/components/app/assinatura/acesso'
 import { changeProfile, countAnswersLostOnRoleChange, signOut, type LoginProvider } from '@/lib/lvh/api'
 import { resizeImage } from '@/lib/lvh/media'
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 // Papéis disponíveis, com a mesma cor do card escolhido no onboarding
 const roles = [
@@ -72,15 +73,16 @@ const Perfil = () => {
         <Avatar user={user} className='size-20 text-2xl' />
         <div className='flex flex-col items-start gap-2'>
           <Button type='button' variant='outline' size='md' onClick={() => fileInput.current?.click()}>
-            {user.avatar ? 'Trocar foto' : 'Enviar foto'}
+            {user.avatar || user.socialAvatar ? 'Trocar foto' : 'Enviar foto'}
           </Button>
+          {/* Tirar a foto enviada volta para a da conta Google, quando houver */}
           {user.avatar && (
             <button
               type='button'
               onClick={() => updateUser({ avatar: undefined })}
               className='text-muted-foreground hover:text-destructive cursor-pointer text-xs underline underline-offset-4'
             >
-              Remover foto
+              {user.socialAvatar ? 'Usar a foto do Google' : 'Remover foto'}
             </button>
           )}
           <input
@@ -384,13 +386,13 @@ const MinhaConta = () => (
     </Section>
 
     <Section title='Meus livros' description='Os livros que você escreve, um para cada pessoa.'>
-      <Link href='/app/livros' className='w-fit text-base underline underline-offset-4'>
+      <Link href='/app/livros' className={cn('w-fit text-base underline underline-offset-4', alvoDeToqueClassName)}>
         Ver meus livros
       </Link>
     </Section>
 
-    <Section title='Assinatura' description='O seu plano, as vagas para mais livros, o presente e o cartão.'>
-      <Link href='/app/assinatura' className='w-fit text-base underline underline-offset-4'>
+    <Section title='Assinatura' description='O seu plano, quanto custa, o presente e o cartão.'>
+      <Link href='/app/assinatura' className={cn('w-fit text-base underline underline-offset-4', alvoDeToqueClassName)}>
         Ver assinatura
       </Link>
     </Section>

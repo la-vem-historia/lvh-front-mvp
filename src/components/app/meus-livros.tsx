@@ -303,14 +303,19 @@ const Livros = ({
         <PlusIcon aria-hidden='true' />
         Novo livro
       </Button>
-      {/* As vagas são da assinatura: aqui só o uso, e o caminho para adicionar mais */}
+      {/* As vagas são da assinatura: aqui só o uso. Vaga a mais se pede no Novo livro, quando todas estão em uso;
+          no teste ou com a assinatura encerrada, o caminho é assinar */}
       <p className='text-muted-foreground text-sm'>
         {plural(billing.inProgress, 'livro em andamento', 'livros em andamento')} de{' '}
-        {plural(billing.slots, 'vaga', 'vagas')}.{' '}
-        {/* Vagas a mais são de quem assina: no teste ou com a assinatura encerrada, o caminho é assinar */}
-        <Link href={subscriber ? '/app/assinatura#vagas' : '/app/assinatura'} className='underline underline-offset-4'>
-          {!subscriber ? 'Assine para ter mais vagas' : freeSlot ? 'Ver vagas na assinatura' : 'Adicionar vaga'}
-        </Link>
+        {plural(billing.slots, 'vaga', 'vagas')}.
+        {!subscriber && (
+          <>
+            {' '}
+            <Link href='/app/assinatura' className='underline underline-offset-4'>
+              Assine para ter mais vagas
+            </Link>
+          </>
+        )}
       </p>
     </div>
   )

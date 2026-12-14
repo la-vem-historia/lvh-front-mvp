@@ -4,7 +4,7 @@ import Logo from '@/components/shadcn-studio/logo'
 
 // Cabeçalho das páginas do presente: o logo leva de volta à landing
 const PresenteHeader = () => (
-  <header className='mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-6 sm:px-6 lg:px-8 print:hidden'>
+  <header className='mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8 print:hidden'>
     <Link href='/' className='w-fit'>
       <Logo className='[&_svg]:h-[2.125rem]' />
     </Link>
@@ -13,7 +13,8 @@ const PresenteHeader = () => (
       <Link href='/presente/resgatar' className='text-foreground underline underline-offset-4'>
         Resgatar presente
       </Link>
-      <Link href='/#presente' className='text-muted-foreground hover:text-foreground transition-colors'>
+      {/* No celular não cabe ao lado do logo, e o logo já leva de volta ao site */}
+      <Link href='/#presente' className='text-muted-foreground hover:text-foreground transition-colors max-sm:hidden'>
         Voltar ao site
       </Link>
     </nav>

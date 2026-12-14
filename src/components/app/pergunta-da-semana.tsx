@@ -12,6 +12,7 @@ import { useUpdateUser, useUser } from '@/components/app/session'
 import { getNextQuestion } from '@/lib/lvh/api'
 import type { EmailReminder, Question, User } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 const WEEKDAYS = [
   { short: 'Dom', name: 'domingo' },
@@ -126,6 +127,7 @@ const PerguntaDaSemana = () => {
           onClick={() => change({ enabled: !reminder.enabled })}
           className={cn(
             'focus-visible:ring-ring/50 relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors outline-none focus-visible:ring-3',
+            alvoDeToqueClassName,
             reminder.enabled ? 'bg-moss' : 'bg-stone'
           )}
         >

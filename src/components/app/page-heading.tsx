@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 // Título de página no estilo do hero da landing: Fraunces semibold, um pouco menor que o hero
 export const pageTitleClassName =
@@ -14,7 +15,7 @@ export const overlayDescriptionClassName = 'text-muted-foreground text-base text
 // Link em texto que é uma ação solta (Cancelar, Dispensar, Ver todos): 14px, cinza, escurece no hover.
 // Links dentro de uma frase herdam o tamanho e a cor do texto em volta e não usam esta classe
 export const textLinkClassName =
-  'text-muted-foreground hover:text-foreground cursor-pointer text-sm underline underline-offset-4 transition-colors disabled:cursor-default disabled:opacity-50'
+  `text-muted-foreground hover:text-foreground cursor-pointer text-sm underline underline-offset-4 transition-colors disabled:cursor-default disabled:opacity-50 ${alvoDeToqueClassName}`
 
 // Etiqueta curta acima dos títulos, em caixa alta como nas seções da landing
 export const eyebrowClassName = 'text-sm font-medium uppercase'

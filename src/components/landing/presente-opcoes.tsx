@@ -3,7 +3,7 @@
 import Link from 'next/link'
 
 import { Button } from '@/components/ui/button'
-import SeloMaisEscolhido from '@/components/presente/selo-mais-escolhido'
+import SeloRecomendado from '@/components/presente/selo-recomendado'
 
 import { formatPrice } from '@/lib/lvh/livros'
 import {
@@ -15,6 +15,7 @@ import {
   type GiftMonths
 } from '@/lib/lvh/presente'
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 // As três opções já escolhíveis na landing: o botão leva para a compra com a opção marcada
 const PresenteOpcoes = ({ months, onChange }: { months: GiftMonths; onChange: (months: GiftMonths) => void }) => {
@@ -42,7 +43,7 @@ const PresenteOpcoes = ({ months, onChange }: { months: GiftMonths; onChange: (m
                   : 'bg-sand hover:border-foreground/30 border-transparent'
               )}
             >
-              {option.months === FEATURED_MONTHS && <SeloMaisEscolhido />}
+              {option.months === FEATURED_MONTHS && <SeloRecomendado />}
               <span className='font-heading text-2xl'>{monthsLabel(option.months)}</span>
               <span className='text-base font-medium tabular-nums'>{formatPrice(option.price)}</span>
               <span className='text-muted-foreground text-xs tabular-nums'>
@@ -66,7 +67,10 @@ const PresenteOpcoes = ({ months, onChange }: { months: GiftMonths; onChange: (m
         </Button>
         <Link
           href='/presente/resgatar'
-          className='text-muted-foreground hover:text-foreground text-sm underline underline-offset-4 transition-colors'
+          className={cn(
+            'text-muted-foreground hover:text-foreground text-sm underline underline-offset-4 transition-colors',
+            alvoDeToqueClassName
+          )}
         >
           Ganhou um presente? Resgate o seu código
         </Link>

@@ -482,7 +482,7 @@ export const setBank = (chapters: BankChapter[]) => {
   if (chapters.length) activeBank = chapters
 }
 
-const writesAsWoman = (role?: string) => role !== 'Pai' && role !== 'Avô'
+export const writesAsWoman = (role?: string) => role !== 'Pai' && role !== 'Avô'
 
 type Reader = { recipientGender?: RecipientGender; childOf?: UserBook['childOf'] }
 

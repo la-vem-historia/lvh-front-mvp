@@ -38,3 +38,11 @@ export const formatPrice = (value: number) => value.toLocaleString('pt-BR', { st
 // P047-F1 é a foto 1 da pergunta 47; P047-A é a voz da pergunta 47. Vem do id fixo da pergunta
 export const mediaCode = (questionId: number, kind: 'foto' | 'audio', index = 0) =>
   `P${String(questionId).padStart(3, '0')}-${kind === 'audio' ? 'A' : `F${index + 1}`}`
+
+// Rótulo da resposta de um convidado no livro e nas cópias: "Resposta de Bia, mãe do Moreno".
+// O "quem é" diz ao leitor quem é a pessoa; sem ele, só o nome. "de" serve para qualquer nome
+export const contributorLabel = (name: string, relation?: string) => {
+  const who = relation?.trim()
+
+  return who ? `Resposta de ${name}, ${who.charAt(0).toLowerCase()}${who.slice(1)}` : `Resposta de ${name}`
+}

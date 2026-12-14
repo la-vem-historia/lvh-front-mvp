@@ -37,10 +37,10 @@ const Rodape = () => {
         <Simbolo className='size-7 max-sm:hidden' />
         <div className='flex flex-col gap-3 text-sm max-sm:items-center sm:items-end'>
           <nav aria-label='Rodapé'>
-            <ul className='flex flex-wrap gap-x-5 gap-y-2 max-sm:justify-center'>
+            <ul className='flex flex-wrap gap-x-5 gap-y-2 max-md:gap-y-0 max-sm:justify-center'>
               {links.map(link => (
                 <li key={link.href}>
-                  <Link href={link.href} className='hover:text-earth transition-colors'>
+                  <Link href={link.href} className='hover:text-earth transition-colors max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center'>
                     {link.label}
                   </Link>
                 </li>
@@ -51,7 +51,7 @@ const Rodape = () => {
           <button
             type='button'
             onClick={copyEmail}
-            className='hover:text-earth w-fit cursor-pointer underline underline-offset-4 transition-colors'
+            className='hover:text-earth w-fit cursor-pointer underline underline-offset-4 transition-colors max-md:min-h-11'
             aria-label={`Copiar o e-mail ${email}`}
           >
             {copied ? 'Copiado!' : email}

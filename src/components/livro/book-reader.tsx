@@ -49,6 +49,7 @@ import { clothStyle } from '@/lib/lvh/cloth'
 import { PAPER_COLORS, paperStyle } from '@/lib/lvh/paper'
 import type { Book, PhotoCorners } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { carregarFontesDoLivro } from '@/lib/lvh/fontes-do-livro'
 
 const MAX_SCALE = 1.35
 // No modo de leitura o livro pode crescer bem mais: muita gente que vai ler enxerga pouco, e o texto precisa
@@ -175,7 +176,7 @@ const FlowBlockView = ({
     case 'question':
       return <p className={className}>{block.text}</p>
     case 'contributor':
-      return <p className={className}>{contributorLabel(block.name)}</p>
+      return <p className={className}>{contributorLabel(block.name, block.relation)}</p>
     case 'paragraph':
       return <p className={className}>{block.text}</p>
     case 'photo':
@@ -220,7 +221,8 @@ export const PageView = ({
   single,
   audioLinks,
   paperColor,
-  photoSlots
+  photoSlots,
+  coverPlaceholder = true
 }: {
   page: Page
   index: number
@@ -234,6 +236,9 @@ export const PageView = ({
   paperColor?: string
   // Quadros tracejados no lugar das fotos, para colar as fotos de papel
   photoSlots?: boolean
+  // Capa sem foto mostra o lugar dela com "Sua foto aqui". No app ajuda a escolher a foto; no PDF, só quando
+  // a pessoa vai colar as fotos de papel
+  coverPlaceholder?: boolean
 }) => {
   const content = contentSize(format)
   const outer: CSSProperties = index % 2 === 1 ? { left: format.marginX } : { right: format.marginX }
@@ -256,7 +261,7 @@ export const PageView = ({
         author={book.author}
         color={book.coverColor}
         photo={book.coverPhoto}
-        photoPlaceholder
+        photoPlaceholder={coverPlaceholder}
         photoCorners={book.photoCorners}
         year={book.year}
         className='aspect-auto h-full rounded-r-[5px]'
@@ -380,7 +385,7 @@ export const PageView = ({
             Este livro foi escrito por {book.author} em {book.year}, a partir das perguntas do Lá Vem História.
           </p>
           {book.contributors.length > 0 && (
-            <p className='font-heading max-w-[250px] italic'>Com lembranças de {listNames(book.contributors)}.</p>
+            <p className='font-heading max-w-[250px] italic'>Com respostas de {listNames(book.contributors)}.</p>
           )}
           <p className='mt-2 text-[7.5px] font-medium tracking-[0.22em] text-page-faint uppercase'>
             Composto em Fraunces
@@ -782,7 +787,7 @@ const BookReader = ({
             entry.answer?.updatedAt ?? '',
             entry.answer?.text.length ?? 0,
             entry.answer?.photos.length ?? 0,
-            entry.contributions.map(contribution => [contribution.name, contribution.text])
+            entry.contributions.map(contribution => [contribution.name, contribution.relation ?? '', contribution.text])
           ])
         ])
       ]),
@@ -794,7 +799,7 @@ const BookReader = ({
 
     let active = true
 
-    document.fonts.ready.then(() => {
+    carregarFontesDoLivro().then(() => {
       if (active && measureRef.current) {
         setLayout(paginate(bookRef.current, measureRef.current, PAGE_FORMATS[formatName]))
       }

@@ -2,40 +2,52 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 
+import { LinkIcon, MailIcon, MessageCircleIcon, SendIcon, Share2Icon, UserMinusIcon } from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { toast } from '@/components/ui/toast'
 import { useUser } from '@/components/app/session'
 import { overlayDescriptionClassName, overlayTitleClassName, textLinkClassName } from '@/components/app/page-heading'
 
 import {
-  deleteContribution,
   getCollaborators,
   getContributions,
   inviteCollaborator,
-  removeCollaboratorFromQuestion,
-  setContributionApproval
+  removeCollaboratorFromQuestion
 } from '@/lib/lvh/api'
 import type { Collaborator, Contribution } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { writesAsWoman } from '@/lib/lvh/perguntas'
 import { medir } from '@/lib/medir'
 
 export const collaboratorLink = (collaborator: Collaborator) =>
   `${window.location.origin}/colaborar/${collaborator.token}`
 
-const actionClassName = 'cursor-pointer underline underline-offset-4'
-
 const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())
 
 const defaultMessage = (guest: string, owner: string, question: string) =>
-  `Oi, ${guest.trim() || '[nome]'}! Estou escrevendo um livro de histórias da família no Lá Vem História e queria muito a sua versão de uma lembrança: “${question}”
+  `Oi, ${guest.trim() || '[nome]'}! Estou escrevendo um livro de histórias da família no Lá Vem História e queria muito a sua resposta para esta pergunta: “${question}”
 
-É só abrir o link e responder do seu jeito, sem pressa. Você não vê a minha resposta, então pode contar tudo como você lembra.
+É só abrir o link e responder do seu jeito, sem pressa. Você não vê a minha resposta.
 
 Um abraço,
 ${owner}`
+
+// Badge claro com a situação de cada pessoa
+const statusClassName = {
+  'Sem acesso a esta pergunta': 'bg-stone text-muted-foreground',
+  'Aguardando resposta': 'bg-sand text-foreground',
+  'Já respondeu': 'bg-olive/20 text-foreground'
+} as const
+
+const iconButtonClassName =
+  'text-muted-foreground hover:bg-sand hover:text-foreground flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors [&_svg]:size-4'
 
 type ColaboradoresPerguntaProps = {
   questionId: number
@@ -47,7 +59,7 @@ type ColaboradoresPerguntaProps = {
   onPeopleChange?: (count: number) => void
 }
 
-// Modal de outras lembranças: quem foi convidado para esta pergunta, as respostas para aprovar e o convite.
+// Modal de outras respostas: quem foi convidado para esta pergunta, as respostas para aprovar e o convite.
 // Fica tudo no modal para a tela de escrever não precisar rolar
 const ColaboradoresPergunta = ({
   questionId,
@@ -57,18 +69,19 @@ const ColaboradoresPergunta = ({
   onPeopleChange
 }: ColaboradoresPerguntaProps) => {
   const user = useUser()
+  // Exemplo do "quem é" com o nome de quem escreve: "mãe do Moreno"
+  const authorOf = `${writesAsWoman(user.profile) ? 'da' : 'do'} ${(user.bookName?.trim() || user.name).split(' ')[0]}`
   const [collaborators, setCollaborators] = useState<Collaborator[]>([])
   const [contributions, setContributions] = useState<Contribution[]>([])
   const [loaded, setLoaded] = useState(false)
-  const [copied, setCopied] = useState<string | null>(null)
   const [visibleLink, setVisibleLink] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [guestName, setGuestName] = useState('')
   const [guestEmail, setGuestEmail] = useState('')
+  const [guestRelation, setGuestRelation] = useState('')
   // null: segue a mensagem padrão, que acompanha o nome digitado
   const [customMessage, setCustomMessage] = useState<string | null>(null)
-  const [sent, setSent] = useState<{ name: string; copied: boolean } | null>(null)
   const message = customMessage ?? defaultMessage(guestName, user.name, questionText)
 
   const load = useCallback(
@@ -100,8 +113,6 @@ const ColaboradoresPergunta = ({
   const copy = async (collaborator: Collaborator) => {
     try {
       await navigator.clipboard.writeText(collaboratorLink(collaborator))
-      setCopied(collaborator.id)
-      window.setTimeout(() => setCopied(current => (current === collaborator.id ? null : current)), 2000)
 
       return true
     } catch {
@@ -111,18 +122,52 @@ const ColaboradoresPergunta = ({
     }
   }
 
+  // O mesmo texto do convite, com o link no fim, para mandar por outro caminho
+  const inviteText = (collaborator: Collaborator) =>
+    `${collaborator.message ?? defaultMessage(collaborator.name, user.name, questionText)}\n\n${collaboratorLink(collaborator)}`
+
+  const copyFromMenu = async (collaborator: Collaborator) => {
+    if (await copy(collaborator)) {
+      toast({ title: 'Link copiado', description: `Agora é só mandar para ${collaborator.name}.` })
+    }
+  }
+
+  const sendByEmail = (collaborator: Collaborator) => {
+    const subject = encodeURIComponent(`${user.name} quer a sua resposta para uma pergunta`)
+    const body = encodeURIComponent(inviteText(collaborator))
+
+    window.location.href = `mailto:${collaborator.email}?subject=${subject}&body=${body}`
+  }
+
+  const sendByWhatsApp = (collaborator: Collaborator) =>
+    window.open(`https://wa.me/?text=${encodeURIComponent(inviteText(collaborator))}`, '_blank', 'noopener')
+
+  // Folha de compartilhar do sistema (celular e alguns navegadores): outros apps de mensagem
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
+  const shareNative = (collaborator: Collaborator) =>
+    navigator.share({ text: inviteText(collaborator) }).catch(() => {
+      // Fechou a folha sem escolher: nada a fazer
+    })
+
   const closeInvite = () => {
     setInviting(false)
     setGuestName('')
     setGuestEmail('')
+    setGuestRelation('')
     setCustomMessage(null)
     setError(null)
-    setSent(null)
   }
 
   const invite = async () => {
     try {
-      const collaborator = await inviteCollaborator({ name: guestName, email: guestEmail, questionId, message })
+      const collaborator = await inviteCollaborator({
+        name: guestName,
+        email: guestEmail,
+        relation: guestRelation,
+        questionId,
+        message
+      })
 
       medir('convidar_colaborador', { canal: 'email' })
 
@@ -130,9 +175,18 @@ const ColaboradoresPergunta = ({
       await load()
       setGuestName('')
       setGuestEmail('')
+      setGuestRelation('')
       setCustomMessage(null)
       setError(null)
-      setSent({ name: collaborator.name, copied: await copy(collaborator) })
+      // A mudança no modal é discreta: o toast confirma que o convite saiu.
+      // Se o link não foi copiado, ele aparece no card da pessoa para copiar à mão
+      const copied = await copy(collaborator)
+      const copiedNote = copied ? ' O link também foi copiado.' : ''
+
+      toast({
+        title: `Convite enviado para ${collaborator.name}`,
+        description: `${collaborator.name} vai receber um e-mail com o link para responder.${copiedNote}`
+      })
     } catch (reason) {
       setError((reason as Error).message)
     }
@@ -160,11 +214,11 @@ const ColaboradoresPergunta = ({
         <DialogContent className='bg-cream flex max-h-[calc(100svh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-xl'>
           <div className='flex flex-col gap-2 px-6 pt-6 pr-14 pb-2 sm:px-8 sm:pt-8 sm:pr-14'>
             <DialogTitle className={overlayTitleClassName}>
-              {people.length > 0 ? 'Outras lembranças' : 'Convidar para responder'}
+              {people.length > 0 ? 'Outras respostas' : 'Convidar para responder'}
             </DialogTitle>
             <DialogDescription className={overlayDescriptionClassName}>
-              Convide alguém para contar a versão dele ou dela desta lembrança. A pessoa responde pelo próprio link e
-              nunca vê a sua resposta.
+              Convide alguém para responder essa pergunta. A pessoa responde pelo próprio link e nunca vê a sua
+              resposta.
             </DialogDescription>
           </div>
 
@@ -175,99 +229,117 @@ const ColaboradoresPergunta = ({
                   const contribution = contributions.find(item => item.collaboratorId === collaborator.id)
                   const hasAccess = collaborator.questionIds.includes(questionId)
                   const hasText = Boolean(contribution?.text.trim())
+                  // Só a situação: a resposta em si se lê e se aprova na tela da pergunta, abaixo da sua
                   const status = !hasAccess
                     ? 'Sem acesso a esta pergunta'
-                    : !hasText
-                      ? 'Aguardando resposta'
-                      : contribution?.approved
-                        ? 'No livro'
-                        : 'Aguardando a sua aprovação'
+                    : hasText && !contribution?.revisionRequest
+                      ? 'Já respondeu'
+                      : 'Aguardando resposta'
+                  // Quem já respondeu fica só com a tag: reenviar e remover não fazem mais sentido aqui,
+                  // e a resposta se lê, aprova ou apaga na aba da pessoa, no cartão da pergunta
+                  const answered = status === 'Já respondeu'
 
                   return (
-                    <li key={collaborator.id} className='border-border flex flex-col gap-3 rounded-2xl border p-5'>
-                      <div className='flex flex-wrap items-baseline justify-between gap-2'>
-                        <span className='font-medium'>{collaborator.name}</span>
-                        <span
-                          className={cn(
-                            'text-xs',
-                            contribution?.approved && hasText ? 'font-medium' : 'text-muted-foreground'
-                          )}
-                        >
-                          {status}
-                        </span>
-                      </div>
-
-                      {hasText && (
-                        <p className='font-heading bg-sand rounded-xl p-4 text-base leading-relaxed whitespace-pre-line'>
-                          {contribution?.text}
-                        </p>
+                    <li
+                      key={collaborator.id}
+                      className={cn(
+                        'border-border flex flex-col gap-3 rounded-2xl border py-2 pl-5 [&>*:not(:first-child)]:mr-3 [&>*:not(:first-child):last-child]:mb-3',
+                        answered ? 'pr-4' : 'pr-2'
                       )}
+                    >
+                      {/* Uma linha: nome, situação e as ações em ícones. No celular, a situação desce para baixo do nome */}
+                      <div className='flex min-h-9 items-center gap-2'>
+                        <div className='flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2'>
+                          <span className='max-w-full truncate sm:flex-1'>
+                            <span className='font-medium'>{collaborator.name}</span>
+                            {collaborator.relation && (
+                              <span className='text-muted-foreground'> · {collaborator.relation}</span>
+                            )}
+                          </span>
+                          <span
+                            className={cn(
+                              'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+                              statusClassName[status]
+                            )}
+                          >
+                            {status}
+                          </span>
+                        </div>
 
-                      <div className='text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-2 text-xs'>
-                        {contribution && hasText && !contribution.approved && (
-                          <Button
-                            type='button'
-                            variant='honey'
-                            size='md'
-                            onClick={() =>
-                              setContributionApproval(contribution.id, true).then(() => {
-                                medir('aprovar_contribuicao', { aprovada: 'sim' })
+                        {hasAccess && !answered && (
+                          <DropdownMenu>
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <DropdownMenuTrigger
+                                    aria-label={`Enviar o convite para ${collaborator.name}`}
+                                    className={cn(iconButtonClassName, 'data-popup-open:bg-sand')}
+                                  />
+                                }
+                              >
+                                <SendIcon strokeWidth={1.75} />
+                              </TooltipTrigger>
+                              <TooltipContent>Enviar convite</TooltipContent>
+                            </Tooltip>
+                            <DropdownMenuContent align='end' className='w-auto min-w-48'>
+                              <DropdownMenuItem onClick={() => copyFromMenu(collaborator)}>
+                                <LinkIcon />
+                                Copiar link
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => sendByEmail(collaborator)}>
+                                <MailIcon />
+                                Enviar por e-mail
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => sendByWhatsApp(collaborator)}>
+                                <MessageCircleIcon />
+                                Enviar pelo WhatsApp
+                              </DropdownMenuItem>
+                              {canShare && (
+                                <DropdownMenuItem onClick={() => shareNative(collaborator)}>
+                                  <Share2Icon />
+                                  Mais opções
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
 
-                                return load()
-                              })
-                            }
-                          >
-                            Aprovar e incluir no livro
-                          </Button>
-                        )}
-                        {contribution?.approved && hasText && (
-                          <button
-                            type='button'
-                            onClick={() =>
-                              setContributionApproval(contribution.id, false).then(() => {
-                                medir('aprovar_contribuicao', { aprovada: 'nao' })
-
-                                return load()
-                              })
-                            }
-                            className={actionClassName}
-                          >
-                            Tirar do livro
-                          </button>
-                        )}
-                        {hasAccess && (
-                          <button type='button' onClick={() => copy(collaborator)} className={actionClassName}>
-                            {copied === collaborator.id ? 'Copiado!' : 'Copiar link'}
-                          </button>
-                        )}
-                        {contribution && (
-                          <button
-                            type='button'
-                            onClick={() =>
-                              confirmThen(`apagar-${contribution.id}`, () => deleteContribution(contribution.id))
-                            }
-                            className={`${actionClassName} hover:text-destructive`}
-                          >
-                            {confirming === `apagar-${contribution.id}`
-                              ? 'Clique de novo para apagar'
-                              : 'Apagar resposta'}
-                          </button>
-                        )}
-                        {hasAccess && (
-                          <button
-                            type='button'
-                            onClick={() =>
-                              confirmThen(`remover-${collaborator.id}`, () =>
-                                removeCollaboratorFromQuestion(collaborator.id, questionId)
-                              )
-                            }
-                            className={`${actionClassName} hover:text-destructive`}
-                          >
-                            {confirming === `remover-${collaborator.id}`
-                              ? 'Clique de novo para remover'
-                              : 'Remover desta pergunta'}
-                          </button>
-                        )}
+                        {/* Remover pede um segundo clique: o ícone vira um botão escrito */}
+                        {hasAccess &&
+                          !answered &&
+                          (confirming === `remover-${collaborator.id}` ? (
+                            <button
+                              type='button'
+                              onClick={() =>
+                                confirmThen(`remover-${collaborator.id}`, () =>
+                                  removeCollaboratorFromQuestion(collaborator.id, questionId)
+                                )
+                              }
+                              className='bg-destructive/10 text-destructive h-9 shrink-0 cursor-pointer rounded-full px-3 text-xs font-medium'
+                            >
+                              Remover
+                            </button>
+                          ) : (
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <button
+                                    type='button'
+                                    aria-label={`Remover ${collaborator.name} desta pergunta`}
+                                    onClick={() =>
+                                      confirmThen(`remover-${collaborator.id}`, () =>
+                                        removeCollaboratorFromQuestion(collaborator.id, questionId)
+                                      )
+                                    }
+                                    className={cn(iconButtonClassName, 'hover:text-destructive')}
+                                  />
+                                }
+                              >
+                                <UserMinusIcon strokeWidth={1.75} />
+                              </TooltipTrigger>
+                              <TooltipContent>Remover desta pergunta</TooltipContent>
+                            </Tooltip>
+                          ))}
                       </div>
 
                       {visibleLink === collaborator.id && (
@@ -283,15 +355,6 @@ const ColaboradoresPergunta = ({
                   )
                 })}
               </ul>
-            )}
-
-            {sent && (
-              <p role='status' className='text-muted-foreground text-sm'>
-                Convite enviado para {sent.name}.{' '}
-                {sent.copied
-                  ? 'O link também foi copiado, caso queira mandar por mensagem.'
-                  : 'Se quiser mandar por mensagem, copie o link no card acima.'}
-              </p>
             )}
 
             {people.length > 0 && (
@@ -330,7 +393,19 @@ const ColaboradoresPergunta = ({
                     required
                   />
                 </div>
+                {/* Quem é: no livro, a resposta aparece como "Resposta de Bia, mãe do Moreno" */}
                 <div className='flex flex-col gap-2'>
+                  <Label htmlFor={`colaborador-quem-${questionId}`}>Quem é</Label>
+                  <Input
+                    id={`colaborador-quem-${questionId}`}
+                    value={guestRelation}
+                    onChange={event => setGuestRelation(event.target.value)}
+                    placeholder={`Ex.: mãe ${authorOf}`}
+                    maxLength={60}
+                    required
+                  />
+                </div>
+                <div className='flex flex-col gap-2 sm:col-span-2'>
                   <Label htmlFor={`colaborador-email-${questionId}`}>E-mail</Label>
                   <Input
                     id={`colaborador-email-${questionId}`}
@@ -361,9 +436,6 @@ const ColaboradoresPergunta = ({
                   required
                   className='field-sizing-content min-h-40'
                 />
-                <p className='text-muted-foreground text-xs'>
-                  Já escrevemos uma mensagem para você. Mude o que quiser.
-                </p>
               </div>
               {error && <p className='text-destructive text-sm'>{error}</p>}
             </form>
@@ -378,7 +450,7 @@ const ColaboradoresPergunta = ({
               type='submit'
               form={`convite-${questionId}`}
               variant='honey'
-              disabled={!guestName.trim() || !isValidEmail(guestEmail)}
+              disabled={!guestName.trim() || !guestRelation.trim() || !isValidEmail(guestEmail)}
               size='md'
             >
               Enviar convite

@@ -66,7 +66,7 @@ const Hero = () => {
                   nativeButton={false}
                   variant='outline'
                   size='cta'
-                  className='lg:border-white lg:bg-transparent lg:text-white lg:hover:bg-white/10 lg:hover:text-white'
+                  className='lg:border-white/70 lg:bg-white/15 lg:text-white lg:backdrop-blur-md lg:hover:bg-white/25 lg:hover:text-white'
                 >
                   Como funciona
                 </Button>

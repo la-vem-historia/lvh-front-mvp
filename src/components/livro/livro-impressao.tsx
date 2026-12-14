@@ -19,6 +19,7 @@ import { DEFAULT_PAPER, PAPER_COLORS } from '@/lib/lvh/paper'
 import type { Book } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
 import { medir } from '@/lib/medir'
+import { carregarFontesDoLivro } from '@/lib/lvh/fontes-do-livro'
 
 const FORMAT = PAGE_FORMATS.print
 // Na impressão, a página lógica (440px) ocupa os 148 mm da folha A5
@@ -270,7 +271,7 @@ const LivroImpressao = () => {
 
     let active = true
 
-    document.fonts.ready.then(() => {
+    carregarFontesDoLivro().then(() => {
       if (active && measureRef.current) setLayout(paginate(book, measureRef.current, FORMAT))
     })
 
@@ -359,6 +360,7 @@ const LivroImpressao = () => {
           audioLinks={links}
           paperColor={colorOf(paperOption)}
           photoSlots={photoOption.value === 'colar'}
+          coverPlaceholder={photoOption.value === 'colar'}
         />
       </div>
     )

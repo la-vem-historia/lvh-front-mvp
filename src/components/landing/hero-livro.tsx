@@ -177,7 +177,7 @@ const HeroLivro = () => {
           >
             <PlayMark className='size-[13cqw]' />
             <div className='flex min-w-0 flex-1 flex-col gap-[2cqw]'>
-              <span className='font-heading text-[5.2cqw] text-page-muted italic'>A voz de Maria · 1:24</span>
+              <span className='font-heading text-[5.2cqw] text-page-muted italic'>A voz de Maria · 0:08</span>
               <span className='h-[7cqw] text-[#b9ab8f]'>
                 <Waveform />
               </span>
@@ -228,7 +228,7 @@ const HeroLivro = () => {
               <div className='flex items-center gap-[3cqw] border-y border-page-line py-[3cqw]'>
                 <PlayMark className='size-[11cqw]' />
                 <div className='flex min-w-0 flex-1 flex-col gap-[1.5cqw]'>
-                  <span className='font-heading text-[4.2cqw] text-page-muted italic'>A voz de Maria · 1:24</span>
+                  <span className='font-heading text-[4.2cqw] text-page-muted italic'>A voz de Maria · 0:08</span>
                   <span className='h-[5.5cqw] text-[#c9bda4]'>
                     <Waveform />
                   </span>

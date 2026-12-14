@@ -18,6 +18,8 @@ import { EXTRA_SLOT_PRICE, PLAN_PRICES, formatBRL } from '@/lib/lvh/precos'
 import { overlayDescriptionClassName, overlayTitleClassName } from '@/components/app/page-heading'
 
 import { medir } from '@/lib/medir'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
+import { cn } from '@/lib/utils'
 
 const reveal = {
   fade: true,
@@ -32,7 +34,7 @@ const questions = [
   {
     question: 'Preciso saber escrever bem?',
     answer:
-      'Não. Cada pergunta puxa uma lembrança de cada vez, e você responde do seu jeito, como se estivesse contando para alguém. Se preferir falar, use o ditado ou grave a sua voz.'
+      'Não. Cada pergunta puxa uma lembrança de cada vez, e você responde do seu jeito, como se estivesse contando para alguém. Se preferir falar, use o ditado: você fala e o texto aparece sozinho.'
   },
   {
     question: 'Como funcionam as perguntas?',
@@ -42,7 +44,7 @@ const questions = [
   {
     question: 'Posso responder falando, em vez de escrever?',
     answer:
-      'Pode. Você dita e o texto aparece sozinho, ou grava a sua voz. A gravação fica junto da resposta e toca dentro do livro, para a família ouvir a história contada por você.'
+      'Pode. Você dita e o texto aparece sozinho na resposta. E ainda grava áudios curtos, de até 10 segundos, para o que a voz diz melhor do que a escrita: uma palavra difícil, uma cantiga, o jeito de chamar alguém. O áudio toca dentro do livro, para a família ouvir você.'
   },
   {
     question: 'Onde dá para ler o livro?',
@@ -62,7 +64,7 @@ const questions = [
   {
     question: 'A família pode ajudar a contar?',
     answer:
-      'Pode. Convide um irmão, um filho ou um amigo para responder uma pergunta com a versão dele. A pessoa nunca vê a sua resposta, e a lembrança dela só entra no livro depois que você aprovar.'
+      'Pode. Convide um irmão, um filho ou um amigo para responder uma pergunta também. A pessoa nunca vê a sua resposta, e a dela só entra no livro depois que você aprovar.'
   },
   {
     question: 'Dá para ter o livro impresso?',
@@ -245,7 +247,10 @@ const Duvidas = () => {
             <button
               type='button'
               onClick={() => setContactOpen(true)}
-              className='group text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2 text-base transition-colors'
+              className={cn(
+                'group text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2 text-base transition-colors',
+                alvoDeToqueClassName
+              )}
             >
               Ainda com dúvida?
               <span className='text-foreground underline underline-offset-4'>Fale com a gente</span>

@@ -33,7 +33,7 @@ export type GiftMonths = (typeof GIFT_OPTIONS)[number]['months']
 // "1 mês", "6 meses"
 export const monthsLabel = (months: number) => (months === 1 ? '1 mês' : `${months} meses`)
 
-// A opção que leva o selo de mais escolhida e vem marcada por padrão
+// A opção que leva o selo de recomendada e vem marcada por padrão
 export const FEATURED_MONTHS: GiftMonths = 6
 
 // Lê o ?meses= da URL, vindo da escolha feita na landing

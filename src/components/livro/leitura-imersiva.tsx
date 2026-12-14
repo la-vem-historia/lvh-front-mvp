@@ -12,6 +12,7 @@ import { LIGHTS_MS, NIGHT_LAMP, NIGHT_ROOM, NIGHT_SHADOW, NIGHT_SURFACE } from '
 
 import type { Book } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 // Preferências de quem lê, guardadas só neste navegador
 const NOITE_KEY = 'lvh:leitura-noite'
@@ -290,6 +291,7 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
                           onClick={toggleVirada}
                           className={cn(
                             'relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-default disabled:opacity-40',
+                            alvoDeToqueClassName,
                             animate ? 'bg-honey' : 'bg-white/20'
                           )}
                         >

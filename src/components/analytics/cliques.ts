@@ -1,10 +1,12 @@
 import { medir } from '@/lib/medir'
 
-// Cliques do site medidos num lugar só, sem mexer em cada botão: os links para criar conta, comprar ou resgatar
-// presente (cta_click) e as perguntas da seção de dúvidas (abrir_duvida)
+// Cliques do site medidos num lugar só, sem mexer em cada botão: os links para criar conta, voltar ao app, comprar ou
+// resgatar presente (cta_click) e as perguntas da seção de dúvidas (abrir_duvida)
 
 const destinoDo = (href: string) => {
   if (href.startsWith('/entrar?modo=criar')) return 'criar_conta'
+  // Quem já entrou volta ao app pelo menu da landing
+  if (href === '/app') return 'app'
   if (href.startsWith('/presente/resgatar')) return 'resgatar'
   if (href === '/presente' || href.startsWith('/presente?')) return 'presente'
 
