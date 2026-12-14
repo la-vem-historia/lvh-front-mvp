@@ -28,7 +28,7 @@ const ResumoPagamento = () => (
   <div className='bg-sand flex flex-col gap-5 rounded-2xl p-6 text-sm'>
     <div className='flex flex-col gap-1'>
       <span className='text-xs font-medium uppercase'>Resumo</span>
-      <h2 className='font-heading text-2xl'>Como o pagamento funciona</h2>
+      <h2 className='font-heading text-2xl max-md:text-xl'>Como o pagamento funciona</h2>
     </div>
 
     <Block Icon={ArrowUpRightIcon} title='Quando vamos ao provedor'>

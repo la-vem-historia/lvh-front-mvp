@@ -70,7 +70,7 @@ const EmailPreview = ({ user, reminder }: { user: User; reminder: EmailReminder 
         {question ? (
           <>
             <p className='text-base'>Oi, {user.name.split(' ')[0]}. A pergunta desta semana é:</p>
-            <p className='font-heading text-2xl text-pretty'>{question.text}</p>
+            <p className='font-heading text-2xl text-pretty max-md:text-xl'>{question.text}</p>
             <div className='flex flex-wrap items-center gap-3'>
               <Button
                 render={<Link href={`/app/pergunta/${question.id}`} />}

@@ -157,7 +157,7 @@ const Assinatura = ({ checkoutId, checkoutCanceled }: { checkoutId?: string; che
   const subscriber = isSubscriber(access)
 
   return (
-    <div className='mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-10 sm:px-6 lg:px-16 lg:py-16'>
+    <div className='mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-10 max-md:gap-8 max-md:py-8 sm:px-6 lg:px-16 lg:py-16'>
       <h1 className={pageTitleClassName}>Assinatura</h1>
 
       {checkoutId && <RetornoCheckout checkoutId={checkoutId} canceled={Boolean(checkoutCanceled)} />}
