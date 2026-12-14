@@ -8,6 +8,8 @@ import type { Navigation } from '@/components/shadcn-studio/blocks/hero-navigati
 import Rodape from '@/components/landing/rodape'
 
 import type { Pessoa } from '@/lib/lvh/perguntas-publicas'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
+import { cn } from '@/lib/utils'
 
 // Fora da home, o menu leva de volta para as seções da landing
 const navigationData: Navigation[] = [
@@ -35,7 +37,10 @@ export const Trilha = ({ itens }: { itens: { nome: string; href?: string }[] }) 
         <li key={item.nome} className='flex items-center gap-2'>
           {index > 0 && <span aria-hidden='true'>/</span>}
           {item.href ? (
-            <Link href={item.href} className='hover:text-foreground underline-offset-4 transition-colors hover:underline'>
+            <Link
+              href={item.href}
+              className={cn('hover:text-foreground underline-offset-4 transition-colors hover:underline', alvoDeToqueClassName)}
+            >
               {item.nome}
             </Link>
           ) : (

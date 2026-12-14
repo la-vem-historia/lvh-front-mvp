@@ -7,6 +7,7 @@ import { useUpdateUser, useUser } from '@/components/app/session'
 import { DEFAULT_PAPER, PAPER_COLORS, PAPER_TYPES, paperStyle } from '@/lib/lvh/paper'
 import type { Paper, PaperColor, PaperType } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 const COLORS = Object.keys(PAPER_COLORS) as PaperColor[]
 const TYPES = Object.keys(PAPER_TYPES) as PaperType[]
@@ -129,6 +130,7 @@ export const AnswerPaperSettings = () => {
           onClick={() => save(followsBook ? bookPaper : undefined)}
           className={cn(
             'focus-visible:ring-ring/50 relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors outline-none focus-visible:ring-3',
+            alvoDeToqueClassName,
             followsBook ? 'bg-moss' : 'bg-stone'
           )}
         >

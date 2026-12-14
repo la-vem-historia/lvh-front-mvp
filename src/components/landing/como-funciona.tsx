@@ -171,7 +171,7 @@ const PassosCarrossel = () => {
         ))}
       </div>
 
-      <div className='flex justify-center gap-1.5'>
+      <div className='flex justify-center gap-1.5 max-md:gap-0'>
         {steps.map((step, index) => (
           <button
             key={step.title}
@@ -179,7 +179,7 @@ const PassosCarrossel = () => {
             aria-label={`Ir para o passo ${index + 1}: ${step.title}`}
             aria-current={index === atual ? 'step' : undefined}
             onClick={() => irPara(index)}
-            className='cursor-pointer py-2'
+            className='cursor-pointer py-2 max-md:flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center max-md:py-0'
           >
             <span
               className={cn(

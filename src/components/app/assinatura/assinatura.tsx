@@ -18,6 +18,7 @@ import { formatPrice } from '@/lib/lvh/livros'
 import { formatGiftDate } from '@/lib/lvh/presente'
 import type { Billing } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
@@ -109,7 +110,10 @@ const CodigoPresente = ({ onChange }: { onChange: () => void }) => {
         aria-expanded={open}
         aria-controls='codigo-presente-campo'
         onClick={() => setOpen(value => !value)}
-        className='text-foreground hover:text-foreground/70 flex w-fit cursor-pointer items-center gap-1.5 text-sm font-medium underline underline-offset-4 transition-colors'
+        className={cn(
+          'text-foreground hover:text-foreground/70 flex w-fit cursor-pointer items-center gap-1.5 text-sm font-medium underline underline-offset-4 transition-colors',
+          alvoDeToqueClassName
+        )}
       >
         Ganhou de presente? Resgatar código
         <ChevronDownIcon

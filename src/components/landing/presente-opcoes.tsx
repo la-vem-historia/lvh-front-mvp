@@ -15,6 +15,7 @@ import {
   type GiftMonths
 } from '@/lib/lvh/presente'
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 // As três opções já escolhíveis na landing: o botão leva para a compra com a opção marcada
 const PresenteOpcoes = ({ months, onChange }: { months: GiftMonths; onChange: (months: GiftMonths) => void }) => {
@@ -66,7 +67,10 @@ const PresenteOpcoes = ({ months, onChange }: { months: GiftMonths; onChange: (m
         </Button>
         <Link
           href='/presente/resgatar'
-          className='text-muted-foreground hover:text-foreground text-sm underline underline-offset-4 transition-colors'
+          className={cn(
+            'text-muted-foreground hover:text-foreground text-sm underline underline-offset-4 transition-colors',
+            alvoDeToqueClassName
+          )}
         >
           Ganhou um presente? Resgate o seu código
         </Link>

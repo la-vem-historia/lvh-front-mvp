@@ -18,6 +18,8 @@ import { EXTRA_SLOT_PRICE, PLAN_PRICES, formatBRL } from '@/lib/lvh/precos'
 import { overlayDescriptionClassName, overlayTitleClassName } from '@/components/app/page-heading'
 
 import { medir } from '@/lib/medir'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
+import { cn } from '@/lib/utils'
 
 const reveal = {
   fade: true,
@@ -245,7 +247,10 @@ const Duvidas = () => {
             <button
               type='button'
               onClick={() => setContactOpen(true)}
-              className='group text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2 text-base transition-colors'
+              className={cn(
+                'group text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2 text-base transition-colors',
+                alvoDeToqueClassName
+              )}
             >
               Ainda com dúvida?
               <span className='text-foreground underline underline-offset-4'>Fale com a gente</span>

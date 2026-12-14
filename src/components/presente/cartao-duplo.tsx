@@ -6,6 +6,7 @@ import CartaoFrente from '@/components/presente/cartao-frente'
 import CartaoVerso from '@/components/presente/cartao-verso'
 
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 type CartaoDuploProps = {
   recipientName?: string
@@ -61,6 +62,7 @@ const CartaoDuplo = ({ className, ...card }: CartaoDuploProps) => {
             onClick={() => setLado(option)}
             className={cn(
               'h-9 cursor-pointer rounded-full px-5 text-sm font-medium capitalize transition-colors',
+              alvoDeToqueClassName,
               lado === option ? 'bg-moss text-cream' : 'text-foreground/75 hover:text-foreground'
             )}
           >
