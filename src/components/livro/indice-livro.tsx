@@ -100,10 +100,12 @@ const IndiceLivro = ({ pages, current, onJump, onClose }: IndiceLivroProps) => {
   }, [])
 
   return (
+    // No celular, o painel vai de ponta a ponta com 16px de cada lado, logo abaixo dos controles. A busca usa 16px
+    // de letra: com menos, o iPhone dá zoom na tela ao tocar no campo
     <div
       role='dialog'
       aria-label='Índice do livro'
-      className='pointer-events-auto absolute top-16 right-3 z-20 flex max-h-[calc(100%-5rem)] w-[22rem] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-3xl bg-night/92 text-white shadow-[0_24px_60px_-20px_rgb(0_0_0/0.7)] backdrop-blur-xl sm:top-[8.5rem] sm:right-5 sm:max-h-[calc(100%-10.5rem)]'
+      className='pointer-events-auto absolute top-16 right-3 z-20 flex max-h-[calc(100%-5rem)] w-[22rem] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-3xl bg-night/92 text-white shadow-[0_24px_60px_-20px_rgb(0_0_0/0.7)] backdrop-blur-xl sm:top-[8.5rem] sm:right-5 sm:max-h-[calc(100%-10.5rem)] max-sm:inset-x-4 max-sm:top-20 max-sm:w-auto max-sm:max-w-none max-sm:max-h-[calc(100%-6rem)]'
       onKeyDown={event => {
         // Esc fecha só o índice, sem fechar o livro
         if (event.key === 'Escape') {
@@ -122,7 +124,7 @@ const IndiceLivro = ({ pages, current, onJump, onClose }: IndiceLivroProps) => {
             onChange={event => setQuery(event.target.value)}
             placeholder='Buscar no livro'
             aria-label='Buscar no livro'
-            className='min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/50 [&::-webkit-search-cancel-button]:hidden'
+            className='min-w-0 flex-1 bg-transparent text-sm outline-none max-md:text-base placeholder:text-white/50 [&::-webkit-search-cancel-button]:hidden'
           />
         </label>
         <button
