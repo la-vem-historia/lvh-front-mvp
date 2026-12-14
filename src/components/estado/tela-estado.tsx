@@ -14,7 +14,7 @@ export function TelaEstado({ titulo, texto, children }: { titulo: string; texto?
         </Link>
       </header>
       <main className='mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-6 px-4 pb-24 text-center'>
-        <h1 className='font-heading text-display text-balance'>{titulo}</h1>
+        <h1 className='font-heading text-display text-balance max-md:text-[1.625rem] max-md:leading-[1.25]'>{titulo}</h1>
         {texto && <p className='text-muted-foreground text-base text-pretty'>{texto}</p>}
         {children}
       </main>

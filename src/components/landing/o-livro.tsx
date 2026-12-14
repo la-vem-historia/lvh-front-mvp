@@ -30,7 +30,7 @@ const details = [
 const OLivro = () => {
   return (
     <section id='o-livro' className='bg-paper scroll-mt-24'>
-      <div className='mx-auto grid max-w-7xl gap-16 px-4 py-24 max-md:gap-10 max-md:py-16 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-16 lg:py-32'>
+      <div className='mx-auto grid max-w-7xl gap-16 px-4 py-24 max-md:gap-10 max-md:py-12 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-16 lg:py-32'>
         {/* O livro de verdade, num card como o hero: as capas em cada cor, o livro aberto e o modo noite, se alternando */}
         <MotionPreset {...reveal} className='flex items-center lg:col-span-6'>
           <LivroFotos className='bg-cream aspect-square w-full rounded-2xl max-md:aspect-[4/3]' />
@@ -42,7 +42,7 @@ const OLivro = () => {
             <WordsReveal
               as='h2'
               text='Um livro de verdade, para ler em qualquer tela.'
-              className='font-heading text-display'
+              className='font-heading text-display max-md:text-[1.625rem] max-md:leading-[1.25]'
             />
             <p className='text-muted-foreground text-base text-pretty'>
               Nada de arquivo esquecido no computador. O que você conta vira um livro digital, com capa, sumário e
