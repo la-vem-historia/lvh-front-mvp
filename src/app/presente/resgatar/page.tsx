@@ -13,7 +13,7 @@ export default async function ResgatarPage({ searchParams }: PageProps<'/present
   return (
     <div className='flex min-h-svh flex-col'>
       <PresenteHeader />
-      <main className='mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-10 sm:px-6'>
+      <main className='mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-10 max-md:py-8 sm:px-6'>
         <ResgatarCodigo initialCode={typeof codigo === 'string' ? codigo : ''} />
       </main>
     </div>
