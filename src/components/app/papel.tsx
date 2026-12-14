@@ -119,7 +119,7 @@ export const AnswerPaperSettings = () => {
 
       <div className='flex items-center justify-between gap-4'>
         <span id={labelId} className='flex flex-col gap-0.5'>
-          <span className='text-base font-medium'>Igual ao papel do livro</span>
+          <span className='text-base font-medium max-md:text-sm'>Igual ao papel do livro</span>
           <span className='text-muted-foreground text-sm'>{paperLabel(bookPaper)}</span>
         </span>
         <button
