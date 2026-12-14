@@ -1,17 +1,22 @@
 'use client'
 
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 
-import { ArrowRightIcon, PlusIcon } from 'lucide-react'
+import { ArrowRightIcon, CircleCheckIcon, PlusIcon } from 'lucide-react'
 
+import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { MotionPreset } from '@/components/ui/motion-preset'
+import { Textarea } from '@/components/ui/textarea'
 import { WordsReveal } from '@/components/landing/motion'
 import { CONTACT_EMAIL, questions } from '@/components/landing/perguntas-frequentes'
-import FormularioContato from '@/components/contato/formulario-contato'
 import { overlayDescriptionClassName, overlayTitleClassName } from '@/components/app/page-heading'
 
+import { medir } from '@/lib/medir'
 import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 import { cn } from '@/lib/utils'
 
@@ -19,6 +24,84 @@ const reveal = {
   fade: true,
   slide: { direction: 'down' as const, offset: 24 },
   transition: { duration: 0.6, ease: 'easeOut' as const }
+}
+
+// Formulário de dúvidas: guarda a mensagem em /api/contato, e a equipe responde por e-mail
+const Contato = () => {
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [error, setError] = useState<string | null>(null)
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    const data = Object.fromEntries(new FormData(event.currentTarget))
+
+    setStatus('sending')
+    setError(null)
+
+    try {
+      const response = await fetch('/api/contato', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+
+      if (!response.ok) {
+        const body = await response.json().catch(() => null)
+
+        throw new Error(body?.error ?? 'Não conseguimos enviar agora.')
+      }
+
+      setStatus('sent')
+      medir('generate_lead', { origem: 'duvidas' })
+    } catch (reason) {
+      setError((reason as Error).message)
+      setStatus('error')
+    }
+  }
+
+  if (status === 'sent') {
+    return (
+      <div role='status' className='flex items-start gap-3'>
+        <CircleCheckIcon aria-hidden='true' className='fill-moss text-cream mt-0.5 size-6 shrink-0' />
+        <div className='flex flex-col gap-1'>
+          <p className='font-heading text-xl'>Recebemos a sua dúvida.</p>
+          <p className='text-muted-foreground text-sm text-pretty'>
+            Vamos responder no e-mail que você deixou. Obrigado por escrever.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
+      <div className='grid gap-4 sm:grid-cols-2'>
+        <div className='flex flex-col gap-2'>
+          <Label htmlFor='contato-nome'>Nome</Label>
+          <Input id='contato-nome' name='name' autoComplete='name' maxLength={120} required />
+        </div>
+        <div className='flex flex-col gap-2'>
+          <Label htmlFor='contato-email'>E-mail</Label>
+          <Input id='contato-email' name='email' type='email' autoComplete='email' maxLength={254} required />
+        </div>
+      </div>
+      <div className='flex flex-col gap-2'>
+        <Label htmlFor='contato-mensagem'>Sua dúvida</Label>
+        <Textarea id='contato-mensagem' name='message' required minLength={5} maxLength={4000} rows={4} />
+      </div>
+      {/* Isca para robôs: fica escondida e quem preenche é descartado em silêncio */}
+      <input type='text' name='site' tabIndex={-1} autoComplete='off' aria-hidden='true' className='hidden' />
+      {error && (
+        <p role='alert' className='text-destructive text-sm'>
+          {error}
+        </p>
+      )}
+      <Button type='submit' variant='honey' size='cta' disabled={status === 'sending'} className='w-full sm:w-fit'>
+        {status === 'sending' ? 'Enviando…' : 'Enviar dúvida'}
+      </Button>
+    </form>
+  )
 }
 
 // As mesmas perguntas e respostas em dados estruturados, para os buscadores entenderem o FAQ
@@ -107,7 +190,7 @@ const Duvidas = () => {
               .
             </DialogDescription>
           </div>
-          <FormularioContato origem='duvidas' />
+          <Contato />
         </DialogContent>
       </Dialog>
     </section>

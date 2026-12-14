@@ -12,6 +12,7 @@ const MAX_IMAGES = 4
 const MAX_MESSAGE = 5000
 
 const KIND_LABELS: Record<string, string> = {
+  duvida: 'Dúvida',
   problema: 'Algo não funcionou',
   ideia: 'Ideia',
   elogio: 'Elogio',
@@ -62,6 +63,11 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Escreva algo, grave um áudio ou anexe uma imagem.' }, { status: 400 })
   }
 
+  // Dúvida precisa de resposta: sem e-mail, não há para onde responder
+  if (kind === KIND_LABELS.duvida && !email) {
+    return Response.json({ error: 'Deixe o seu e-mail para receber a resposta.' }, { status: 400 })
+  }
+
   if (email && !EMAIL_PATTERN.test(email)) {
     return Response.json({ error: 'Confira o e-mail ou deixe o campo vazio.' }, { status: 400 })
   }
@@ -102,7 +108,8 @@ export async function POST(request: Request) {
   const sentAt = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
   const who = name || email || 'Alguém sem nome'
   const preview = message.replace(/\s+/g, ' ').slice(0, 60)
-  const subject = `Feedback${kind ? ` (${kind.toLowerCase()})` : ''} de ${who}${preview ? `: ${preview}${message.length > 60 ? '…' : ''}` : ''}`
+  const label = kind === KIND_LABELS.duvida ? 'Dúvida' : `Feedback${kind ? ` (${kind.toLowerCase()})` : ''}`
+  const subject = `${label} de ${who}${preview ? `: ${preview}${message.length > 60 ? '…' : ''}` : ''}`
 
   // No computador, sem a chave do Resend, o envio funciona de mentira e aparece no terminal
   if (!apiKey || !to.length) {

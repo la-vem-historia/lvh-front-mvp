@@ -1,17 +1,16 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { PlusIcon, SearchIcon } from 'lucide-react'
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
-import FormularioContato from '@/components/contato/formulario-contato'
+import FeedbackForm from '@/components/feedback/feedback-form'
 import { CONTACT_EMAIL } from '@/components/landing/perguntas-frequentes'
 import { Trilha } from '@/components/perguntas/pagina'
 import { assuntos } from '@/components/ajuda/perguntas-ajuda'
 
-import { getCurrentUser } from '@/lib/lvh/api'
 import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 import { cn } from '@/lib/utils'
 
@@ -22,22 +21,8 @@ const normalizar = (texto: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
-// Quem chega logado (a Ajuda abre pelo menu do app) já encontra o nome e o e-mail no formulário
-const useConta = () => {
-  const [conta, setConta] = useState<{ nome: string; email: string } | null>(null)
-
-  useEffect(() => {
-    getCurrentUser()
-      .then(user => user && setConta({ nome: user.name, email: user.email }))
-      .catch(() => {})
-  }, [])
-
-  return conta
-}
-
 const Ajuda = () => {
   const [busca, setBusca] = useState('')
-  const conta = useConta()
 
   const palavras = normalizar(busca).split(/\s+/).filter(Boolean)
   const buscando = palavras.length > 0
@@ -153,15 +138,16 @@ const Ajuda = () => {
               Não achou o que procurava?
             </h2>
             <p className='text-muted-foreground text-base text-pretty'>
-              Escreva para a gente e respondemos no seu e-mail. Se preferir, mande para{' '}
+              Escreva para a gente e respondemos no seu e-mail. Um print ou um áudio ajudam a entender. Se preferir,
+              mande para{' '}
               <a href={`mailto:${CONTACT_EMAIL}`} className='text-foreground underline underline-offset-4'>
                 {CONTACT_EMAIL}
               </a>
               .
             </p>
           </div>
-          {/* A chave muda quando a conta chega do navegador, para o formulário nascer já preenchido */}
-          <FormularioContato key={conta?.email ?? 'anonimo'} origem='ajuda' nome={conta?.nome} email={conta?.email} />
+          {/* O mesmo formulário da página /feedback, já em "Tenho uma dúvida". Quem está logado encontra nome e e-mail */}
+          <FeedbackForm naAjuda />
         </div>
       </section>
     </>

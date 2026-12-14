@@ -17,7 +17,7 @@ import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 import { cn } from '@/lib/utils'
 
 // Formulário de feedback: texto, imagens e um áudio, tudo opcional, desde que venha ao menos um.
-// Manda para /api/feedback, que entrega por e-mail para a equipe
+// Manda para /api/feedback, que entrega por e-mail para a equipe. Aparece na página /feedback e no fim da Ajuda
 
 // A Vercel recusa corpos acima de 4,5 MB: as fotos são reduzidas e o áudio é gravado leve para caber com folga
 const MAX_TOTAL_BYTES = 4_000_000
@@ -26,6 +26,7 @@ const MAX_AUDIO_SECONDS = 180
 const MAX_MESSAGE = 5000
 
 const KINDS = [
+  { value: 'duvida', label: 'Tenho uma dúvida' },
   { value: 'problema', label: 'Algo não funcionou' },
   { value: 'ideia', label: 'Tenho uma ideia' },
   { value: 'elogio', label: 'Gostei de algo' },
@@ -142,8 +143,14 @@ const shrinkImage = async (file: File): Promise<Blob | string> => {
 const looksLikeImage = (file: File) =>
   file.type.startsWith('image/') || (file.type === '' && /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name))
 
-const FeedbackForm = () => {
-  const [kind, setKind] = useState<Kind | null>(null)
+type FeedbackFormProps = {
+  // Dentro da página de Ajuda: já começa em "Tenho uma dúvida", conta de onde veio e não leva a pessoa para outra página
+  naAjuda?: boolean
+}
+
+const FeedbackForm = ({ naAjuda = false }: FeedbackFormProps) => {
+  const initialKind: Kind | null = naAjuda ? 'duvida' : null
+  const [kind, setKind] = useState<Kind | null>(initialKind)
   const [message, setMessage] = useState('')
   const [pictures, setPictures] = useState<Picture[]>([])
   const [audio, setAudio] = useState<Recording | null>(null)
@@ -154,6 +161,7 @@ const FeedbackForm = () => {
   const nameRef = useRef<HTMLInputElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
   const urlsRef = useRef<string[]>([])
+  const sentRef = useRef<HTMLDivElement>(null)
 
   const recorder = useFeedbackRecorder(recording => {
     urlsRef.current.push(recording.url)
@@ -167,6 +175,11 @@ const FeedbackForm = () => {
     if (nameRef.current && !nameRef.current.value && user.name) nameRef.current.value = user.name
     if (emailRef.current && !emailRef.current.value && user.email) emailRef.current.value = user.email
   }, [status])
+
+  // Na Ajuda o formulário fica no fim da página: a confirmação aparece onde ele estava, sem pular para o topo
+  useEffect(() => {
+    if (status === 'sent' && naAjuda) sentRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [status, naAjuda])
 
   // Libera as prévias das imagens e do áudio quando a página fecha
   useEffect(() => () => urlsRef.current.forEach(url => URL.revokeObjectURL(url)), [])
@@ -224,7 +237,7 @@ const FeedbackForm = () => {
   }
 
   const reset = () => {
-    setKind(null)
+    setKind(initialKind)
     setMessage('')
     setPictures([])
     setAudio(null)
@@ -262,7 +275,7 @@ const FeedbackForm = () => {
     form.set('message', message.trim())
     if (kind) form.set('kind', kind)
     form.set('page', params.get('de') ?? (document.referrer.startsWith(window.location.origin) ? new URL(document.referrer).pathname : ''))
-    form.set('origin', params.get('origem') ?? params.get('utm_source') ?? '')
+    form.set('origin', naAjuda ? 'ajuda' : (params.get('origem') ?? params.get('utm_source') ?? ''))
     form.set('screen', `${window.innerWidth}×${window.innerHeight}`)
     pictures.forEach((picture, index) => form.append('images', picture.blob, `imagem-${index + 1}.jpg`))
     if (audio) {
@@ -282,7 +295,7 @@ const FeedbackForm = () => {
       }
 
       setStatus('sent')
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      if (!naAjuda) window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (reason) {
       setError((reason as Error).message)
       setStatus('idle')
@@ -293,18 +306,20 @@ const FeedbackForm = () => {
     const back = new URLSearchParams(window.location.search).get('de')
 
     return (
-      <div role='status' className='bg-paper flex flex-col gap-6 rounded-3xl p-6 sm:p-8'>
+      <div ref={sentRef} role='status' className='bg-paper flex flex-col gap-6 rounded-3xl p-6 sm:p-8'>
         <div className='flex items-start gap-3'>
           <CircleCheckIcon aria-hidden='true' className='fill-moss text-cream mt-1 size-7 shrink-0' />
           <div className='flex flex-col gap-1'>
             <p className='font-heading text-2xl'>Recebemos. Muito obrigado!</p>
             <p className='text-muted-foreground text-base text-pretty'>
-              A equipe lê cada mensagem. Se você deixou o e-mail, a resposta chega por lá.
+              {kind === 'duvida'
+                ? 'A equipe lê cada mensagem, e a resposta chega no seu e-mail.'
+                : 'A equipe lê cada mensagem. Se você deixou o e-mail, a resposta chega por lá.'}
             </p>
           </div>
         </div>
         <div className='flex flex-wrap items-center gap-4'>
-          {back?.startsWith('/') && !back.startsWith('//') ? (
+          {naAjuda ? null : back?.startsWith('/') && !back.startsWith('//') ? (
             <Button render={<Link href={back} />} nativeButton={false} variant='honey' size='cta'>
               Voltar para onde eu estava
             </Button>
@@ -365,7 +380,11 @@ const FeedbackForm = () => {
           onPaste={handlePaste}
           maxLength={MAX_MESSAGE}
           rows={6}
-          placeholder='Escreva do seu jeito. Se algo deu errado, conte o que você estava tentando fazer.'
+          placeholder={
+            kind === 'duvida'
+              ? 'Conte a sua dúvida do seu jeito. Se puder, diga em que tela você estava.'
+              : 'Escreva do seu jeito. Se algo deu errado, conte o que você estava tentando fazer.'
+          }
           className={cn(dragging && 'border-moss ring-moss/30 ring-3')}
         />
 
@@ -462,7 +481,8 @@ const FeedbackForm = () => {
 
       <div className='flex flex-col gap-3'>
         <p className='text-sm font-medium'>
-          Quem está falando? <span className='text-muted-foreground font-normal'>(opcional)</span>
+          Quem está falando?{' '}
+          {kind !== 'duvida' && <span className='text-muted-foreground font-normal'>(opcional)</span>}
         </p>
         <div className='grid gap-4 sm:grid-cols-2'>
           <div className='flex flex-col gap-2'>
@@ -473,9 +493,17 @@ const FeedbackForm = () => {
           </div>
           <div className='flex flex-col gap-2'>
             <Label htmlFor='feedback-email' className='text-muted-foreground font-normal'>
-              E-mail, se quiser resposta
+              {kind === 'duvida' ? 'E-mail, para a resposta' : 'E-mail, se quiser resposta'}
             </Label>
-            <Input ref={emailRef} id='feedback-email' name='email' type='email' autoComplete='email' maxLength={254} />
+            <Input
+              ref={emailRef}
+              id='feedback-email'
+              name='email'
+              type='email'
+              autoComplete='email'
+              maxLength={254}
+              required={kind === 'duvida'}
+            />
           </div>
         </div>
       </div>
@@ -490,7 +518,7 @@ const FeedbackForm = () => {
       )}
 
       <Button type='submit' variant='honey' size='cta' disabled={sending} className='w-full sm:w-fit'>
-        {sending ? 'Enviando…' : 'Enviar para a equipe'}
+        {sending ? 'Enviando…' : kind === 'duvida' ? 'Enviar dúvida' : 'Enviar para a equipe'}
       </Button>
     </form>
   )
