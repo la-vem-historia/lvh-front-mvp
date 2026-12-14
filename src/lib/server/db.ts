@@ -1,5 +1,5 @@
 // MongoDB (Atlas) apontado por MONGODB_URI, no database MONGODB_DB (padrão: site).
-// Guarda as mensagens do formulário de dúvidas (contacts) e os contadores do limite de envios por
+// Guarda as mensagens do formulário de contato (contacts) e os contadores do limite de envios por
 // IP (rate_limits). A antiga lista de interessados (leads) continua no banco, mas o site não grava mais nela
 import { MongoClient } from 'mongodb'
 import type { Collection } from 'mongodb'
@@ -8,6 +8,8 @@ export type Contact = {
   name: string
   email: string
   message: string
+  // De onde veio: o FAQ da landing ou a página de Ajuda. Mensagens antigas não têm o campo
+  origem: 'duvidas' | 'ajuda'
   createdAt: Date
 }
 
@@ -67,13 +69,6 @@ export const missingDatabase = () =>
   process.env.NODE_ENV === 'production'
     ? Response.json({ error: 'O site ainda não está ligado a um banco de dados.' }, { status: 503 })
     : null
-
-// Banco fora do ar ou recusando a conexão: registra no log da Vercel e avisa quem enviou
-export const databaseError = (error: unknown) => {
-  console.error('[mongo]', error)
-
-  return Response.json({ error: 'Não conseguimos guardar agora. Tente de novo em instantes.' }, { status: 503 })
-}
 
 // Erro do Mongo quando o índice único barra um valor repetido
 export const isDuplicateKey = (error: unknown) =>

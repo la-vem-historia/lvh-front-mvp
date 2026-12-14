@@ -6,8 +6,10 @@ import Link from 'next/link'
 import {
   BookIcon,
   BookOpenIcon,
+  ArrowUpRightIcon,
   CheckIcon,
   ChevronDownIcon,
+  CircleHelpIcon,
   CreditCardIcon,
   HouseIcon,
   LogOutIcon,
@@ -115,6 +117,16 @@ const accountLinks = [
   { label: 'Configurações', href: '/app/configuracoes', Icon: SettingsIcon }
 ]
 
+// Ajuda: a central de dúvidas e o formulário de contato, numa aba nova, para quem está no meio do livro não sair dele
+const AjudaConteudo = () => (
+  <>
+    <CircleHelpIcon className='size-4' aria-hidden='true' />
+    Ajuda
+    <ArrowUpRightIcon className='text-muted-foreground ml-auto size-3.5' aria-hidden='true' />
+    <span className='sr-only'>(abre em uma nova aba)</span>
+  </>
+)
+
 const useLeave = () => {
   const router = useRouter()
 
@@ -157,6 +169,9 @@ const AccountMenu = ({ active }: { active: boolean }) => {
             {label}
           </DropdownMenuItem>
         ))}
+        <DropdownMenuItem render={<a href='/ajuda' target='_blank' rel='noopener' />} className={itemClassName}>
+          <AjudaConteudo />
+        </DropdownMenuItem>
         <DropdownMenuSeparator className='mx-1.5' />
         <DropdownMenuItem onClick={leave} className={itemClassName}>
           <LogOutIcon className='size-4' aria-hidden='true' />
@@ -301,6 +316,9 @@ const MobileMenu = ({ pathname }: { pathname: string }) => {
                 {label}
               </Link>
             ))}
+            <a href='/ajuda' target='_blank' rel='noopener' onClick={() => setOpen(false)} className={rowClassName}>
+              <AjudaConteudo />
+            </a>
           </nav>
 
           {user.activeBook && (
