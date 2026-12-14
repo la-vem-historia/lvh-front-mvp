@@ -18,12 +18,15 @@ import { getAnswers, getBookmarks, getChapters, getCollaborators, isAnswered, se
 import { getSaudacao, type Saudacao } from '@/lib/lvh/saudacao'
 import type { Answer, Chapter, Question } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 const Painel = () => {
   const user = useUser()
   const [chapters, setChapters] = useState<Chapter[] | null>(null)
   const [answers, setAnswers] = useState<Record<number, Answer>>({})
   const [hideAnswered, setHideAnswered] = useState(false)
+  // No celular, a lista abre com todos os capítulos fechados: o primeiro toque escolhe o capítulo
+  const [celular, setCelular] = useState(false)
   // Aba da lista: todos os capítulos ou só as perguntas marcadas (bookmarks), agrupadas por capítulo
   const [tab, setTab] = useState<'capitulos' | 'bookmarks'>('capitulos')
   // Traço da aba ativa: um só, que desliza de uma aba para a outra. Começa sem transição, para não entrar
@@ -38,6 +41,8 @@ const Painel = () => {
   useEffect(() => {
     Promise.all([getChapters(user), getAnswers(), getCollaborators(), getBookmarks()]).then(
       ([nextChapters, nextAnswers, collaborators, nextBookmarks]) => {
+        // Lido junto com os dados: os capítulos só montam depois, já com o estado inicial certo
+        setCelular(window.matchMedia('(width < 48rem)').matches)
         setChapters(nextChapters)
         setAnswers(nextAnswers)
         setBookmarks(nextBookmarks)
@@ -121,7 +126,7 @@ const Painel = () => {
 
     return (
       <li key={question.id} className='border-border border-t first:border-t-0'>
-        <div className='group hover:bg-sand relative flex items-baseline justify-between gap-6 rounded-xl py-3 transition-colors sm:px-3'>
+        <div className='group hover:bg-sand relative flex items-baseline justify-between gap-6 rounded-xl py-3 transition-colors max-md:gap-5 max-md:px-3 sm:px-3'>
           <Link
             href={`/app/pergunta/${question.id}`}
             className={cn(
@@ -141,10 +146,11 @@ const Painel = () => {
                 aria-pressed={isMarked}
                 className={cn(
                   'relative z-10 -m-1 flex cursor-pointer rounded-md p-1 transition-opacity',
+                  alvoDeToqueClassName,
                   'focus-visible:ring-foreground/30 outline-none focus-visible:ring-2',
                   isMarked
                     ? 'text-poppy'
-                    : 'hover:text-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+                    : 'hover:text-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-60'
                 )}
               >
                 <BookmarkIcon className={cn('size-3.5', isMarked && 'fill-poppy')} strokeWidth={1.75} />
@@ -155,11 +161,11 @@ const Painel = () => {
                 </span>
               ))}
             </span>
-            {isDone ? 'Respondida' : 'Responder'}
+            <span className='max-md:sr-only'>{isDone ? 'Respondida' : 'Responder'}</span>
             {/* Check sólido: círculo preenchido com o traço na cor do fundo */}
             <CircleCheckIcon
               aria-hidden='true'
-              className={cn('fill-foreground text-background size-4', !isDone && 'invisible')}
+              className={cn('fill-foreground text-background size-4', !isDone && 'invisible max-md:hidden')}
             />
           </span>
         </div>
@@ -177,7 +183,7 @@ const Painel = () => {
   // O conteúdo se apoia no pé da aba, para a menor ficar na mesma linha de base da maior
   const tabClassName = (selected: boolean) =>
     cn(
-      'font-heading flex h-10 items-end pb-3 sm:h-11',
+      'font-heading flex h-10 items-end pb-3 max-md:flex-1 max-md:justify-center max-md:pb-1.5 sm:h-11',
       selected ? 'text-foreground text-xl font-semibold sm:text-2xl' : 'text-muted-foreground text-lg sm:text-xl'
     )
 
@@ -221,9 +227,12 @@ const Painel = () => {
   }
 
   return (
-    <div className='mx-auto flex w-full max-w-7xl flex-col gap-16 px-4 pt-16 pb-16 sm:px-6 lg:px-16 lg:pb-24'>
-      <div className='grid gap-10 lg:grid-cols-12 lg:gap-8'>
-        <PageHeading title={saudacao.title} className='lg:col-span-6'>
+    <div className='mx-auto flex w-full max-w-7xl flex-col gap-16 px-4 pt-16 pb-16 max-md:gap-12 max-md:pt-8 max-md:pb-8 sm:px-6 lg:px-16 lg:pb-24'>
+      <div className='grid gap-10 max-md:gap-6 lg:grid-cols-12 lg:gap-8'>
+        <PageHeading
+          title={saudacao.title}
+          className='max-md:gap-1 max-md:[&>h1]:text-[1.75rem] max-md:[&>h1]:leading-[2.2rem] lg:col-span-6'
+        >
           {saudacao.line}
         </PageHeading>
 
@@ -254,7 +263,7 @@ const Painel = () => {
               nativeButton={false}
               variant='honey'
               size='cta'
-              className='w-fit'
+              className='w-fit max-md:self-center'
             >
               {answered ? 'Continuar de onde parei' : 'Responder a primeira pergunta'}
             </Button>
@@ -272,8 +281,8 @@ const Painel = () => {
       <section className='flex flex-col'>
         {/* Barra das abas: uma linha escura abre a lista, e a aba ativa se apoia nela com um traço mais grosso.
             Entre os capítulos, a linha é clara, igual à das perguntas */}
-        <div className='border-foreground flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b'>
-          <div role='tablist' aria-label='Lista de perguntas' className='relative flex items-end gap-8'>
+        <div className='border-foreground flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b max-md:gap-y-0 max-md:border-b-0 max-md:pt-3.5'>
+          <div role='tablist' aria-label='Lista de perguntas' className='relative flex items-end gap-8 max-md:w-full max-md:gap-0'>
             {tabItems.map(item => {
               const selected = tab === item.id
 
@@ -287,6 +296,7 @@ const Painel = () => {
                   className={cn(
                     tabClassName(selected),
                     'cursor-pointer transition-[color,font-size] duration-300 ease-out motion-reduce:transition-none',
+                    alvoDeToqueClassName,
                     !selected && 'hover:text-foreground'
                   )}
                 >
@@ -298,7 +308,7 @@ const Painel = () => {
                 desliza até ele junto com a aba, em vez de seguir o tamanho que a aba tem no meio da animação */}
             <div
               aria-hidden='true'
-              className='pointer-events-none invisible absolute bottom-0 left-0 flex items-end gap-8'
+              className='pointer-events-none invisible absolute bottom-0 left-0 flex items-end gap-8 max-md:right-0 max-md:gap-0'
             >
               {tabItems.map(item => (
                 <span
@@ -312,6 +322,8 @@ const Painel = () => {
                 </span>
               ))}
             </div>
+            {/* No celular, um trilho claro sob as duas abas, e o traço escuro marca a metade ativa */}
+            <span aria-hidden='true' className='bg-stone pointer-events-none absolute inset-x-0 -bottom-px h-0.5 md:hidden' />
             <span
               aria-hidden='true'
               className={cn(
@@ -321,7 +333,8 @@ const Painel = () => {
               style={{ left: indicator.left, width: indicator.width }}
             />
           </div>
-          <label className='text-muted-foreground flex cursor-pointer items-center gap-2 pb-4 text-sm'>
+          {/* No celular o filtro não aparece: a lista fica só com as abas */}
+          <label className={cn('text-muted-foreground flex cursor-pointer items-center gap-2 pb-4 text-sm max-md:hidden', alvoDeToqueClassName)}>
             <input
               type='checkbox'
               checked={hideAnswered}
@@ -342,10 +355,10 @@ const Painel = () => {
               return (
                 <Collapsible
                   key={chapter.id}
-                  defaultOpen={chapter.id === openChapter}
+                  defaultOpen={!celular && chapter.id === openChapter}
                   className='border-border border-t first:border-t-0'
                 >
-                  <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_auto_1rem] items-center gap-4 px-3 py-5 text-left transition-colors sm:grid-cols-[4rem_1fr_auto_1rem]'>
+                  <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_auto_1rem] items-center gap-4 px-3 py-5 max-md:px-0 text-left transition-colors sm:grid-cols-[4rem_1fr_auto_1rem]'>
                     <span className='text-clay text-sm font-bold'>{String(index + 1).padStart(2, '0')}</span>
                     <span className='font-heading text-xl sm:text-2xl'>{chapter.title}</span>
                     <span className='text-muted-foreground text-sm tabular-nums'>
@@ -378,7 +391,7 @@ const Painel = () => {
 
               return (
                 <Collapsible key={chapter.id} defaultOpen className='border-border border-t first:border-t-0'>
-                  <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_1rem] items-center gap-4 px-3 py-5 text-left transition-colors sm:grid-cols-[4rem_1fr_1rem]'>
+                  <CollapsibleTrigger className='group hover:bg-sand grid w-full cursor-pointer rounded-xl grid-cols-[2.5rem_1fr_1rem] items-center gap-4 px-3 py-5 max-md:px-0 text-left transition-colors sm:grid-cols-[4rem_1fr_1rem]'>
                     <span className='text-clay text-sm font-bold'>{String(index + 1).padStart(2, '0')}</span>
                     <span className='font-heading text-xl sm:text-2xl'>{chapter.title}</span>
                     <ChevronDownIcon className='size-4 transition-transform group-data-[panel-open]:rotate-180' />
