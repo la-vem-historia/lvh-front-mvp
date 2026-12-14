@@ -1,11 +1,11 @@
-// Feedback da página /feedback: texto, imagens e um áudio. Não fica guardado no site: vai direto por e-mail
+// Feedback da página /feedback e da Ajuda: texto e imagens. Não fica guardado no site: vai direto por e-mail
 // para a equipe (FEEDBACK_EMAIL_TO), pela API do Resend. O e-mail de quem escreveu entra como Responder para
 import { EMAIL_PATTERN, getDatabase } from '@/lib/server/db'
 import { FEEDBACK_LIMIT, hitRateLimit, tooLargeResponse } from '@/lib/server/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
-// A Vercel recusa corpos acima de 4,5 MB antes de chegar aqui. A página reduz as fotos e grava o áudio leve
+// A Vercel recusa corpos acima de 4,5 MB antes de chegar aqui. A página reduz as fotos
 const MAX_BODY_BYTES = 4_500_000
 const MAX_FILE_BYTES = 2_500_000
 const MAX_IMAGES = 4
@@ -23,8 +23,6 @@ const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const isFile = (value: FormDataEntryValue | null): value is File => typeof value === 'object' && value !== null
-
-const isAudio = (file: File) => file.type.startsWith('audio/') || /\/(webm|mp4|ogg)/.test(file.type)
 
 type Attachment = { filename: string; content: string; content_type: string; content_id?: string }
 
@@ -56,11 +54,9 @@ export async function POST(request: Request) {
   const name = field('name', 120)
   const email = field('email', 254).toLowerCase()
   const images = form.getAll('images').filter(isFile).slice(0, MAX_IMAGES)
-  const audioEntry = form.get('audio')
-  const audio = isFile(audioEntry) && audioEntry.size > 0 ? audioEntry : null
 
-  if (!message && !images.length && !audio) {
-    return Response.json({ error: 'Escreva algo, grave um áudio ou anexe uma imagem.' }, { status: 400 })
+  if (!message && !images.length) {
+    return Response.json({ error: 'Escreva algo ou anexe uma imagem.' }, { status: 400 })
   }
 
   // Dúvida precisa de resposta: sem e-mail, não há para onde responder
@@ -74,10 +70,6 @@ export async function POST(request: Request) {
 
   if (images.some(image => !image.type.startsWith('image/') || image.size > MAX_FILE_BYTES)) {
     return Response.json({ error: 'Uma das imagens não pôde ser enviada. Tente outra.' }, { status: 400 })
-  }
-
-  if (audio && (!isAudio(audio) || audio.size > MAX_FILE_BYTES)) {
-    return Response.json({ error: 'O áudio ficou grande demais. Grave um mais curto.' }, { status: 400 })
   }
 
   // Limite de envios por IP, com os mesmos contadores do formulário de dúvidas. Sem banco (no computador) ou com o
@@ -103,7 +95,6 @@ export async function POST(request: Request) {
 
   const page = field('page', 200)
   const origin = field('origin', 80)
-  const audioSeconds = Number(field('audioSeconds', 6)) || 0
   const userAgent = request.headers.get('user-agent')?.slice(0, 300) ?? ''
   const sentAt = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
   const who = name || email || 'Alguém sem nome'
@@ -121,8 +112,7 @@ export async function POST(request: Request) {
 
     console.info('[feedback] (sem Resend, nada foi enviado)', {
       subject,
-      images: images.map(image => `${image.type} ${image.size} B`),
-      audio: audio && `${audio.type} ${audio.size} B ${audioSeconds}s`
+      images: images.map(image => `${image.type} ${image.size} B`)
     })
 
     return Response.json({ ok: true })
@@ -131,8 +121,7 @@ export async function POST(request: Request) {
   const imageAttachments = await Promise.all(
     images.map((image, index) => toAttachment(image, `imagem-${index + 1}.jpg`, `imagem-${index + 1}`))
   )
-  const audioName = audio ? `audio.${audio.type.includes('mp4') ? 'm4a' : audio.type.includes('ogg') ? 'ogg' : 'webm'}` : ''
-  const attachments = [...imageAttachments, ...(audio ? [await toAttachment(audio, audioName)] : [])]
+  const attachments = imageAttachments
 
   const details = [
     ['Nome', name],
@@ -148,7 +137,6 @@ export async function POST(request: Request) {
   const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#2b2620;max-width:640px">
   ${kind ? `<p style="margin:0 0 12px"><strong>${escapeHtml(kind)}</strong></p>` : ''}
   ${message ? `<div style="white-space:pre-wrap;background:#f5efe4;border-radius:12px;padding:16px;margin:0 0 16px">${escapeHtml(message)}</div>` : '<p style="color:#7a7066">(sem texto)</p>'}
-  ${audio ? `<p style="margin:0 0 16px">🎙️ Áudio de ${audioSeconds} s em anexo (${audioName}).</p>` : ''}
   ${imageAttachments.map(image => `<p style="margin:0 0 12px"><img src="cid:${image.content_id}" alt="${image.filename}" style="max-width:100%;border-radius:12px"></p>`).join('')}
   <table style="font-size:13px;color:#5e554b;border-collapse:collapse;margin-top:16px">
     ${details.map(([label, value]) => `<tr><td style="padding:2px 12px 2px 0;vertical-align:top"><strong>${label}</strong></td><td style="padding:2px 0">${escapeHtml(value)}</td></tr>`).join('')}
@@ -158,7 +146,6 @@ export async function POST(request: Request) {
   const text = [
     kind ? `Assunto: ${kind}` : null,
     message || '(sem texto)',
-    audio ? `Áudio de ${audioSeconds} s em anexo.` : null,
     images.length ? `${images.length} imagem(ns) em anexo.` : null,
     '',
     ...details.map(([label, value]) => `${label}: ${value}`)

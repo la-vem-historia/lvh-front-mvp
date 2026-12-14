@@ -5,24 +5,23 @@ import type { ClipboardEvent, DragEvent, FormEvent } from 'react'
 
 import Link from 'next/link'
 
-import { CircleCheckIcon, ImagePlusIcon, MicIcon, SquareIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { CircleCheckIcon, ImagePlusIcon, XIcon } from 'lucide-react'
 
 import { textLinkClassName } from '@/components/app/page-heading'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { PhotoError, formatSeconds, preparePhoto } from '@/lib/lvh/media'
+import { PhotoError, preparePhoto } from '@/lib/lvh/media'
 import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 import { cn } from '@/lib/utils'
 
-// Formulário de feedback: texto, imagens e um áudio, tudo opcional, desde que venha ao menos um.
+// Formulário de feedback: texto e imagens, tudo opcional, desde que venha ao menos um.
 // Manda para /api/feedback, que entrega por e-mail para a equipe. Aparece na página /feedback e no fim da Ajuda
 
-// A Vercel recusa corpos acima de 4,5 MB: as fotos são reduzidas e o áudio é gravado leve para caber com folga
+// A Vercel recusa corpos acima de 4,5 MB: as fotos são reduzidas para caber com folga
 const MAX_TOTAL_BYTES = 4_000_000
 const MAX_IMAGES = 4
-const MAX_AUDIO_SECONDS = 180
 const MAX_MESSAGE = 5000
 
 const KINDS = [
@@ -37,8 +36,6 @@ type Kind = (typeof KINDS)[number]['value']
 
 type Picture = { id: string; blob: Blob; url: string }
 
-type Recording = { blob: Blob; url: string; seconds: number }
-
 // A conta de quem já entrou no app fica no navegador: dá para preencher nome e e-mail sem perguntar de novo
 const savedUser = (): { name?: string; email?: string } => {
   try {
@@ -46,85 +43,6 @@ const savedUser = (): { name?: string; email?: string } => {
   } catch {
     return {}
   }
-}
-
-// Formato que o navegador sabe gravar: Chrome e Android gravam webm, Safari grava mp4
-const recorderMimeType = () =>
-  ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported?.(type)) ?? ''
-
-const extensionFor = (type: string) => (type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm')
-
-// Gravador próprio, mais leve que o do app (32 kbps): três minutos de voz ficam com menos de 1 MB
-function useFeedbackRecorder(onDone: (recording: Recording) => void) {
-  const [recording, setRecording] = useState(false)
-  const [seconds, setSeconds] = useState(0)
-  const [error, setError] = useState<string | null>(null)
-  const recorderRef = useRef<MediaRecorder | null>(null)
-  const onDoneRef = useRef(onDone)
-
-  useEffect(() => {
-    onDoneRef.current = onDone
-  })
-
-  useEffect(
-    () => () => {
-      if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
-    },
-    []
-  )
-
-  const start = async () => {
-    setError(null)
-
-    if (!('MediaRecorder' in window) || !navigator.mediaDevices?.getUserMedia) {
-      setError('Este navegador não grava áudio. Você pode escrever ou mandar um print.')
-
-      return
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const mimeType = recorderMimeType()
-      const recorder = new MediaRecorder(stream, { ...(mimeType && { mimeType }), audioBitsPerSecond: 32_000 })
-      const chunks: Blob[] = []
-      const startedAt = Date.now()
-
-      const timer = window.setInterval(() => {
-        const elapsed = Math.floor((Date.now() - startedAt) / 1000)
-
-        setSeconds(elapsed)
-        if (elapsed >= MAX_AUDIO_SECONDS && recorder.state === 'recording') recorder.stop()
-      }, 250)
-
-      recorder.ondataavailable = event => chunks.push(event.data)
-      recorder.onstop = () => {
-        window.clearInterval(timer)
-        stream.getTracks().forEach(track => track.stop())
-        setRecording(false)
-
-        const blob = new Blob(chunks, { type: recorder.mimeType || mimeType || 'audio/webm' })
-
-        onDoneRef.current({
-          blob,
-          url: URL.createObjectURL(blob),
-          seconds: Math.max(1, Math.round((Date.now() - startedAt) / 1000))
-        })
-      }
-
-      recorderRef.current = recorder
-      recorder.start()
-      setSeconds(0)
-      setRecording(true)
-    } catch {
-      setError('Não foi possível usar o microfone. Confira a permissão do navegador.')
-    }
-  }
-
-  const stop = () => {
-    if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
-  }
-
-  return { recording, seconds, error, start, stop }
 }
 
 // A mesma preparação das fotos das respostas: JPEG de até 1600 px e 2 MB, sem os metadados do arquivo (EXIF),
@@ -153,7 +71,6 @@ const FeedbackForm = ({ naAjuda = false }: FeedbackFormProps) => {
   const [kind, setKind] = useState<Kind | null>(initialKind)
   const [message, setMessage] = useState('')
   const [pictures, setPictures] = useState<Picture[]>([])
-  const [audio, setAudio] = useState<Recording | null>(null)
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -162,11 +79,6 @@ const FeedbackForm = ({ naAjuda = false }: FeedbackFormProps) => {
   const emailRef = useRef<HTMLInputElement>(null)
   const urlsRef = useRef<string[]>([])
   const sentRef = useRef<HTMLDivElement>(null)
-
-  const recorder = useFeedbackRecorder(recording => {
-    urlsRef.current.push(recording.url)
-    setAudio(recording)
-  })
 
   // Preenche nome e e-mail de quem já entrou no app. Direto no campo, sem estado: o servidor não conhece o navegador
   useEffect(() => {
@@ -181,7 +93,7 @@ const FeedbackForm = ({ naAjuda = false }: FeedbackFormProps) => {
     if (status === 'sent' && naAjuda) sentRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [status, naAjuda])
 
-  // Libera as prévias das imagens e do áudio quando a página fecha
+  // Libera as prévias das imagens quando a página fecha
   useEffect(() => () => urlsRef.current.forEach(url => URL.revokeObjectURL(url)), [])
 
   const addImages = async (files: File[]) => {
@@ -240,7 +152,6 @@ const FeedbackForm = ({ naAjuda = false }: FeedbackFormProps) => {
     setKind(initialKind)
     setMessage('')
     setPictures([])
-    setAudio(null)
     setError(null)
     setStatus('idle')
   }
@@ -249,22 +160,16 @@ const FeedbackForm = ({ naAjuda = false }: FeedbackFormProps) => {
     event.preventDefault()
     setError(null)
 
-    if (recorder.recording) {
-      setError('Pare a gravação antes de enviar.')
+    if (!message.trim() && !pictures.length) {
+      setError('Escreva algo ou anexe uma imagem.')
 
       return
     }
 
-    if (!message.trim() && !pictures.length && !audio) {
-      setError('Escreva algo, grave um áudio ou anexe uma imagem.')
-
-      return
-    }
-
-    const total = pictures.reduce((sum, picture) => sum + picture.blob.size, 0) + (audio?.blob.size ?? 0)
+    const total = pictures.reduce((sum, picture) => sum + picture.blob.size, 0)
 
     if (total > MAX_TOTAL_BYTES) {
-      setError('Ficou pesado demais para enviar. Tire uma imagem ou grave um áudio mais curto.')
+      setError('Ficou pesado demais para enviar. Tire uma das imagens.')
 
       return
     }
@@ -278,11 +183,6 @@ const FeedbackForm = ({ naAjuda = false }: FeedbackFormProps) => {
     form.set('origin', naAjuda ? 'ajuda' : (params.get('origem') ?? params.get('utm_source') ?? ''))
     form.set('screen', `${window.innerWidth}×${window.innerHeight}`)
     pictures.forEach((picture, index) => form.append('images', picture.blob, `imagem-${index + 1}.jpg`))
-    if (audio) {
-      form.set('audio', audio.blob, `audio.${extensionFor(audio.blob.type)}`)
-      form.set('audioSeconds', String(audio.seconds))
-    }
-
     setStatus('sending')
 
     try {
@@ -388,30 +288,18 @@ const FeedbackForm = ({ naAjuda = false }: FeedbackFormProps) => {
           className={cn(dragging && 'border-moss ring-moss/30 ring-3')}
         />
 
-        {/* Áudio e imagens: dois botões grandes, fáceis de acertar no celular */}
-        <div className='grid gap-3 sm:grid-cols-2'>
-          {recorder.recording ? (
-            <Button type='button' variant='destructiveOutline' size='lg' onClick={recorder.stop}>
-              <SquareIcon aria-hidden='true' className='fill-current' />
-              Parar gravação · {formatSeconds(recorder.seconds)}
-            </Button>
-          ) : (
-            <Button type='button' variant='outline' size='lg' onClick={recorder.start} disabled={Boolean(audio) || sending}>
-              <MicIcon aria-hidden='true' />
-              {audio ? 'Áudio gravado' : 'Gravar um áudio'}
-            </Button>
-          )}
-          <Button
-            type='button'
-            variant='outline'
-            size='lg'
-            onClick={() => fileInputRef.current?.click()}
-            disabled={pictures.length >= MAX_IMAGES || sending}
-          >
-            <ImagePlusIcon aria-hidden='true' />
-            Anexar foto ou print
-          </Button>
-        </div>
+        {/* Botão grande, fácil de acertar no celular */}
+        <Button
+          type='button'
+          variant='outline'
+          size='lg'
+          onClick={() => fileInputRef.current?.click()}
+          disabled={pictures.length >= MAX_IMAGES || sending}
+          className='w-full sm:w-fit'
+        >
+          <ImagePlusIcon aria-hidden='true' />
+          Anexar foto ou print
+        </Button>
         <input
           ref={fileInputRef}
           type='file'
@@ -424,36 +312,9 @@ const FeedbackForm = ({ naAjuda = false }: FeedbackFormProps) => {
           }}
         />
         <p className='text-muted-foreground text-sm text-pretty'>
-          {recorder.recording ? (
-            `Gravando. O áudio para sozinho em ${formatSeconds(MAX_AUDIO_SECONDS)}.`
-          ) : (
-            <>
-              Áudio de até {MAX_AUDIO_SECONDS / 60} minutos e até {MAX_IMAGES} imagens.
-              <span className='max-sm:hidden'> Dá para colar um print direto na caixa de texto.</span>
-            </>
-          )}
+          Até {MAX_IMAGES} imagens.
+          <span className='max-sm:hidden'> Dá para colar um print direto na caixa de texto.</span>
         </p>
-        {recorder.error && (
-          <p role='alert' className='text-destructive text-sm'>
-            {recorder.error}
-          </p>
-        )}
-
-        {audio && (
-          <div className='bg-paper flex items-center gap-3 rounded-2xl p-3'>
-            <audio src={audio.url} controls className='h-10 min-w-0 flex-1' />
-            <Button
-              type='button'
-              variant='ghost'
-              size='icon-lg'
-              className={alvoDeToqueClassName}
-              onClick={() => setAudio(null)}
-              aria-label='Apagar o áudio'
-            >
-              <Trash2Icon aria-hidden='true' />
-            </Button>
-          </div>
-        )}
 
         {pictures.length > 0 && (
           <ul className='grid grid-cols-4 gap-3'>

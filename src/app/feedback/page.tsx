@@ -7,7 +7,7 @@ import Logo from '@/components/shadcn-studio/logo'
 
 export const metadata: Metadata = {
   title: 'Mande sua opinião | Lá Vem História',
-  description: 'Escreva, grave um áudio ou mande um print. Chega direto para a equipe do Lá Vem História.',
+  description: 'Escreva ou mande um print. Chega direto para a equipe do Lá Vem História.',
   robots: { index: false }
 }
 
@@ -29,7 +29,7 @@ export default function FeedbackPage() {
           <p className={eyebrowClassName}>Sua opinião</p>
           <h1 className={pageTitleClassName}>Conte o que você achou.</h1>
           <p className='text-muted-foreground max-w-xl text-base text-pretty'>
-            Pode escrever, gravar um áudio ou mandar um print. Vale elogio, ideia, dúvida ou algo que não funcionou.
+            Pode escrever ou mandar um print. Vale elogio, ideia, dúvida ou algo que não funcionou.
             Tudo chega direto para a equipe.
           </p>
         </div>

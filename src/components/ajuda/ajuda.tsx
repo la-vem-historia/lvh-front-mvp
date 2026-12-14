@@ -138,8 +138,7 @@ const Ajuda = () => {
               Não achou o que procurava?
             </h2>
             <p className='text-muted-foreground text-base text-pretty'>
-              Escreva para a gente e respondemos no seu e-mail. Um print ou um áudio ajudam a entender. Se preferir,
-              mande para{' '}
+              Escreva para a gente e respondemos no seu e-mail. Um print ajuda a entender. Se preferir, mande para{' '}
               <a href={`mailto:${CONTACT_EMAIL}`} className='text-foreground underline underline-offset-4'>
                 {CONTACT_EMAIL}
               </a>
