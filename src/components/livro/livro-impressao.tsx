@@ -17,6 +17,7 @@ import { PAGE_FORMATS, contentSize, paginate, type Page } from '@/components/liv
 import { getAudioLinks, getBook } from '@/lib/lvh/api'
 import { DEFAULT_PAPER, PAPER_COLORS } from '@/lib/lvh/paper'
 import type { Book } from '@/lib/lvh/types'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 import { cn } from '@/lib/utils'
 import { medir } from '@/lib/medir'
 import { carregarFontesDoLivro } from '@/lib/lvh/fontes-do-livro'
@@ -150,9 +151,13 @@ const PageZoom = ({
   const [zoom, setZoom] = useState(1)
 
   useEffect(() => {
-    // A página inteira cabe na tela, com espaço para as setas e o contador
-    const fit = () =>
-      setZoom(Math.min((window.innerHeight - 112) / FORMAT.height, (window.innerWidth - 144) / FORMAT.width, 1.6))
+    // A página inteira cabe na tela, com espaço para as setas e o contador. No celular (abaixo de 640px), as setas
+    // encostam na borda e a página fica com o resto da largura
+    const fit = () => {
+      const sides = window.innerWidth < 640 ? 96 : 144
+
+      setZoom(Math.min((window.innerHeight - 112) / FORMAT.height, (window.innerWidth - sides) / FORMAT.width, 1.6))
+    }
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
       if (event.key === 'ArrowLeft' && index > 0) onChange(index - 1)
@@ -197,7 +202,7 @@ const PageZoom = ({
           event.stopPropagation()
           onChange(index - 1)
         }}
-        className={cn(arrowClassName, 'left-2 sm:left-6')}
+        className={cn(arrowClassName, 'left-2 max-sm:left-0 sm:left-6')}
       >
         <ChevronLeftIcon className='size-8' strokeWidth={1.5} />
       </button>
@@ -209,7 +214,7 @@ const PageZoom = ({
           event.stopPropagation()
           onChange(index + 1)
         }}
-        className={cn(arrowClassName, 'right-2 sm:right-6')}
+        className={cn(arrowClassName, 'right-2 max-sm:right-0 sm:right-6')}
       >
         <ChevronRightIcon className='size-8' strokeWidth={1.5} />
       </button>
@@ -395,7 +400,15 @@ const LivroImpressao = () => {
             </p>
           </div>
 
-          <Button type='button' variant='honey' size='cta' disabled={!layout} onClick={() => setOptionsOpen(true)}>
+          {/* No celular, o botão ocupa a largura toda, como o da gaveta */}
+          <Button
+            type='button'
+            variant='honey'
+            size='cta'
+            className='max-sm:w-full'
+            disabled={!layout}
+            onClick={() => setOptionsOpen(true)}
+          >
             Salvar em PDF
           </Button>
         </div>
@@ -411,7 +424,7 @@ const LivroImpressao = () => {
             <button
               type='button'
               onClick={() => setOptionsOpen(true)}
-              className='text-foreground cursor-pointer underline underline-offset-4'
+              className={cn('text-foreground cursor-pointer underline underline-offset-4', alvoDeToqueClassName)}
             >
               Alterar
             </button>
@@ -431,6 +444,7 @@ const LivroImpressao = () => {
                         onClick={() => setView(value)}
                         className={cn(
                           'flex size-8 cursor-pointer items-center justify-center rounded-full transition-colors',
+                          alvoDeToqueClassName,
                           view === value
                             ? 'bg-background text-foreground shadow-button-soft'
                             : 'text-muted-foreground hover:text-foreground'
@@ -525,10 +539,11 @@ const LivroImpressao = () => {
       )}
 
       <Sheet open={optionsOpen} onOpenChange={setOptionsOpen}>
-        {/* Fundo sem desfoque: as páginas atrás continuam nítidas e mostram cada escolha */}
+        {/* Fundo sem desfoque: as páginas atrás continuam nítidas e mostram cada escolha. No celular, a gaveta
+            ocupa a tela toda: em 3/4 da largura, as opções ficavam espremidas */}
         <SheetContent
           overlayClassName='bg-black/5 supports-backdrop-filter:backdrop-blur-none print:hidden'
-          className='bg-background w-full gap-0 overflow-y-auto sm:max-w-md print:hidden'
+          className='bg-background w-full gap-0 overflow-y-auto max-sm:data-[side=right]:w-full sm:max-w-md print:hidden'
         >
           <SheetHeader className='gap-3 p-6 pt-10'>
             <SheetTitle className={overlayTitleClassName}>Antes de salvar</SheetTitle>
