@@ -219,7 +219,7 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
           </p>
         </div>
         <div className='grid gap-4 sm:grid-cols-2'>
-          <div className='border-border flex flex-col justify-between gap-6 rounded-2xl border p-6'>
+          <div className='border-border flex flex-col justify-between gap-6 rounded-2xl border p-6 max-md:p-5'>
             <div className='flex flex-col gap-2'>
               <span className='font-heading text-2xl max-md:text-xl'>Concluir o atual</span>
               <span className='text-muted-foreground text-sm text-pretty'>
@@ -236,7 +236,7 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
               Ir para Meus livros
             </Button>
           </div>
-          <div className='border-border flex flex-col justify-between gap-6 rounded-2xl border p-6'>
+          <div className='border-border flex flex-col justify-between gap-6 rounded-2xl border p-6 max-md:p-5'>
             <div className='flex flex-col gap-2'>
               <span className='font-heading text-2xl max-md:text-xl'>Escrever dois ao mesmo tempo</span>
               <span className='text-muted-foreground text-sm text-pretty'>
@@ -419,7 +419,14 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
             O botão principal vem primeiro; Voltar fica ao lado, discreto, e não empilha por cima no celular */}
         <div className='bg-background/90 fixed inset-x-0 bottom-0 z-40 backdrop-blur'>
           <div className='mx-auto flex w-full max-w-4xl flex-wrap items-center gap-x-6 gap-y-4 px-4 py-6 sm:px-6 lg:py-10'>
-            <Button type='submit' variant='honey' size='cta' disabled={pending || !answered} className='w-fit'>
+            {/* No celular, com Cancelar ao lado, os dois dividem a linha: empilhados, ocupavam um quinto da tela */}
+            <Button
+              type='submit'
+              variant='honey'
+              size='cta'
+              disabled={pending || !answered}
+              className={cn('w-fit', newBook && index === 0 && 'max-md:max-w-57.5 max-md:min-w-0 max-md:flex-1')}
+            >
               {isLast ? startLabel : 'Continuar'}
             </Button>
             {index > 0 && (
@@ -432,7 +439,13 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
               </button>
             )}
             {newBook && index === 0 && (
-              <Button type='button' variant='outline' size='cta' className='w-fit' onClick={() => router.back()}>
+              <Button
+                type='button'
+                variant='outline'
+                size='cta'
+                className='w-fit max-md:max-w-57.5 max-md:min-w-0 max-md:flex-1'
+                onClick={() => router.back()}
+              >
                 Cancelar
               </Button>
             )}
