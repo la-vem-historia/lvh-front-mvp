@@ -38,7 +38,7 @@ export default function NotFound() {
         <div className='relative flex max-w-136 flex-col gap-6'>
           <div>
             <p className='text-base'>Erro 404</p>
-            <h1 className='font-heading text-display text-balance'>Página não encontrada.</h1>
+            <h1 className='font-heading text-display text-balance max-md:text-[1.625rem] max-md:leading-[1.25]'>Página não encontrada.</h1>
           </div>
           <p className='text-muted-foreground text-base text-pretty'>
             Talvez o endereço esteja diferente, ou esta página não esteja mais disponível para você. Confira se o

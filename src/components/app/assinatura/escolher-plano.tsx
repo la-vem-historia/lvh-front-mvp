@@ -61,7 +61,7 @@ const EscolherPlano = ({
               aria-checked={selected}
               onClick={() => setInterval(option.interval)}
               className={cn(
-                'flex cursor-pointer flex-col gap-4 rounded-2xl border p-5 text-left transition-colors',
+                'flex cursor-pointer flex-col gap-4 rounded-2xl border p-5 text-left transition-colors max-md:gap-3 max-md:p-4',
                 selected ? 'border-moss bg-moss/5 ring-moss ring-1' : 'border-border hover:border-foreground/40'
               )}
             >
@@ -86,7 +86,7 @@ const EscolherPlano = ({
 
               <span className='flex flex-col gap-1'>
                 <span className='flex flex-wrap items-baseline gap-x-2'>
-                  <span className='font-heading text-3xl tabular-nums'>{formatPrice(option.price)}</span>
+                  <span className='font-heading text-3xl tabular-nums max-md:text-2xl'>{formatPrice(option.price)}</span>
                   <span className='text-sm'>/ mês</span>
                   {option.strike && (
                     <s className='text-muted-foreground text-sm tabular-nums'>{formatPrice(option.strike)}</s>

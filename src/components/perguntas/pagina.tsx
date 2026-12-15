@@ -64,7 +64,7 @@ export const Convite = ({ pessoa }: { pessoa?: Pessoa }) => {
   return (
     <aside className='bg-moss text-cream flex flex-col gap-6 rounded-2xl p-8 max-md:items-center max-md:p-6 max-md:text-center sm:p-10'>
       <p className='text-sm font-medium uppercase opacity-80'>Lá Vem História</p>
-      <h2 className='font-heading text-display text-balance'>Em vez de anotar num caderno, deixe a história virar livro.</h2>
+      <h2 className='font-heading text-display text-balance max-md:text-[1.625rem] max-md:leading-[1.25]'>Em vez de anotar num caderno, deixe a história virar livro.</h2>
       <p className='max-w-2xl text-base leading-relaxed text-pretty opacity-90'>
         No Lá Vem História, {quem} recebe uma pergunta por semana e responde do jeito {dela}: escrevendo, ditando ou
         gravando a própria voz, com fotos antigas ao lado. As respostas viram um livro para a família ler no celular, no

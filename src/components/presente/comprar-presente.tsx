@@ -41,7 +41,7 @@ const optionClassName = (selected: boolean) =>
 
 // Depois da compra: o cartão pronto, o código e o próximo passo de cada forma de entrega
 const Comprado = ({ gift }: { gift: GiftCard }) => (
-  <div className='mx-auto flex w-full max-w-2xl flex-col gap-8 py-10'>
+  <div className='mx-auto flex w-full max-w-2xl flex-col gap-8 py-10 max-md:py-8'>
     <div className='flex items-start gap-3'>
       <CircleCheckIcon aria-hidden='true' className='fill-moss text-cream mt-1 size-7 shrink-0' />
       <div className='flex flex-col gap-2'>
@@ -214,7 +214,7 @@ const ComprarPresente = ({
 
   if (confirming) {
     return (
-      <p role='status' className='bg-sand mx-auto mt-16 flex max-w-xl items-center gap-3 rounded-2xl p-5 text-sm'>
+      <p role='status' className='bg-sand mx-auto mt-16 flex max-w-xl items-center gap-3 rounded-2xl p-5 text-sm max-md:mt-8'>
         <LoaderCircleIcon aria-hidden='true' className='size-4 shrink-0 animate-spin' />
         Confirmando o pagamento com o provedor…
       </p>
@@ -224,8 +224,8 @@ const ComprarPresente = ({
   const passo = PASSOS[step]
 
   return (
-    <div className='grid gap-16 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-24 lg:py-20'>
-      <form onSubmit={submit} className='flex max-w-xl flex-col gap-12'>
+    <div className='grid gap-16 py-12 max-md:gap-12 max-md:py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-24 lg:py-20'>
+      <form onSubmit={submit} className='flex max-w-xl flex-col gap-12 max-md:gap-8'>
         {/* Onde a pessoa está: passo atual e uma barra fina com o caminho até o fim */}
         <div className='flex flex-col gap-4'>
           <div className='text-muted-foreground flex items-center justify-between text-sm'>
@@ -243,7 +243,7 @@ const ComprarPresente = ({
         </div>
 
         {/* key: cada passo entra com um fade suave */}
-        <div key={step} className='animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-10 duration-500'>
+        <div key={step} className='animate-in fade-in slide-in-from-bottom-2 flex flex-col gap-10 duration-500 max-md:gap-8'>
           <div className='flex flex-col gap-3'>
             <h1 className={pageTitleClassName}>{passo.title}</h1>
             <p className='text-muted-foreground text-base text-pretty'>{passo.hint}</p>
@@ -268,13 +268,13 @@ const ComprarPresente = ({
                 >
                   {item.months === FEATURED_MONTHS && <SeloRecomendado className='left-6 right-auto' />}
                   <span className='flex flex-col gap-1'>
-                    <span className='font-heading text-2xl'>{monthsLabel(item.months)}</span>
+                    <span className='font-heading text-2xl max-md:text-xl'>{monthsLabel(item.months)}</span>
                     <span className='text-muted-foreground text-sm tabular-nums'>
                       {formatPrice(pricePerMonth(item))} por mês
                       {savingsOf(item) > 0 && ` · ${savingsOf(item)}% a menos`}
                     </span>
                   </span>
-                  <span className='text-lg font-medium tabular-nums'>{formatPrice(item.price)}</span>
+                  <span className='text-lg font-medium tabular-nums max-md:text-base'>{formatPrice(item.price)}</span>
                 </button>
               ))}
             </div>

@@ -68,9 +68,9 @@ const Perfil = () => {
   }
 
   return (
-    <div className='flex flex-col gap-8'>
+    <div className='flex flex-col gap-8 max-md:gap-6'>
       <div className='flex items-center gap-5'>
-        <Avatar user={user} className='size-20 text-2xl' />
+        <Avatar user={user} className='size-20 text-2xl max-md:size-16 max-md:text-xl' />
         <div className='flex flex-col items-start gap-2'>
           <Button type='button' variant='outline' size='md' onClick={() => fileInput.current?.click()}>
             {user.avatar || user.socialAvatar ? 'Trocar foto' : 'Enviar foto'}
@@ -126,7 +126,11 @@ const Perfil = () => {
             )}
           </AnimatePresence>
         </div>
-        <span role='status' className='text-muted-foreground min-h-5 text-sm'>
+        {/* No celular o "Nome salvo" não reserva altura: aparece no espaço que já existe antes da próxima seção */}
+        <span
+          role='status'
+          className='text-muted-foreground min-h-5 text-sm max-md:-mt-2 max-md:h-0 max-md:min-h-0 max-md:translate-y-1 max-md:overflow-visible'
+        >
           {saved ? 'Nome salvo' : ''}
         </span>
       </form>
@@ -209,7 +213,7 @@ const Papel = () => {
       )}
 
       {choosing && !locked && (
-        <div className='border-border flex flex-col gap-5 rounded-2xl border p-6'>
+        <div className='border-border flex flex-col gap-5 rounded-2xl border p-6 max-md:p-5'>
           <div className='flex flex-col gap-3'>
             <span className='text-sm font-medium'>Contar como</span>
             <div className='flex flex-wrap gap-2'>
@@ -310,7 +314,7 @@ const Login = () => {
     })
 
   return (
-    <div className='flex flex-col gap-8'>
+    <div className='flex flex-col gap-8 max-md:gap-6'>
       <div className='flex flex-col gap-2'>
         <Label htmlFor='conta-email'>E-mail</Label>
         <Input id='conta-email' value={user.email} readOnly disabled />
@@ -326,7 +330,7 @@ const Login = () => {
             return (
               <li
                 key={provider}
-                className='border-border flex items-center justify-between gap-4 border-t px-5 py-4 first:border-t-0'
+                className='border-border flex items-center justify-between gap-4 border-t px-5 py-4 first:border-t-0 max-md:px-4 max-md:py-3'
               >
                 <span className='flex items-center gap-3 text-sm font-medium'>
                   <Icon className='size-5' />
@@ -371,7 +375,7 @@ const SairDaConta = () => {
 
 // Capa, nome na capa e dedicatória ficam na página do livro, em Personalizar
 const MinhaConta = () => (
-  <div className='mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-10 sm:px-6 lg:px-16 lg:py-16'>
+  <div className='mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-10 max-md:gap-8 max-md:py-8 sm:px-6 lg:px-16 lg:py-16'>
     <h1 className={pageTitleClassName}>Minha conta</h1>
 
     <Section title='Perfil' description='A sua foto e o seu nome, como aparecem no app.'>

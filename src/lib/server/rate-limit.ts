@@ -18,6 +18,9 @@ type Rule = {
 
 export const CONTACT_LIMIT: Rule = { scope: 'contacts', limit: 3, windowMs: 10 * 60 * 1000 }
 
+// Testadores mandam vários feedbacks seguidos (um por tela): o limite é mais folgado que o das dúvidas
+export const FEEDBACK_LIMIT: Rule = { scope: 'feedback', limit: 10, windowMs: 10 * 60 * 1000 }
+
 // Os formulários mandam poucos campos curtos: qualquer coisa acima disso não é uso normal
 const MAX_BODY_BYTES = 16 * 1024
 
