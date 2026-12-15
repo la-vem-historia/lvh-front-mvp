@@ -234,12 +234,13 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
             >
               {noite ? <SunIcon /> : <MoonIcon />}
             </button>
-            {/* Ajustes da leitura: uma ou duas páginas e a animação da folha */}
+            {/* Ajustes da leitura: uma ou duas páginas e a animação da folha.
+                No celular o botão some: só cabe uma página, e sem duas páginas não há animação, então o painel ficava sem nada para mexer */}
             <Popover.Root open={settingsOpen} onOpenChange={openSettings}>
               <Popover.Trigger
                 aria-label='Ajustes da leitura'
                 title='Ajustes da leitura'
-                className={cn(iconButtonClassName, settingsOpen && 'bg-white/15')}
+                className={cn(iconButtonClassName, settingsOpen && 'bg-white/15', 'max-md:hidden')}
               >
                 <SlidersHorizontalIcon />
               </Popover.Trigger>
