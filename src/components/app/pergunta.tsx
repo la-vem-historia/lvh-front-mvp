@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactN
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
+  ALargeSmallIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   BookmarkIcon,
@@ -38,10 +39,22 @@ import { paperStyle } from '@/lib/lvh/paper'
 import { useDictation } from '@/components/app/use-dictation'
 import { useRecorder } from '@/components/app/use-recorder'
 
-import { getAnswer, getBookmarks, getQuestionContext, saveAnswer, setBookmark } from '@/lib/lvh/api'
-import { formatSeconds, resizeImage } from '@/lib/lvh/media'
-import type { AnswerChanges, AudioRecording, QuestionContext } from '@/lib/lvh/types'
+import {
+  addAudio as addAudioToAnswer,
+  addPhoto as addPhotoToAnswer,
+  getAnswer,
+  getBookmarks,
+  getQuestionContext,
+  removeAudio as removeAudioFromAnswer,
+  removePhoto as removePhotoFromAnswer,
+  saveAnswer,
+  setBookmark,
+  setPhotoCaption
+} from '@/lib/lvh/api'
+import { PhotoError, formatSeconds, preparePhoto } from '@/lib/lvh/media'
+import type { Answer, AnswerChanges, AudioRecording, QuestionContext } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 // Uma foto por resposta: para trocar, a pessoa remove a atual
 const MAX_PHOTOS = 1
@@ -56,6 +69,9 @@ const statusLabel: Record<Status, string> = {
   saved: 'Salvo',
   error: 'Não foi possível salvar'
 }
+
+// Chave da preferência de letra maior no localStorage
+const LETRA_MAIOR = 'lvh:letra-maior'
 
 // Botão redondo só com ícone, com o nome num balão. Ligado (ditando, gravando, convidando) fica escuro
 const ToolButton = ({
@@ -88,6 +104,7 @@ const ToolButton = ({
           onClick={() => !disabled && onClick()}
           className={cn(
             'flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors [&_svg]:size-5',
+            alvoDeToqueClassName,
             pressed ? 'bg-foreground text-cream' : 'hover:bg-sand',
             disabled && 'cursor-not-allowed opacity-40 hover:bg-transparent',
             className
@@ -147,7 +164,10 @@ const VoiceNote = ({ audio, onRemove }: { audio: AudioRecording; onRemove: () =>
         type='button'
         onClick={toggle}
         aria-label={playing ? 'Pausar a sua voz' : 'Ouvir a sua voz'}
-        className='bg-honey text-foreground flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-honey-strong'
+        className={cn(
+          'bg-honey text-foreground hover:bg-honey-strong flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors',
+          alvoDeToqueClassName
+        )}
       >
         {playing ? <PauseIcon className='size-4 fill-current' /> : <PlayIcon className='ml-0.5 size-4 fill-current' />}
       </button>
@@ -218,6 +238,11 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
   // Tela cheia para escrever: some o cabeçalho e o aviso da assinatura, fica só a pergunta.
   // A marca data-escrita diz que a tela cheia é desta tela (a leitura do livro tem a sua)
   const [fullscreen, setFullscreen] = useState(false)
+  // Letra maior na resposta: a escolha fica guardada no aparelho, para quem tem dificuldade de ler não precisar
+  // ligar de novo a cada pergunta
+  const [letraMaior, setLetraMaior] = useState(
+    () => typeof window !== 'undefined' && window.localStorage.getItem(LETRA_MAIOR) === '1'
+  )
   const [context, setContext] = useState<QuestionContext | null | undefined>(undefined)
   const [text, setText] = useState('')
   const [photos, setPhotos] = useState<string[]>([])
@@ -418,14 +443,52 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
     updateText(current ? `${current.replace(/\s*$/, '')} ${spoken}` : spoken)
   })
 
+  // Fotos e voz: a tela mostra na hora e a mídia sobe para o storage em seguida. Quando a API responde,
+  // a tela passa a mostrar o que ficou guardado (ou volta atrás, se não deu certo)
+  const currentQuestion = useRef(questionId)
+
+  useEffect(() => {
+    currentQuestion.current = questionId
+  }, [questionId])
+
+  const showMedia = useCallback(
+    (answer: Answer | undefined, forQuestion: number) => {
+      if (currentQuestion.current !== forQuestion) return
+
+      setPhotos(answer?.photos ?? [])
+      setCaptions(answer?.photoCaptions ?? [])
+      setAudio(answer?.audio)
+    },
+    []
+  )
+
+  const runMedia = (task: () => Promise<Answer | undefined | void>) => {
+    const forQuestion = questionId
+
+    setStatus('saving')
+    setError(null)
+    task()
+      .then(answer => {
+        if (answer) showMedia(answer, forQuestion)
+        if (currentQuestion.current === forQuestion) setStatus('saved')
+      })
+      .catch((reason: Error) => {
+        if (currentQuestion.current !== forQuestion) return
+        setStatus('error')
+        setError(reason.message)
+        // Mostra o que de fato ficou: a mídia que não pôde ser removida volta, a que foi recusada sai
+        getAnswer(forQuestion).then(answer => showMedia(answer, forQuestion))
+      })
+  }
+
   const recorder = useRecorder(recording => {
     setAudio(recording)
-    persist({ audio: recording })
+    runMedia(() => addAudioToAnswer(questionId, recording))
   })
 
   const removeAudio = () => {
     setAudio(undefined)
-    persist({ audio: undefined })
+    runMedia(() => removeAudioFromAnswer(questionId))
   }
 
   const addPhoto = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -434,33 +497,29 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
     event.target.value = ''
     if (!file || photos.length >= MAX_PHOTOS) return
 
-    let resized: string
+    let photo: Awaited<ReturnType<typeof preparePhoto>>
 
-    // Formato que o navegador não abre (HEIC no computador, arquivo corrompido): avisa em vez de não fazer nada
+    // Formato que o navegador não abre, arquivo grande demais ou corrompido: avisa em vez de não fazer nada
     try {
-      resized = await resizeImage(file)
-    } catch {
-      setError('Não foi possível abrir esta foto. Tente uma em JPG ou PNG.')
+      photo = await preparePhoto(file)
+    } catch (reason) {
+      setError(reason instanceof PhotoError ? reason.message : 'Não foi possível abrir esta foto. Tente uma em JPG ou PNG.')
 
       return
     }
 
-    const next = [...photos, resized]
-    const nextCaptions = next.map((_, photoIndex) => captions[photoIndex] ?? '')
-
-    setPhotos(next)
-    setCaptions(nextCaptions)
-    persist({ photos: next, photoCaptions: nextCaptions })
+    setPhotos([...photos, photo.dataUrl])
+    setCaptions([...captions.slice(0, photos.length), ''])
+    runMedia(() => addPhotoToAnswer(questionId, photo))
   }
 
   const removePhoto = (index: number) => {
-    const next = photos.filter((_, photoIndex) => photoIndex !== index)
-    const nextCaptions = captions.filter((_, photoIndex) => photoIndex !== index)
-
-    setPhotos(next)
-    setCaptions(nextCaptions)
-    persist({ photos: next, photoCaptions: nextCaptions })
+    setPhotos(photos.filter((_, photoIndex) => photoIndex !== index))
+    setCaptions(captions.filter((_, photoIndex) => photoIndex !== index))
+    runMedia(() => removePhotoFromAnswer(questionId, index))
   }
+
+  const saveCaption = (index: number, value: string) => runMedia(() => setPhotoCaption(questionId, index, value))
 
   // Legenda opcional: salva sozinha depois de uma pausa, como o texto da resposta
   const updateCaption = (index: number, value: string) => {
@@ -471,7 +530,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
     setStatus('saving')
     captionTimer.current = window.setTimeout(() => {
       captionTimer.current = undefined
-      persist({ photoCaptions: next })
+      saveCaption(index, value)
     }, SAVE_DELAY)
   }
 
@@ -481,7 +540,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
 
   if (context === null) {
     return (
-      <div className='mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-24 sm:px-6'>
+      <div className='mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-24 max-md:py-8 sm:px-6'>
         <h1 className={pageTitleClassName}>Pergunta não encontrada.</h1>
         <Button render={<Link href='/app' />} nativeButton={false} variant='honey' size='cta' className='w-fit'>
           Voltar aos capítulos
@@ -615,18 +674,67 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
     <div className={cn(columnClassName, 'flex flex-col')}>
       {/* A tela tem a altura da janela, menos o cabeçalho (5rem), e não rola: o cartão de resposta ocupa o que sobra
           e para com uma folga antes da barra Anterior/Próxima (80px). O texto rola dentro dele, e as respostas de
-          convidados viram abas no próprio cartão */}
-      <div className='flex h-[calc(100svh-5rem)] min-h-[30rem] flex-col [:root[data-escrita]:fullscreen_&]:h-svh gap-6 pt-6 pb-[13.75rem] [@media(max-height:820px)]:gap-5 [@media(max-height:820px)]:pt-4 [@media(max-height:820px)]:pb-28 max-sm:pb-28'>
+          convidados viram abas no próprio cartão.
+          No celular o cabeçalho de foco tem 68px (4.25rem) e as ferramentas descem para a barra de baixo:
+          o cartão vai até 16px acima dela */}
+      <div className='flex h-[calc(100svh-5rem)] min-h-[30rem] flex-col [:root[data-escrita]:fullscreen_&]:h-svh gap-6 pt-6 pb-[13.75rem] [@media(max-height:820px)]:gap-5 [@media(max-height:820px)]:pt-4 [@media(max-height:820px)]:pb-28 max-sm:h-[calc(100svh-4.25rem)] max-sm:min-h-[26rem] max-sm:pb-24 max-sm:[@media(max-height:820px)]:pb-24'>
         <div className='flex items-center justify-between text-sm'>
-          <Link href='/app' className='text-muted-foreground hover:text-foreground flex items-center gap-2'>
-            <ArrowLeftIcon className='size-4' />
-            Capítulos
+          {/* No celular a volta aos capítulos leva o nome do capítulo e a posição: a linha de cima vira a única,
+              e a pergunta sobe */}
+          <Link
+            href='/app'
+            className={cn(
+              'text-muted-foreground hover:text-foreground flex items-center gap-2 max-sm:-my-2 max-sm:h-10 max-sm:min-w-0',
+              alvoDeToqueClassName
+            )}
+          >
+            <ArrowLeftIcon className='size-4 max-sm:shrink-0' />
+            <span className='max-sm:hidden'>Capítulos</span>
+            <span className={cn(eyebrowClassName, 'text-foreground truncate sm:hidden')}>
+              <span className='sr-only'>Capítulos: </span>
+              {chapter.title}{' '}
+              <span className='text-muted-foreground font-normal'>
+                · {position + 1} de {chapter.questions.length}
+              </span>
+            </span>
           </Link>
           <div className='flex items-center gap-3'>
             <span role='status' className='text-muted-foreground text-xs'>
               {statusLabel[status]}
             </span>
-            {/* No iPhone o navegador não deixa um site ocupar a tela: lá o botão não aparece */}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    type='button'
+                    onClick={() => {
+                      const ligar = !letraMaior
+                      setLetraMaior(ligar)
+                      try {
+                        if (ligar) window.localStorage.setItem(LETRA_MAIOR, '1')
+                        else window.localStorage.removeItem(LETRA_MAIOR)
+                      } catch {
+                        // Sem localStorage (navegação privada), a escolha vale só nesta tela
+                      }
+                    }}
+                    aria-label='Letra maior'
+                    aria-pressed={letraMaior}
+                    className={cn(
+                      'hover:bg-sand hover:text-foreground -my-2 flex size-9 cursor-pointer items-center justify-center rounded-full transition-colors',
+                      alvoDeToqueClassName,
+                      letraMaior ? 'bg-sand text-foreground' : 'text-muted-foreground'
+                    )}
+                  />
+                }
+              >
+                <ALargeSmallIcon className='size-5' />
+              </TooltipTrigger>
+              <TooltipContent side='bottom' sideOffset={6} className='rounded-lg px-3 py-2 text-sm'>
+                {letraMaior ? 'Voltar a letra ao normal' : 'Aumentar a letra'}
+              </TooltipContent>
+            </Tooltip>
+            {/* No iPhone o navegador não deixa um site ocupar a tela: lá o botão não aparece.
+                Nos outros celulares ele também some: a tela já é toda da escrita */}
             {document.fullscreenEnabled && (
               <Tooltip>
                 <TooltipTrigger
@@ -636,7 +744,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
                       data-tour='tela-cheia'
                       onClick={toggleFullscreen}
                       aria-label={fullscreen ? 'Sair da tela cheia' : 'Escrever em tela cheia'}
-                      className='text-muted-foreground hover:bg-sand hover:text-foreground -my-2 flex size-9 cursor-pointer items-center justify-center rounded-full transition-colors'
+                      className='text-muted-foreground hover:bg-sand hover:text-foreground -my-2 flex size-9 cursor-pointer items-center justify-center rounded-full transition-colors max-sm:hidden'
                     />
                   }
                 >
@@ -651,7 +759,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
         </div>
 
         <div className='flex flex-col gap-2'>
-          <p className={eyebrowClassName}>
+          <p className={cn(eyebrowClassName, 'max-sm:hidden')}>
             {chapter.title}{' '}
             <span className='text-muted-foreground font-normal'>
               · {position + 1} de {chapter.questions.length}
@@ -659,7 +767,8 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
           </p>
           {/* O título vai até perto do marcador e só quebra quando não cabe; o marcador fica no alto, na altura da primeira linha */}
           <div className='flex items-start justify-between gap-2'>
-            <h1 className={cn(pageTitleClassName, 'text-wrap')}>{question.text}</h1>
+            {/* No celular a pergunta é um degrau menor (24px): as longas não passam de três linhas e sobra papel para escrever */}
+            <h1 className={cn(pageTitleClassName, 'text-wrap max-sm:text-2xl')}>{question.text}</h1>
             {/* Marcador de livro: separa a pergunta para voltar depois, com uma foto ou uma lembrança melhor */}
             <Tooltip>
               <TooltipTrigger
@@ -672,6 +781,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
                     onClick={toggleBookmark}
                     className={cn(
                       'hover:bg-sand flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors',
+                      alvoDeToqueClassName,
                       bookmarked ? 'text-poppy' : 'text-muted-foreground hover:text-foreground'
                     )}
                   />
@@ -714,7 +824,8 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
             maxLength={10000}
             placeholder={`Conte como se estivesse falando com ${user.activeBook ? recipientOf(user.activeBook) : 'a sua família'}…`}
             className={cn(
-              'placeholder:text-muted-foreground/70 min-h-0 w-full flex-1 scrollbar-musgo resize-none overflow-y-auto bg-transparent px-6 font-(family-name:--font-fell) text-xl leading-relaxed outline-none sm:px-8 sm:text-2xl',
+              'placeholder:text-muted-foreground/70 min-h-0 w-full flex-1 scrollbar-musgo resize-none overflow-y-auto bg-transparent px-6 font-(family-name:--font-fell) leading-relaxed outline-none sm:px-8',
+              letraMaior ? 'text-2xl sm:text-[1.875rem]' : 'text-xl sm:text-2xl',
               guestAnswers.length ? 'pt-4 sm:pt-5' : 'pt-6 sm:pt-8'
             )}
           />
@@ -756,7 +867,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
                       if (captionTimer.current === undefined) return
                       window.clearTimeout(captionTimer.current)
                       captionTimer.current = undefined
-                      persist({ photoCaptions: captions })
+                      saveCaption(index, captions[index] ?? '')
                     }}
                     maxLength={90}
                     aria-label='Legenda da foto (opcional)'
@@ -778,8 +889,13 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
 
           {/* Todas as ferramentas à esquerda: o canto direito fica livre, onde a mão procura o "próxima".
               Creme com sombra, como botões soltos sobre o papel: assim aparecem em qualquer fundo do editor.
-              O creme é translúcido para puxar a cor e a textura do papel escolhido */}
-          <div id='ferramentas' className='flex scroll-mt-40 items-center gap-3 p-4 sm:p-5'>
+              O creme é translúcido para puxar a cor e a textura do papel escolhido.
+              No celular elas saem do cartão e ficam presas na barra de baixo, à esquerda do "Próxima":
+              assim aparecem sem rolar, em qualquer altura de tela */}
+          <div
+            id='ferramentas'
+            className='flex scroll-mt-40 items-center gap-3 p-4 max-sm:fixed max-sm:bottom-4 max-sm:left-4 max-sm:z-50 max-sm:gap-2 max-sm:p-0 sm:p-5'
+          >
             {dictation.supported && (
               <>
                 <ToolButton
@@ -791,7 +907,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
                 >
                   <MicIcon />
                 </ToolButton>
-                <span aria-hidden='true' className='bg-foreground/20 h-6 w-px shrink-0' />
+                <span aria-hidden='true' className='bg-foreground/20 h-6 w-px shrink-0 max-sm:hidden' />
               </>
             )}
 
@@ -817,11 +933,13 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
                 </ToolButton>
               )}
               {/* Com a foto já adicionada, fica desativado e o balão explica como trocar */}
+              {/* Gravando no celular, foto e convite saem da barra: o tempo da gravação precisa do espaço */}
               <ToolButton
                 label={photoFull ? 'Esta resposta já tem uma foto. Para usar outra, remova a atual.' : 'Adicionar foto'}
                 disabled={photoFull}
                 onClick={() => fileInput.current?.click()}
                 tour='foto'
+                className={cn(recorder.recording && 'max-sm:hidden')}
               >
                 <ImageIcon />
               </ToolButton>
@@ -831,7 +949,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
                 pressed={inviting}
                 onClick={toggleInvite}
                 tour='convidar'
-                className='relative'
+                className={cn('relative', recorder.recording && 'max-sm:hidden')}
               >
                 <InviteIcon />
                 {peopleCount > 0 && (
@@ -842,7 +960,7 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
               </ToolButton>
             </div>
             {dictation.listening && (
-              <span role='status' className='text-muted-foreground min-w-0 truncate text-sm'>
+              <span role='status' className='text-muted-foreground min-w-0 truncate text-sm max-sm:sr-only'>
                 Ouvindo… o texto aparece no fim de cada frase.
               </span>
             )}
@@ -913,19 +1031,21 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
       {/* Barra fixa no rodapé: Anterior e Próxima ficam sempre no mesmo lugar, para passar várias
           perguntas em sequência sem mover o mouse */}
       <nav aria-label='Perguntas' className='bg-background/90 fixed inset-x-0 bottom-0 z-40 backdrop-blur'>
-        {/* Os dois botões juntos no centro, a 24px um do outro */}
-        <div className={cn(columnClassName, 'flex items-center justify-center py-4')}>
-          <div data-tour='navegar' className='flex items-center justify-center gap-6 rounded-full'>
+        {/* Os dois botões juntos no centro, a 24px um do outro.
+            No celular viram duas setas redondas, sem texto, lado a lado à direita: a esquerda é das ferramentas.
+            O texto continua para leitores de tela */}
+        <div className={cn(columnClassName, 'flex items-center justify-center py-4 max-sm:justify-end')}>
+          <div data-tour='navegar' className='flex items-center justify-center gap-6 rounded-full max-sm:gap-2'>
           {previous && (
             <Button
               render={<Link href={`/app/pergunta/${previous.id}`} />}
               nativeButton={false}
               variant='ghost'
               size='lg'
-              className='hover:bg-sand px-4'
+              className='hover:bg-sand px-4 max-sm:w-12 max-sm:px-0'
             >
               <ArrowLeftIcon />
-              Anterior
+              <span className='max-sm:sr-only'>Anterior</span>
               <span className='flex gap-1 pointer-coarse:hidden max-sm:hidden'>
                 <Kbd>⇧</Kbd>
                 <Kbd>{modifier}</Kbd>
@@ -939,17 +1059,27 @@ const Pergunta = ({ questionId }: { questionId: number }) => {
               nativeButton={false}
               variant='honey'
               size='lg'
+              className='max-sm:w-12 max-sm:px-0'
             >
               <span className='flex gap-1 pointer-coarse:hidden max-sm:hidden'>
                 <Kbd>{modifier}</Kbd>
                 <Kbd>↵</Kbd>
               </span>
-              {nextChapter ? `Próximo capítulo: ${nextChapter.title}` : 'Próxima'}
+              <span className='max-sm:sr-only'>
+                {nextChapter ? `Próximo capítulo: ${nextChapter.title}` : 'Próxima'}
+              </span>
               <ArrowRightIcon />
             </Button>
           ) : (
-            <Button render={<Link href='/app' />} nativeButton={false} variant='honey' size='lg'>
-              Voltar aos capítulos
+            <Button
+              render={<Link href='/app' />}
+              nativeButton={false}
+              variant='honey'
+              size='lg'
+              className='max-sm:w-12 max-sm:px-0'
+            >
+              <span className='max-sm:sr-only'>Voltar aos capítulos</span>
+              <ArrowRightIcon className='sm:hidden' />
             </Button>
           )}
           </div>

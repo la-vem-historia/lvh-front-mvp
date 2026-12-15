@@ -8,6 +8,8 @@ import type { Navigation } from '@/components/shadcn-studio/blocks/hero-navigati
 import Rodape from '@/components/landing/rodape'
 
 import type { Pessoa } from '@/lib/lvh/perguntas-publicas'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
+import { cn } from '@/lib/utils'
 
 // Fora da home, o menu leva de volta para as seções da landing
 const navigationData: Navigation[] = [
@@ -35,7 +37,10 @@ export const Trilha = ({ itens }: { itens: { nome: string; href?: string }[] }) 
         <li key={item.nome} className='flex items-center gap-2'>
           {index > 0 && <span aria-hidden='true'>/</span>}
           {item.href ? (
-            <Link href={item.href} className='hover:text-foreground underline-offset-4 transition-colors hover:underline'>
+            <Link
+              href={item.href}
+              className={cn('hover:text-foreground underline-offset-4 transition-colors hover:underline', alvoDeToqueClassName)}
+            >
               {item.nome}
             </Link>
           ) : (
@@ -59,7 +64,7 @@ export const Convite = ({ pessoa }: { pessoa?: Pessoa }) => {
   return (
     <aside className='bg-moss text-cream flex flex-col gap-6 rounded-2xl p-8 max-md:items-center max-md:p-6 max-md:text-center sm:p-10'>
       <p className='text-sm font-medium uppercase opacity-80'>Lá Vem História</p>
-      <h2 className='font-heading text-display text-balance'>Em vez de anotar num caderno, deixe a história virar livro.</h2>
+      <h2 className='font-heading text-display text-balance max-md:text-[1.625rem] max-md:leading-[1.25]'>Em vez de anotar num caderno, deixe a história virar livro.</h2>
       <p className='max-w-2xl text-base leading-relaxed text-pretty opacity-90'>
         No Lá Vem História, {quem} recebe uma pergunta por semana e responde do jeito {dela}: escrevendo, ditando ou
         gravando a própria voz, com fotos antigas ao lado. As respostas viram um livro para a família ler no celular, no

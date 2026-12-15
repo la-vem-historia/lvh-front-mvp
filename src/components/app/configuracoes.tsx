@@ -23,6 +23,8 @@ import {
 } from '@/lib/lvh/api'
 import { chaptersFor } from '@/lib/lvh/perguntas'
 import type { Collaborator, Contribution, Share, User } from '@/lib/lvh/types'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
+import { cn } from '@/lib/utils'
 
 const questionText = (user: User, id: number) =>
   chaptersFor(user.profile, user.activeBook ?? {})
@@ -65,7 +67,7 @@ const Colaboradores = () => {
 
   if (!collaborators.length) {
     return (
-      <p className='text-muted-foreground text-base'>
+      <p className='text-muted-foreground text-base max-md:text-sm'>
         Ninguém foi convidado ainda. Abra uma pergunta e use “Convidar alguém para responder”.
       </p>
     )
@@ -77,7 +79,7 @@ const Colaboradores = () => {
         const answered = contributions.filter(item => item.collaboratorId === collaborator.id && item.text.trim())
 
         return (
-          <li key={collaborator.id} className='border-border flex flex-col gap-4 rounded-2xl border p-5'>
+          <li key={collaborator.id} className='border-border flex flex-col gap-4 rounded-2xl border p-5 max-md:p-4'>
             <div className='flex flex-wrap items-baseline justify-between gap-2'>
               <div className='flex flex-col'>
                 <span className='font-medium'>{collaborator.name}</span>
@@ -97,7 +99,7 @@ const Colaboradores = () => {
                   return (
                     <li
                       key={questionId}
-                      className='border-border flex items-baseline justify-between gap-4 border-t py-2 text-sm'
+                      className='border-border flex items-baseline justify-between gap-4 border-t py-2 text-sm max-md:flex-col max-md:items-start max-md:gap-1.5 max-md:py-3'
                     >
                       <Link href={`/app/pergunta/${questionId}`} className='hover:underline'>
                         {questionText(user, questionId)}
@@ -182,9 +184,9 @@ const Leitores = () => {
           ))}
         </ul>
       ) : (
-        <p className='text-muted-foreground text-base'>Ninguém tem acesso ao seu livro ainda.</p>
+        <p className='text-muted-foreground text-base max-md:text-sm'>Ninguém tem acesso ao seu livro ainda.</p>
       )}
-      <Link href='/app/livro' className='w-fit text-sm underline underline-offset-4'>
+      <Link href='/app/livro' className={cn('w-fit text-sm underline underline-offset-4', alvoDeToqueClassName)}>
         Convidar leitores em O livro
       </Link>
     </>
@@ -232,7 +234,7 @@ const DicasConfig = () => {
 }
 
 const Configuracoes = () => (
-  <div className='mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-10 sm:px-6 lg:px-16 lg:py-16'>
+  <div className='mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-10 max-md:gap-8 max-md:py-8 sm:px-6 lg:px-16 lg:py-16'>
     <h1 className={pageTitleClassName}>Configurações</h1>
 
     <Section

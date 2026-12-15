@@ -61,7 +61,9 @@ type ComoLerEpubProps = {
 
 const ComoLerEpub = ({ open, onOpenChange, onDownload }: ComoLerEpubProps) => (
   <Sheet open={open} onOpenChange={onOpenChange}>
-    <SheetContent className='bg-background w-full gap-0 overflow-y-auto sm:max-w-md'>
+    {/* No celular, a gaveta ocupa a tela toda: o w-full sozinho perdia para o w-3/4 da gaveta, que deixava 293px e
+        quebrava cada passo em quatro linhas */}
+    <SheetContent className='bg-background w-full gap-0 overflow-y-auto max-sm:data-[side=right]:w-full sm:max-w-md'>
       <SheetHeader className='gap-3 p-6 pt-10'>
         <SheetTitle className={overlayTitleClassName}>Ler no leitor digital</SheetTitle>
         <SheetDescription className={overlayDescriptionClassName}>

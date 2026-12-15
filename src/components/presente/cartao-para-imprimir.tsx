@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/button'
 import CartaoFrente from '@/components/presente/cartao-frente'
 import CartaoVerso from '@/components/presente/cartao-verso'
 
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 import { getGiftCard, type GiftCard } from '@/lib/lvh/presente'
+import { cn } from '@/lib/utils'
 
 // Frente e verso do cartão numa folha A4, um embaixo do outro, com uma linha pontilhada em volta para recortar.
 // Dá para imprimir em casa ou salvar em PDF pelo navegador.
@@ -23,12 +25,16 @@ const CartaoParaImprimir = ({ code }: { code: string }) => {
 
   if (gift === undefined) return null
 
+  // No celular, o aviso segue a régua das outras telas: título de 28px em seminegrito, como o "Este áudio não está
+  // disponível" da tela de ouvir, 16px entre as linhas e o link com área de toque de 44px
   if (!gift)
     return (
-      <div className='mx-auto flex min-h-svh max-w-md flex-col justify-center gap-3 px-4'>
-        <h1 className='font-heading text-2xl'>Cartão não encontrado.</h1>
+      <div className='mx-auto flex min-h-svh max-w-md flex-col justify-center gap-3 px-4 max-md:gap-4'>
+        <h1 className='font-heading text-2xl max-md:text-[1.75rem] max-md:leading-[1.1] max-md:font-semibold max-md:tracking-[-0.01em] max-md:text-balance'>
+          Cartão não encontrado.
+        </h1>
         <p className='text-muted-foreground text-base'>Confira o link do e-mail ou fale com quem comprou o presente.</p>
-        <Link href='/' className='text-sm underline underline-offset-4'>
+        <Link href='/' className={cn('text-sm underline underline-offset-4', alvoDeToqueClassName)}>
           Ir para o site
         </Link>
       </div>

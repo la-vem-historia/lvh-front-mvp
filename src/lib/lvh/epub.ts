@@ -5,7 +5,9 @@
 
 import { coverColors } from '@/components/livro/book-cover'
 
+import { carregarFontesDoLivro } from './fontes-do-livro'
 import { contributorLabel } from './livros'
+import { isStorageUrl } from './midia'
 import type { Book, UserBook } from './types'
 
 const escapeXml = (text: string) =>
@@ -63,7 +65,7 @@ const epubFilename = (title: string, author: string, recipient: string) => {
 // Lado maior das fotos: nítido numa tela de tablet, sem deixar o arquivo pesado
 const PHOTO_MAX = 1600
 
-const loadImage = (src: string) =>
+const loadLocalImage = (src: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image()
 
@@ -71,6 +73,25 @@ const loadImage = (src: string) =>
     image.onerror = reject
     image.src = src
   })
+
+// Foto do storage: baixada por fetch (CORS, sem cookie, sem cache) antes de ir para o canvas. Uma <img> de
+// outro domínio "suja" o canvas e o JPEG não sai. Endereço que não é do storage nem data URL é recusado
+async function loadImage(src: string) {
+  if (src.startsWith('data:')) return loadLocalImage(src)
+  if (!isStorageUrl(src)) throw new Error('Endereço de foto inválido.')
+
+  const response = await fetch(src, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' })
+
+  if (!response.ok) throw new Error('Não foi possível baixar a foto.')
+
+  const objectUrl = URL.createObjectURL(await response.blob())
+
+  try {
+    return await loadLocalImage(objectUrl)
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
+}
 
 const canvasToJpeg = (canvas: HTMLCanvasElement, quality = 0.85) =>
   new Promise<Uint8Array>((resolve, reject) =>
@@ -125,7 +146,7 @@ async function drawCover(book: Book) {
   const cqw = width / 100
   const font = headingFont()
 
-  await document.fonts.ready
+  await carregarFontesDoLivro()
 
   context.fillStyle = cloth
   context.fillRect(0, 0, width, height)

@@ -30,7 +30,7 @@ const TravaEdicao = ({ children }: { children: ReactNode }) => {
   if (canEdit(access)) return children
 
   return (
-    <div className='mx-auto flex w-full max-w-7xl flex-col px-4 py-10 sm:px-6 lg:px-16 lg:py-16'>
+    <div className='mx-auto flex w-full max-w-7xl flex-col px-4 py-10 max-md:py-8 sm:px-6 lg:px-16 lg:py-16'>
       <MedirPaywall access={access} />
       <PaywallView access={access} actions={actions} />
     </div>

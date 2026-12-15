@@ -12,6 +12,7 @@ import { LIGHTS_MS, NIGHT_LAMP, NIGHT_ROOM, NIGHT_SHADOW, NIGHT_SURFACE } from '
 
 import type { Book } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 // Preferências de quem lê, guardadas só neste navegador
 const NOITE_KEY = 'lvh:leitura-noite'
@@ -217,11 +218,13 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
         onPointerEnter={() => (hovering.current = true)}
         onPointerLeave={() => (hovering.current = false)}
         className={cn(
-          'absolute top-0 right-0 flex flex-col items-end gap-3.5 p-3 transition-opacity duration-500 sm:p-5',
+          // No celular, 16px da borda, como as setas e a régua embaixo
+          'absolute top-0 right-0 flex flex-col items-end gap-3.5 p-3 transition-opacity duration-500 max-sm:p-4 sm:p-5',
           visible ? 'opacity-100' : 'pointer-events-none opacity-0'
         )}
       >
-        <div className='flex flex-col items-end gap-3.5'>
+        {/* No celular, o índice fica na mesma linha dos outros controles: empilhado, ele cobria o canto da página */}
+        <div className='flex flex-col items-end gap-3.5 max-sm:flex-row-reverse max-sm:items-center max-sm:gap-2'>
           <div className={cn(glassClassName, 'gap-0.5 p-1', noite && 'bg-white/10')}>
             <button
               type='button'
@@ -233,12 +236,13 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
             >
               {noite ? <SunIcon /> : <MoonIcon />}
             </button>
-            {/* Ajustes da leitura: uma ou duas páginas e a animação da folha */}
+            {/* Ajustes da leitura: uma ou duas páginas e a animação da folha.
+                No celular o botão some: só cabe uma página, e sem duas páginas não há animação, então o painel ficava sem nada para mexer */}
             <Popover.Root open={settingsOpen} onOpenChange={openSettings}>
               <Popover.Trigger
                 aria-label='Ajustes da leitura'
                 title='Ajustes da leitura'
-                className={cn(iconButtonClassName, settingsOpen && 'bg-white/15')}
+                className={cn(iconButtonClassName, settingsOpen && 'bg-white/15', 'max-md:hidden')}
               >
                 <SlidersHorizontalIcon />
               </Popover.Trigger>
@@ -290,6 +294,7 @@ const LeituraImersiva = ({ book, caption, onClose }: LeituraImersivaProps) => {
                           onClick={toggleVirada}
                           className={cn(
                             'relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-default disabled:opacity-40',
+                            alvoDeToqueClassName,
                             animate ? 'bg-honey' : 'bg-white/20'
                           )}
                         >

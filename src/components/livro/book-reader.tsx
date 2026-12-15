@@ -49,6 +49,7 @@ import { clothStyle } from '@/lib/lvh/cloth'
 import { PAPER_COLORS, paperStyle } from '@/lib/lvh/paper'
 import type { Book, PhotoCorners } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { carregarFontesDoLivro } from '@/lib/lvh/fontes-do-livro'
 
 const MAX_SCALE = 1.35
 // No modo de leitura o livro pode crescer bem mais: muita gente que vai ler enxerga pouco, e o texto precisa
@@ -798,7 +799,7 @@ const BookReader = ({
 
     let active = true
 
-    document.fonts.ready.then(() => {
+    carregarFontesDoLivro().then(() => {
       if (active && measureRef.current) {
         setLayout(paginate(bookRef.current, measureRef.current, PAGE_FORMATS[formatName]))
       }

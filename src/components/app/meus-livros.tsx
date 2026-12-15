@@ -81,10 +81,10 @@ const Concluido = ({ book, onClose }: { book: UserBook; onClose: () => void }) =
   }, [book])
 
   return (
-    <div className='bg-moss text-cream flex flex-col gap-5 rounded-2xl p-6 sm:p-8'>
+    <div className='bg-moss text-cream flex flex-col gap-5 rounded-2xl p-6 max-sm:p-5 sm:p-8'>
       <PartyPopperIcon className='size-7' aria-hidden='true' />
       <div className='flex flex-col gap-2'>
-        <h2 className='font-heading text-2xl text-balance'>
+        <h2 className='font-heading text-2xl text-balance max-md:text-xl'>
           O {bookTitleInline(book)} está pronto.
         </h2>
         <p className='text-sm text-pretty opacity-85'>
@@ -92,7 +92,7 @@ const Concluido = ({ book, onClose }: { book: UserBook; onClose: () => void }) =
         </p>
       </div>
       <div className='flex flex-col gap-3 border-t border-current/20 pt-5'>
-        <p className='font-heading text-xl'>Quer fazer um livro para outra pessoa?</p>
+        <p className='font-heading text-xl max-md:text-lg'>Quer fazer um livro para outra pessoa?</p>
         {copyable > 0 && (
           <p className='text-sm opacity-85'>
             {plural(copyable, 'resposta sua já entra pronta', 'respostas suas já entram prontas')}. Faltam só as
@@ -182,11 +182,11 @@ const Livros = ({
           const isConfirming = confirming?.id === book.id
 
           return (
-            <li key={book.id} className='border-border flex flex-col gap-4 rounded-2xl border p-5 sm:p-6'>
+            <li key={book.id} className='border-border flex flex-col gap-4 rounded-2xl border p-5 max-sm:p-4 sm:p-6'>
               <div className='flex flex-wrap items-start justify-between gap-4'>
                 <div className='flex flex-col gap-1'>
                   <span className='flex flex-wrap items-center gap-2'>
-                    <span className='font-heading text-2xl'>{bookTitle(book)}</span>
+                    <span className='font-heading text-2xl max-md:text-xl'>{bookTitle(book)}</span>
                     <span
                       className={cn(
                         'rounded-full px-2.5 py-0.5 text-xs font-medium',
@@ -303,14 +303,19 @@ const Livros = ({
         <PlusIcon aria-hidden='true' />
         Novo livro
       </Button>
-      {/* As vagas são da assinatura: aqui só o uso, e o caminho para adicionar mais */}
+      {/* As vagas são da assinatura: aqui só o uso. Vaga a mais se pede no Novo livro, quando todas estão em uso;
+          no teste ou com a assinatura encerrada, o caminho é assinar */}
       <p className='text-muted-foreground text-sm'>
         {plural(billing.inProgress, 'livro em andamento', 'livros em andamento')} de{' '}
-        {plural(billing.slots, 'vaga', 'vagas')}.{' '}
-        {/* Vagas a mais são de quem assina: no teste ou com a assinatura encerrada, o caminho é assinar */}
-        <Link href={subscriber ? '/app/assinatura#vagas' : '/app/assinatura'} className='underline underline-offset-4'>
-          {!subscriber ? 'Assine para ter mais vagas' : freeSlot ? 'Ver vagas na assinatura' : 'Adicionar vaga'}
-        </Link>
+        {plural(billing.slots, 'vaga', 'vagas')}.
+        {!subscriber && (
+          <>
+            {' '}
+            <Link href='/app/assinatura' className='underline underline-offset-4'>
+              Assine para ter mais vagas
+            </Link>
+          </>
+        )}
       </p>
     </div>
   )
@@ -334,7 +339,7 @@ const MeusLivros = () => {
   if (!books || !billing) return null
 
   return (
-    <div className='mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-10 sm:px-6 lg:px-16 lg:py-16'>
+    <div className='mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-10 max-md:gap-8 max-md:py-8 sm:px-6 lg:px-16 lg:py-16'>
       <h1 className={pageTitleClassName}>Meus livros</h1>
 
       <Section

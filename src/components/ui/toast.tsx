@@ -8,7 +8,28 @@ import { cn } from '@/lib/utils'
 // Um gerenciador só para o app: qualquer componente chama toast() sem precisar de hook nem contexto
 const toastManager = Toast.createToastManager()
 
-export const toast = (options: { title: string; description?: string }) => toastManager.add(options)
+// Com action, o aviso ganha um botão (como "Desfazer"); clicar nele roda a ação e fecha o aviso
+export const toast = ({
+  action,
+  ...options
+}: {
+  title: string
+  description?: string
+  action?: { label: string; onClick: () => void }
+}) => {
+  const id: string = toastManager.add({
+    ...options,
+    actionProps: action && {
+      children: action.label,
+      onClick: () => {
+        action.onClick()
+        toastManager.close(id)
+      }
+    }
+  })
+
+  return id
+}
 
 const ToastList = () => {
   const { toasts } = Toast.useToastManager()
@@ -30,6 +51,7 @@ const ToastList = () => {
         <Toast.Title className='font-medium' />
         <Toast.Description className='text-cream/80 text-pretty' />
       </div>
+      <Toast.Action className='text-cream hover:bg-cream/15 -my-1 cursor-pointer rounded-full px-3 py-1 font-medium underline-offset-4 transition-colors' />
       <Toast.Close
         aria-label='Fechar aviso'
         className='text-cream/70 hover:text-cream -mt-0.5 -mr-1 cursor-pointer rounded-full p-1'

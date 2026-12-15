@@ -1,3 +1,6 @@
+import Link from 'next/link'
+
+import { Button } from '@/components/ui/button'
 import { MotionPreset } from '@/components/ui/motion-preset'
 import { DrawLine, WordsReveal } from '@/components/landing/motion'
 import Cta from '@/components/landing/cta'
@@ -27,7 +30,7 @@ const details = [
 const OLivro = () => {
   return (
     <section id='o-livro' className='bg-paper scroll-mt-24'>
-      <div className='mx-auto grid max-w-7xl gap-16 px-4 py-24 max-md:gap-10 max-md:py-16 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-16 lg:py-32'>
+      <div className='mx-auto grid max-w-7xl gap-16 px-4 py-24 max-md:gap-10 max-md:py-12 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-16 lg:py-32'>
         {/* O livro de verdade, num card como o hero: as capas em cada cor, o livro aberto e o modo noite, se alternando */}
         <MotionPreset {...reveal} className='flex items-center lg:col-span-6'>
           <LivroFotos className='bg-cream aspect-square w-full rounded-2xl max-md:aspect-[4/3]' />
@@ -39,7 +42,7 @@ const OLivro = () => {
             <WordsReveal
               as='h2'
               text='Um livro de verdade, para ler em qualquer tela.'
-              className='font-heading text-display'
+              className='font-heading text-display max-md:text-[1.625rem] max-md:leading-[1.25]'
             />
             <p className='text-muted-foreground text-base text-pretty'>
               Nada de arquivo esquecido no computador. O que você conta vira um livro digital, com capa, sumário e
@@ -62,8 +65,18 @@ const OLivro = () => {
             ))}
           </dl>
 
-          <MotionPreset {...reveal} delay={0.5}>
+          {/* Antes de começar, dá para folhear o livro de exemplo da Maria no mesmo modo de leitura da família */}
+          <MotionPreset {...reveal} delay={0.5} className='flex flex-wrap gap-3 max-md:justify-center'>
             <Cta>Começar o meu livro</Cta>
+            <Button
+              render={<Link href='/livro-de-exemplo' />}
+              nativeButton={false}
+              variant='outline'
+              size='cta'
+              className='w-full sm:w-fit'
+            >
+              Folhear um livro de exemplo
+            </Button>
           </MotionPreset>
         </div>
       </div>

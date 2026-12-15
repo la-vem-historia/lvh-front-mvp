@@ -207,7 +207,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
 
   if (step === 'codigo') {
     return (
-      <MotionPreset key='codigo' {...reveal} className='flex w-full max-w-md flex-col gap-10'>
+      <MotionPreset key='codigo' {...reveal} className='flex w-full max-w-md flex-col gap-10 max-md:gap-8'>
         <Heading eyebrow='Confira seu e-mail' title='Digite o código que enviamos.'>
           Mandamos um código de 6 números para <span className='text-foreground font-medium'>{email}</span>. Ele vale
           por 10 minutos.
@@ -283,7 +283,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
 
   if (step === 'nome') {
     return (
-      <MotionPreset key='nome' {...reveal} className='flex w-full max-w-md flex-col gap-10'>
+      <MotionPreset key='nome' {...reveal} className='flex w-full max-w-md flex-col gap-10 max-md:gap-8'>
         <Heading eyebrow='Conta criada' title='Qual é o seu nome?'>
           Você pode mudar depois, mas esse é o nome que aparece como autor do livro e também para quem você convidar.
         </Heading>
@@ -313,7 +313,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
   const falta18 = isCreating && !adulto
 
   return (
-    <MotionPreset key='email' {...reveal} className='flex w-full max-w-md flex-col gap-10'>
+    <MotionPreset key='email' {...reveal} className='flex w-full max-w-md flex-col gap-10 max-md:gap-8'>
       <Heading
         eyebrow={isCreating ? 'Comece agora' : 'Bem-vindo de volta'}
         title={isCreating ? 'Crie a sua conta e comece o livro.' : 'Entre para continuar o livro.'}

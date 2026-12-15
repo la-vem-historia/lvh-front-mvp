@@ -21,7 +21,9 @@ import {
   getShares,
   isAnswered
 } from '@/lib/lvh/api'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 import { formatDay, type Access } from '@/lib/lvh/assinatura'
+import { cn } from '@/lib/utils'
 
 const CONFIRMATION_WORD = 'EXCLUIR'
 
@@ -94,11 +96,14 @@ const ExcluirConta = () => {
   ]
 
   return (
-    <div className='mx-auto flex w-full max-w-2xl flex-col gap-10 px-4 py-10 sm:px-6 lg:py-16'>
+    <div className='mx-auto flex w-full max-w-2xl flex-col gap-10 px-4 py-10 max-md:gap-8 max-md:py-8 sm:px-6 lg:py-16'>
       {step === 'antes' ? (
         <Link
           href='/app/configuracoes'
-          className='text-muted-foreground hover:text-foreground flex w-fit items-center gap-2 text-sm'
+          className={cn(
+            'text-muted-foreground hover:text-foreground flex w-fit items-center gap-2 text-sm',
+            alvoDeToqueClassName
+          )}
         >
           <ArrowLeftIcon className='size-4' />
           Configurações
@@ -107,7 +112,10 @@ const ExcluirConta = () => {
         <button
           type='button'
           onClick={() => setStep('antes')}
-          className='text-muted-foreground hover:text-foreground flex w-fit cursor-pointer items-center gap-2 text-sm'
+          className={cn(
+            'text-muted-foreground hover:text-foreground flex w-fit cursor-pointer items-center gap-2 text-sm',
+            alvoDeToqueClassName
+          )}
         >
           <ArrowLeftIcon className='size-4' />
           Voltar
@@ -139,9 +147,10 @@ const ExcluirConta = () => {
                 Uma cópia completa das suas respostas, fotos, áudios e convidados, para guardar com você.
               </p>
             </div>
+            {/* No celular, os dois botões ocupam a largura do quadro: um embaixo do outro, com o mesmo tamanho */}
             <div className='flex flex-col gap-3'>
               <div className='flex flex-wrap items-center gap-4'>
-                <Button type='button' variant='outline' size='md' onClick={download}>
+                <Button type='button' variant='outline' size='md' className='max-sm:w-full' onClick={download}>
                   <DownloadIcon />
                   Baixar meus dados
                 </Button>
@@ -157,6 +166,7 @@ const ExcluirConta = () => {
                   nativeButton={false}
                   variant='outline'
                   size='md'
+                  className='max-sm:w-full'
                 >
                   <DownloadIcon />
                   Baixar o livro em PDF

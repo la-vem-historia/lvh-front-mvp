@@ -80,9 +80,15 @@ export type ApiCatalog = {
   }[]
 }
 
+// URLs de mídia assinadas, válidas até expiresAt (pelo menos 6 h): passado isso, buscar as respostas de novo
+export type ApiPhoto = { id: string; url: string; caption: string; width: number | null; height: number | null; expiresAt: string }
+export type ApiAudio = { id: string; url: string; seconds: number; expiresAt: string }
+
 export type ApiAnswer = {
   questionId: number
   text: string
+  photos: ApiPhoto[]
+  audio: ApiAudio | null
   hasMedia: boolean
   answered: boolean
   version: number

@@ -10,6 +10,7 @@ import { eyebrowClassName, pageTitleClassName } from '@/components/app/page-head
 import { getCollaboratorView, saveContribution } from '@/lib/lvh/api'
 import type { CollaboratorView, Contribution, Question } from '@/lib/lvh/types'
 import { medirUmaVez } from '@/lib/medir'
+import { cn } from '@/lib/utils'
 
 const SAVE_DELAY = 700
 
@@ -64,9 +65,9 @@ const ContributionField = ({
   }
 
   return (
-    <article className='border-border flex flex-col gap-4 border-t pt-8'>
+    <article className='border-border flex flex-col gap-4 border-t pt-8 max-md:pt-6'>
       <div className='flex items-start justify-between gap-6'>
-        <h2 className={pageTitleClassName}>{question.text}</h2>
+        <h2 className={cn(pageTitleClassName, 'max-md:text-2xl')}>{question.text}</h2>
         <span role='status' className='text-muted-foreground shrink-0 pt-3 text-xs'>
           {statusLabel[status]}
         </span>
@@ -84,7 +85,7 @@ const ContributionField = ({
         onChange={event => update(event.target.value)}
         aria-label={`Sua resposta para: ${question.text}`}
         placeholder='Escreva aqui a sua resposta. Não precisa ser perfeita.'
-        className='placeholder:text-muted-foreground/70 field-sizing-content min-h-40 w-full resize-none bg-transparent text-lg leading-relaxed outline-none'
+        className='placeholder:text-muted-foreground/70 field-sizing-content min-h-40 w-full resize-none bg-transparent text-lg leading-relaxed outline-none max-md:min-h-28 max-md:text-base'
       />
       {error && <p className='text-destructive text-sm'>{error}</p>}
     </article>
@@ -102,15 +103,15 @@ const Colaborar = ({ token }: { token: string }) => {
   return (
     <div className='flex min-h-svh flex-col'>
       <header>
-        <div className='mx-auto flex h-20 max-w-3xl items-center justify-between px-4 sm:px-6'>
+        <div className='mx-auto flex h-20 max-w-3xl items-center justify-between px-4 max-md:h-17 sm:px-6'>
           <Link href='/'>
-            <Logo className='[&_svg]:h-[2.125rem]' />
+            <Logo className='[&_svg]:h-[2.125rem] max-md:[&_svg]:h-7' />
           </Link>
           {view && <span className='text-muted-foreground text-sm'>Respondendo como {view.collaborator.name}</span>}
         </div>
       </header>
 
-      <main className='mx-auto flex w-full max-w-3xl flex-1 flex-col gap-12 px-4 py-12 sm:px-6 lg:py-16'>
+      <main className='mx-auto flex w-full max-w-3xl flex-1 flex-col gap-12 px-4 py-12 max-md:gap-8 max-md:py-8 sm:px-6 lg:py-16'>
         {view === null && (
           <div className='flex flex-col gap-4'>
             <h1 className={pageTitleClassName}>Este convite não está disponível.</h1>
@@ -145,7 +146,7 @@ const Colaborar = ({ token }: { token: string }) => {
             </div>
 
             {view.collaborator.message && (
-              <figure className='bg-sand flex flex-col gap-3 rounded-2xl p-6'>
+              <figure className='bg-sand flex flex-col gap-3 rounded-2xl p-6 max-md:p-5'>
                 <figcaption className='text-sm font-medium'>Mensagem de {view.ownerName}</figcaption>
                 <blockquote className='font-heading text-lg leading-relaxed whitespace-pre-line'>
                   {view.collaborator.message}

@@ -95,13 +95,13 @@ const Moldura = ({ Icon, alt }: Pick<Forma, 'Icon' | 'alt'>) => (
 // As formas de ler o livro, num bento: cada uma com a foto de alguém lendo daquele jeito
 const OndeLer = () => (
   <section id='onde-ler' className='scroll-mt-24'>
-    <div className='mx-auto flex max-w-7xl flex-col gap-12 px-4 py-24 max-md:gap-8 max-md:py-16 sm:px-6 lg:gap-16 lg:px-16 lg:py-32'>
+    <div className='mx-auto flex max-w-7xl flex-col gap-12 px-4 py-24 max-md:gap-8 max-md:py-12 sm:px-6 lg:gap-16 lg:px-16 lg:py-32'>
       <MotionPreset {...reveal} className='flex max-w-2xl flex-col gap-4 max-md:text-center'>
         <p className='text-sm font-medium uppercase'>Onde ler</p>
         <WordsReveal
           as='h2'
           text='Do celular da neta à estante da sala.'
-          className='font-heading text-display text-balance'
+          className='font-heading text-display text-balance max-md:text-[1.625rem] max-md:leading-[1.25]'
         />
         <p className='text-muted-foreground text-base text-pretty'>
           É o mesmo livro em qualquer lugar. Quem você convidar lê na tela que tiver à mão, e você pode ter o livro

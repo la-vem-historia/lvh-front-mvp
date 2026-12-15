@@ -12,6 +12,7 @@ import { useUpdateUser, useUser } from '@/components/app/session'
 import { getNextQuestion } from '@/lib/lvh/api'
 import type { EmailReminder, Question, User } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
+import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
 
 const WEEKDAYS = [
   { short: 'Dom', name: 'domingo' },
@@ -69,7 +70,7 @@ const EmailPreview = ({ user, reminder }: { user: User; reminder: EmailReminder 
         {question ? (
           <>
             <p className='text-base'>Oi, {user.name.split(' ')[0]}. A pergunta desta semana é:</p>
-            <p className='font-heading text-2xl text-pretty'>{question.text}</p>
+            <p className='font-heading text-2xl text-pretty max-md:text-xl'>{question.text}</p>
             <div className='flex flex-wrap items-center gap-3'>
               <Button
                 render={<Link href={`/app/pergunta/${question.id}`} />}
@@ -115,7 +116,7 @@ const PerguntaDaSemana = () => {
   return (
     <div className='flex flex-col gap-6'>
       <div className='flex items-center justify-between gap-4'>
-        <span id='lembrete-rotulo' className='text-base font-medium'>
+        <span id='lembrete-rotulo' className='text-base font-medium max-md:text-sm'>
           Receber a pergunta da semana por e-mail
         </span>
         <button
@@ -126,6 +127,7 @@ const PerguntaDaSemana = () => {
           onClick={() => change({ enabled: !reminder.enabled })}
           className={cn(
             'focus-visible:ring-ring/50 relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors outline-none focus-visible:ring-3',
+            alvoDeToqueClassName,
             reminder.enabled ? 'bg-moss' : 'bg-stone'
           )}
         >

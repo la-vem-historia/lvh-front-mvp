@@ -37,14 +37,14 @@ const OuvirVoz = ({ token }: { token: string }) => {
   return (
     <div className='flex min-h-svh flex-col'>
       <header>
-        <div className='mx-auto flex h-20 max-w-3xl items-center px-4 sm:px-6'>
+        <div className='mx-auto flex h-20 max-w-3xl items-center px-4 max-md:h-17 sm:px-6'>
           <Link href='/'>
-            <Logo className='[&_svg]:h-[2.125rem]' />
+            <Logo className='[&_svg]:h-[2.125rem] max-md:[&_svg]:h-7' />
           </Link>
         </div>
       </header>
 
-      <main className='mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-10 px-4 pb-24 sm:px-6'>
+      <main className='mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-10 px-4 pb-24 max-md:gap-8 max-md:pb-16 sm:px-6'>
         {shared === null && (
           <div className='flex max-w-md flex-col gap-4'>
             <h1 className={pageTitleClassName}>Este áudio não está disponível.</h1>

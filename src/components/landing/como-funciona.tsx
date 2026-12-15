@@ -142,7 +142,7 @@ const PassosCarrossel = () => {
   const irPara = (index: number) => trilho.current?.scrollTo({ left: index * slideWidth(), behavior: 'smooth' })
 
   return (
-    <div className='flex flex-col gap-6 pt-10 pb-16 md:hidden'>
+    <div className='flex flex-col gap-6 pt-10 pb-16 max-md:pb-12 md:hidden'>
       <div
         ref={trilho}
         onScroll={onScroll}
@@ -164,14 +164,14 @@ const PassosCarrossel = () => {
               <span className='text-muted-foreground text-sm tabular-nums'>
                 {String(index + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}
               </span>
-              <h3 className='font-heading text-2xl'>{step.title}</h3>
+              <h3 className='font-heading text-2xl max-md:text-xl'>{step.title}</h3>
               <p className='text-foreground text-base'>{step.text}</p>
             </div>
           </div>
         ))}
       </div>
 
-      <div className='flex justify-center gap-1.5'>
+      <div className='flex justify-center gap-1.5 max-md:gap-0'>
         {steps.map((step, index) => (
           <button
             key={step.title}
@@ -179,7 +179,7 @@ const PassosCarrossel = () => {
             aria-label={`Ir para o passo ${index + 1}: ${step.title}`}
             aria-current={index === atual ? 'step' : undefined}
             onClick={() => irPara(index)}
-            className='cursor-pointer py-2'
+            className='cursor-pointer py-2 max-md:flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center max-md:py-0'
           >
             <span
               className={cn(
@@ -288,13 +288,13 @@ const ComoFunciona = () => {
 
   return (
     <section id='como-funciona' className='scroll-mt-24 overflow-x-clip max-md:bg-sand'>
-      <div className='mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-24 max-md:pt-16 sm:px-6 lg:px-16 lg:pt-32'>
+      <div className='mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-24 max-md:pt-12 sm:px-6 lg:px-16 lg:pt-32'>
         <MotionPreset {...reveal} className='flex max-w-2xl flex-col gap-4 max-md:items-center max-md:text-center'>
           <p className='text-sm font-medium uppercase'>Como funciona</p>
           <WordsReveal
             as='h2'
             text='Da primeira pergunta ao livro nas mãos.'
-            className='font-heading text-display text-balance max-md:leading-[1.146]'
+            className='font-heading text-display text-balance max-md:text-[1.625rem] max-md:leading-[1.146]'
           />
           <p className='text-muted-foreground text-base text-pretty max-md:text-wrap'>
             Três passos simples. Alguns minutos por semana, pensando em quem vai ler.

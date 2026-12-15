@@ -83,6 +83,18 @@ const ColaboradoresPergunta = ({
   // null: segue a mensagem padrão, que acompanha o nome digitado
   const [customMessage, setCustomMessage] = useState<string | null>(null)
   const message = customMessage ?? defaultMessage(guestName, user.name, questionText)
+  // Os erros dos campos só aparecem depois da primeira tentativa de enviar
+  const [showErrors, setShowErrors] = useState(false)
+
+  const fieldErrors = {
+    nome: guestName.trim() ? null : 'Escreva o nome da pessoa.',
+    email: !guestEmail.trim()
+      ? 'Escreva o e-mail da pessoa.'
+      : isValidEmail(guestEmail)
+        ? null
+        : 'Confira o e-mail: parece que falta alguma parte.',
+    mensagem: message.trim() ? null : 'Escreva a mensagem do convite.'
+  }
 
   const load = useCallback(
     () =>
@@ -157,6 +169,7 @@ const ColaboradoresPergunta = ({
     setGuestRelation('')
     setCustomMessage(null)
     setError(null)
+    setShowErrors(false)
   }
 
   const invite = async () => {
@@ -178,6 +191,7 @@ const ColaboradoresPergunta = ({
       setGuestRelation('')
       setCustomMessage(null)
       setError(null)
+      setShowErrors(false)
       // A mudança no modal é discreta: o toast confirma que o convite saiu.
       // Se o link não foi copiado, ele aparece no card da pessoa para copiar à mão
       const copied = await copy(collaborator)
@@ -194,6 +208,16 @@ const ColaboradoresPergunta = ({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+
+    // Falta algo: marca os campos e leva o cursor ao primeiro que precisa de atenção
+    const firstInvalid = (Object.keys(fieldErrors) as (keyof typeof fieldErrors)[]).find(field => fieldErrors[field])
+
+    if (firstInvalid) {
+      setShowErrors(true)
+      document.getElementById(`colaborador-${firstInvalid}-${questionId}`)?.focus()
+
+      return
+    }
 
     invite()
   }
@@ -371,6 +395,7 @@ const ColaboradoresPergunta = ({
                       onClick={() => {
                         setGuestName(collaborator.name)
                         setGuestEmail(collaborator.email)
+                        setGuestRelation(collaborator.relation ?? '')
                       }}
                       className='border-border hover:border-foreground/40 cursor-pointer rounded-full border px-4 py-2 text-sm transition-colors'
                     >
@@ -381,7 +406,7 @@ const ColaboradoresPergunta = ({
               </div>
             )}
 
-            <form id={`convite-${questionId}`} onSubmit={handleSubmit} className='flex flex-col gap-4'>
+            <form id={`convite-${questionId}`} onSubmit={handleSubmit} noValidate className='flex flex-col gap-4'>
               {others.length > 0 && <span className='text-sm font-medium'>Ou convide uma pessoa nova</span>}
               <div className='grid gap-4 sm:grid-cols-2'>
                 <div className='flex flex-col gap-2'>
@@ -391,19 +416,31 @@ const ColaboradoresPergunta = ({
                     value={guestName}
                     onChange={event => setGuestName(event.target.value)}
                     required
+                    aria-invalid={showErrors && !!fieldErrors.nome}
+                    aria-describedby={showErrors && fieldErrors.nome ? `colaborador-nome-erro-${questionId}` : undefined}
                   />
+                  {showErrors && fieldErrors.nome && (
+                    <p id={`colaborador-nome-erro-${questionId}`} className='text-destructive text-sm'>
+                      {fieldErrors.nome}
+                    </p>
+                  )}
                 </div>
-                {/* Quem é: no livro, a resposta aparece como "Resposta de Bia, mãe do Moreno" */}
+                {/* Quem é: opcional, mas recomendado. No livro, a resposta aparece como "Resposta de Bia, mãe do Moreno" */}
                 <div className='flex flex-col gap-2'>
-                  <Label htmlFor={`colaborador-quem-${questionId}`}>Quem é</Label>
+                  <Label htmlFor={`colaborador-quem-${questionId}`}>
+                    Quem é <span className='text-muted-foreground font-normal'>(recomendado)</span>
+                  </Label>
                   <Input
                     id={`colaborador-quem-${questionId}`}
                     value={guestRelation}
                     onChange={event => setGuestRelation(event.target.value)}
                     placeholder={`Ex.: mãe ${authorOf}`}
                     maxLength={60}
-                    required
+                    aria-describedby={`colaborador-quem-dica-${questionId}`}
                   />
+                  <p id={`colaborador-quem-dica-${questionId}`} className='text-muted-foreground text-sm'>
+                    Aparece no livro junto com o nome, como “Maria, mãe {authorOf}”.
+                  </p>
                 </div>
                 <div className='flex flex-col gap-2 sm:col-span-2'>
                   <Label htmlFor={`colaborador-email-${questionId}`}>E-mail</Label>
@@ -413,7 +450,14 @@ const ColaboradoresPergunta = ({
                     value={guestEmail}
                     onChange={event => setGuestEmail(event.target.value)}
                     required
+                    aria-invalid={showErrors && !!fieldErrors.email}
+                    aria-describedby={showErrors && fieldErrors.email ? `colaborador-email-erro-${questionId}` : undefined}
                   />
+                  {showErrors && fieldErrors.email && (
+                    <p id={`colaborador-email-erro-${questionId}`} className='text-destructive text-sm'>
+                      {fieldErrors.email}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className='flex flex-col gap-2'>
@@ -434,8 +478,15 @@ const ColaboradoresPergunta = ({
                   value={message}
                   onChange={event => setCustomMessage(event.target.value)}
                   required
+                  aria-invalid={showErrors && !!fieldErrors.mensagem}
+                  aria-describedby={showErrors && fieldErrors.mensagem ? `colaborador-mensagem-erro-${questionId}` : undefined}
                   className='field-sizing-content min-h-40'
                 />
+                {showErrors && fieldErrors.mensagem && (
+                  <p id={`colaborador-mensagem-erro-${questionId}`} className='text-destructive text-sm'>
+                    {fieldErrors.mensagem}
+                  </p>
+                )}
               </div>
               {error && <p className='text-destructive text-sm'>{error}</p>}
             </form>
@@ -450,7 +501,6 @@ const ColaboradoresPergunta = ({
               type='submit'
               form={`convite-${questionId}`}
               variant='honey'
-              disabled={!guestName.trim() || !guestRelation.trim() || !isValidEmail(guestEmail)}
               size='md'
             >
               Enviar convite

@@ -15,9 +15,10 @@ export default function ContaExcluidaPage() {
   return (
     <div className='flex min-h-svh flex-col'>
       <header>
-        <div className='mx-auto flex h-20 max-w-7xl items-center px-4 sm:px-6 lg:px-8'>
+        {/* No celular, o cabeçalho tem 68px e o logo 28px, como nas outras telas */}
+        <div className='mx-auto flex h-20 max-w-7xl items-center px-4 max-md:h-17 sm:px-6 lg:px-8'>
           <Link href='/'>
-            <Logo className='[&_svg]:h-[2.125rem]' />
+            <Logo className='[&_svg]:h-[2.125rem] max-md:[&_svg]:h-7' />
           </Link>
         </div>
       </header>

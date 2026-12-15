@@ -39,17 +39,17 @@ export default function PerguntasPage() {
     <PaginaPerguntas>
       <JsonLd data={jsonLd} />
 
-      <header className='mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-12 pb-12 max-md:text-center sm:px-6 lg:pt-20'>
+      <header className='mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-12 pb-12 max-md:pt-8 max-md:pb-10 max-md:text-center sm:px-6 lg:pt-20'>
         <Trilha itens={[{ nome: 'Início', href: '/' }, { nome: 'Perguntas' }]} />
-        <h1 className='font-heading text-[2.25rem] leading-[1.1] font-semibold text-balance sm:text-5xl'>{titulo}</h1>
-        <p className='text-muted-foreground text-lg leading-relaxed text-pretty'>
+        <h1 className='font-heading text-[2.25rem] leading-[1.1] font-semibold text-balance max-sm:text-[1.75rem] sm:text-5xl'>{titulo}</h1>
+        <p className='text-muted-foreground text-lg leading-relaxed text-pretty max-md:text-base'>
           Tem histórias que só os seus pais e avós sabem, e quase sempre falta a pergunta certa para elas aparecerem.
           Escolha para quem você quer perguntar: as perguntas seguem a ordem de uma vida, de onde veio a família até o que
           cada um quer deixar dito.
         </p>
       </header>
 
-      <div className='mx-auto flex w-full max-w-5xl flex-col gap-16 px-4 pb-24 sm:px-6'>
+      <div className='mx-auto flex w-full max-w-5xl flex-col gap-16 px-4 pb-24 max-md:gap-12 max-md:pb-16 sm:px-6'>
         <ul className='grid gap-4 sm:grid-cols-2'>
           {PESSOAS.map(pessoa => {
             // Três perguntas de capítulos diferentes dão uma ideia do tom. A do meio muda com a pessoa
@@ -65,7 +65,7 @@ export default function PerguntasPage() {
                   href={`/perguntas/${pessoa.slug}`}
                   className='bg-paper hover:border-foreground group flex h-full flex-col gap-4 rounded-2xl border border-transparent p-6 transition-colors sm:p-8'
                 >
-                  <h2 className='font-heading text-2xl'>Perguntas para fazer {pessoa.para}</h2>
+                  <h2 className='font-heading text-2xl max-md:text-xl'>Perguntas para fazer {pessoa.para}</h2>
                   <ul className='text-muted-foreground flex flex-col gap-2 text-base'>
                     {exemplos.map(exemplo => (
                       <li key={exemplo}>“{exemplo}”</li>
