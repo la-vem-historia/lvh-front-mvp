@@ -15,9 +15,10 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <div className='bg-cream flex min-h-svh flex-col'>
-      <header className='mx-auto flex w-full max-w-6xl items-center px-4 py-6 sm:px-6 lg:px-8'>
+      {/* No celular, o cabeçalho tem 68px e o logo 28px, como nas outras telas */}
+      <header className='mx-auto flex w-full max-w-6xl items-center px-4 py-6 max-md:py-5 sm:px-6 lg:px-8'>
         <Link href='/' className='w-fit'>
-          <Logo className='[&_svg]:h-[2.125rem]' />
+          <Logo className='[&_svg]:h-[2.125rem] max-md:[&_svg]:h-7' />
         </Link>
       </header>
       <main className='mx-auto flex w-full max-w-205 flex-1 flex-col items-center justify-center gap-11.5 px-4 py-16 text-center'>
