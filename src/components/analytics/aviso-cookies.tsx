@@ -32,12 +32,13 @@ export default function AvisoCookies() {
               disso.
             </span>
           </p>
+          {/* Recusar à esquerda e Aceitar à direita, onde fica o botão principal */}
           <div className='flex gap-2'>
-            <Button variant='moss' size='md' className='flex-1' onClick={() => salvarEscolha('aceito')}>
-              Aceitar
-            </Button>
             <Button variant='outline' size='md' className='flex-1' onClick={() => salvarEscolha('recusado')}>
               Recusar
+            </Button>
+            <Button variant='moss' size='md' className='flex-1' onClick={() => salvarEscolha('aceito')}>
+              Aceitar
             </Button>
           </div>
         </div>
