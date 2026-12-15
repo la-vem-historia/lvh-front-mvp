@@ -19,7 +19,6 @@ O Lá vem história! ajuda você a registrar a história da sua vida respondendo
 - Você pode desistir em até 7 dias após contratar e receber tudo de volta.
 - Depois dos 7 dias, o plano anual não tem reembolso, exceto em caso de falecimento. O mensal continua até o fim do mês pago.
 - Se a assinatura acabar, seu livro continua disponível para ler e baixar, mas fechado para edição.
-- Você pode indicar até duas pessoas de confiança (contato de legado) para cuidar do seu livro se você falecer.
 
 ## 3. Sua conta
 
@@ -51,7 +50,7 @@ Você pode convidar pessoas para responder perguntas que entram no seu livro. Qu
 
 - **Plano mensal:** você cancela quando quiser e o acesso continua até o fim do mês já pago. Não há reembolso proporcional.
 - **Plano anual:** não há reembolso.
-- **Falecimento de quem escreve o livro:** devolvemos o valor do período que não foi usado a quem pagou. O pedido segue as regras de verificação da seção 10.
+- **Falecimento de quem escreve o livro:** devolvemos o valor do período que não foi usado a quem pagou. O pedido segue as regras de verificação da seção 9.
 
 **O que acontece com o livro quando a assinatura acaba.** Ele continua disponível para ler e baixar, mas fica fechado para edição. Se você assinar de novo, a edição volta. O mesmo vale para quem fez o teste grátis e não assinou.
 
@@ -70,49 +69,42 @@ Você pode convidar pessoas para responder perguntas que entram no seu livro. Qu
 - Não vendemos, não publicamos e não usamos o seu conteúdo em propaganda.
 - Você é responsável pelo que publica. Não envie conteúdo ilegal nem fotos e textos de terceiros que você não tenha o direito de usar.
 
-## 9. Contato de legado
+## 9. Em caso de falecimento
 
-Nas Configurações, você pode indicar até duas pessoas de confiança, com nome, telefone e e-mail. O telefone é opcional e serve para verificação.
+Se quem escreve o livro falecer, a família pode escrever para ola@lavemhistoria.com.br e pedir uma cópia do livro (PDF e EPUB), a exclusão dele ou o reembolso previsto na seção 6.
 
-- **O que o contato de legado pode fazer:** ler e baixar o seu livro (PDF e EPUB) e decidir se ele será mantido ou excluído. Não vê dados de conta ou pagamento e não edita o livro.
-- **Quem pode ser indicado:** pessoas maiores de 18 anos. Avisamos por e-mail a pessoa indicada, que pode recusar o papel.
-- **Como é ativado:** manualmente, por e-mail para ola@lavemhistoria.com.br, com a certidão de óbito e um documento de identidade que confira com o cadastro.
-- **Dois contatos:** qualquer um dos dois pode acionar. O primeiro pedido válido vale, e o outro é avisado. Se os dois discordarem, nada muda até haver acordo ou ordem judicial.
-- **Assinatura:** ao recebermos a comunicação de falecimento, a assinatura é cancelada sem nova cobrança. O acesso do contato não depende de assinatura ativa.
-- **Limites:** a indicação não substitui testamento nem os direitos dos herdeiros. Cumprimos ordens judiciais.
+- **Documentos:** o pedido deve vir com certidão de óbito, documento de identidade de quem pede e prova de que essa pessoa representa o espólio (por exemplo, nomeação de inventariante, alvará ou decisão judicial), ou com uma ordem judicial. Guardamos esses documentos apenas pelo tempo necessário para a verificação e depois os apagamos. [ADVOGADO: confirmar quem pode pedir e quais documentos exigir]
+- **Assinatura:** ao recebermos a comunicação de falecimento, a assinatura é cancelada sem nova cobrança.
+- **Limites:** estas regras não substituem testamento nem os direitos dos herdeiros. Cumprimos ordens judiciais.
 
-## 10. Falecimento sem contato de legado
+## 10. Contas inativas
 
-Se o titular não indicou ninguém, o pedido deve ser acompanhado de certidão de óbito, documento de identidade de quem pede e prova de que essa pessoa representa o espólio (por exemplo, nomeação de inventariante, alvará ou decisão judicial), ou de uma ordem judicial. Guardamos esses documentos apenas pelo tempo necessário para a verificação e depois os apagamos.
+Se uma conta sem assinatura ativa ficar 24 meses sem login, enviamos 3 avisos por e-mail ao longo de cerca de 90 dias, sempre com um link para baixar o livro em PDF e EPUB. Sem resposta, o livro passa para arquivamento: continua disponível para ler e baixar, mas sem edição. Não apagamos o livro por inatividade. Ele só é excluído a pedido do titular ou, em caso de falecimento, pelas regras da seção 9. [ADVOGADO: confirmar se o arquivamento sem prazo final é defensável]
 
-## 11. Contas inativas
+## 11. Encerramento do serviço
 
-Se uma conta sem assinatura ativa ficar 24 meses sem login, enviamos 3 avisos por e-mail ao longo de cerca de 90 dias, sempre com um link para baixar o livro em PDF e EPUB. Os avisos também vão ao contato de legado, se houver. Sem resposta, o livro passa para arquivamento: continua disponível para ler e baixar, mas sem edição. Não apagamos o livro por inatividade. Ele só é excluído a pedido do titular ou do contato de legado. [ADVOGADO: confirmar se o arquivamento sem prazo final é defensável]
+Se um dia encerrarmos o Lá vem história!, avisamos todas as contas por e-mail, inclusive as sem assinatura, com **90 dias de antecedência**. Nesse prazo, todos podem baixar o livro em PDF e EPUB sem custo. Devolvemos o valor proporcional de planos pagos e não usados e de cartões-presente não resgatados. Depois do prazo, os dados são excluídos com segurança.
 
-## 12. Encerramento do serviço
-
-Se um dia encerrarmos o Lá vem história!, avisamos todas as contas por e-mail, inclusive as sem assinatura e os contatos de legado, com **90 dias de antecedência**. Nesse prazo, todos podem baixar o livro em PDF e EPUB sem custo. Devolvemos o valor proporcional de planos pagos e não usados e de cartões-presente não resgatados. Depois do prazo, os dados são excluídos com segurança.
-
-## 13. Regras de uso
+## 12. Regras de uso
 
 - Use o serviço de forma legítima: não tente invadir o sistema, sobrecarregá-lo, copiar dados de outras pessoas nem violar direitos de terceiros.
 - Podemos remover conteúdo ilegal ou que viole direitos de terceiros e, em caso grave, encerrar a conta. Avisamos você, salvo quando a lei ou a segurança pedirem o contrário.
 - **Denúncias:** se você encontrar conteúdo que viole direitos seus ou de outras pessoas, escreva para ola@lavemhistoria.com.br.
 
-## 14. Disponibilidade e responsabilidade
+## 13. Disponibilidade e responsabilidade
 
 - Trabalhamos para manter o serviço no ar e o seu conteúdo seguro, mas não garantimos que ele nunca ficará fora do ar. Recomendamos baixar o seu livro de tempos em tempos.
 - Nossa responsabilidade segue o que a lei brasileira determina. Nada nestes Termos limita direitos que o Código de Defesa do Consumidor garante a você. [ADVOGADO: redigir e revisar qualquer limitação de responsabilidade]
 
-## 15. Cessão do contrato
+## 14. Cessão do contrato
 
 Podemos transferir o serviço e este contrato para outra empresa que assuma o Lá vem história!, por exemplo uma empresa criada especificamente para ele. Avisamos você por e-mail e mantemos as mesmas garantias sobre o seu livro e os seus dados.
 
-## 16. Mudanças nestes Termos
+## 15. Mudanças nestes Termos
 
 Se mudarmos estes Termos de forma relevante, avisamos por e-mail com 30 dias de antecedência. A mudança não afeta o período que você já pagou sem sua concordância.
 
-## 17. Lei aplicável e foro
+## 16. Lei aplicável e foro
 
 Aplica-se a lei brasileira. Você pode propor qualquer ação no foro do seu domicílio. Não usamos arbitragem obrigatória.
 
@@ -131,7 +123,6 @@ O responsável (controlador) é **AHS - Arthur Henrique Silva LTDA**, CNPJ 39.14
 - **Convidados:** nome, e-mail e as respostas que enviam para o seu livro.
 - **Pagamento:** o Stripe processa o pagamento e nos informa apenas o status, a data e o valor [CONFIRMAR]. Para a nota fiscal, podemos pedir CPF e endereço de cobrança.
 - **Cartão-presente:** quem presenteia informa nome e e-mail do destinatário, usados só para entregar o presente. O destinatário recebe um e-mail dizendo quem o presenteou.
-- **Contato de legado:** nome, e-mail e telefone (opcional) das pessoas que você indicar.
 - **Contato conosco:** o conteúdo das mensagens que você nos envia.
 - **Uso do site:** dados de navegação por cookies de análise, só se você aceitar, e registros de acesso (data, hora e endereço IP) exigidos por lei.
 
@@ -167,7 +158,7 @@ Alguns desses fornecedores processam dados fora do Brasil. Quando isso acontece,
 
 ## 7. Por quanto tempo guardamos
 
-- **Conta e livro:** enquanto a conta existir. Depois de cancelar a assinatura, o livro continua disponível para ler e baixar. Contas sem assinatura e sem login por 24 meses seguem o fluxo de arquivamento dos Termos (seção 11).
+- **Conta e livro:** enquanto a conta existir. Depois de cancelar a assinatura, o livro continua disponível para ler e baixar. Contas sem assinatura e sem login por 24 meses seguem o fluxo de arquivamento dos Termos (seção 10).
 - **Exclusão:** quando você pede, apagamos a conta e o livro, salvo o que a lei exige guardar.
 - **Mensagens de contato:** 12 meses.
 - **Pedidos sobre seus dados e as nossas respostas:** guardamos por mais tempo, para comprovar que atendemos o pedido [ADVOGADO: definir o prazo].
@@ -190,7 +181,7 @@ Você pode, a qualquer momento, pedir:
 - revogação do consentimento;
 - oposição a um tratamento feito sem consentimento, se você achar que ele descumpre a lei.
 
-**Como pedir:** escreva para ola@lavemhistoria.com.br, sempre do e-mail cadastrado na conta. Para excluir a conta ou receber uma cópia dos dados, confirmamos com um código enviado a esse e-mail. Em caso de falecimento, seguimos as regras dos Termos (seções 9 e 10). Respondemos dentro do prazo legal.
+**Como pedir:** escreva para ola@lavemhistoria.com.br, sempre do e-mail cadastrado na conta. Para excluir a conta ou receber uma cópia dos dados, confirmamos com um código enviado a esse e-mail. Em caso de falecimento, seguimos as regras dos Termos (seção 9). Respondemos dentro do prazo legal.
 
 Se você achar que não atendemos bem o seu pedido, pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
 

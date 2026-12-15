@@ -8,7 +8,7 @@ import { lerTextoLegal } from '@/lib/legal-texto'
 export const metadata: Metadata = {
   title: 'Termos de Uso | Lá Vem História',
   description:
-    'As regras do Lá Vem História: conta, planos, cancelamento, cartão-presente, seu conteúdo e contato de legado.',
+    'As regras do Lá Vem História: conta, planos, cancelamento, cartão-presente e seu conteúdo.',
   alternates: { canonical: '/termos' },
   // O rascunho em revisão não entra na busca
   robots: { index: !LEGAL_DRAFT }
