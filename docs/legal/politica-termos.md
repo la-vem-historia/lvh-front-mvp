@@ -10,7 +10,7 @@ Marcadores [CONFIRMAR ...] e [ADVOGADO ...] aparecem em destaque enquanto LEGAL_
 
 ## 1. Quem somos
 
-O Lá vem história! ajuda você a registrar a história da sua vida respondendo a perguntas e a transformá-la em um livro digital ou impresso para a sua família. O serviço é operado por **AHS - Arthur Henrique Silva LTDA**, CNPJ 39.148.194/0001-02, com sede em Itabira (MG), [CONFIRMAR: endereço completo e CEP, que o Decreto 7.962/2013 pede para lojas online]. Contato: ola@lavemhistoria.com.br.
+O Lá vem história! ajuda você a registrar a história da sua vida respondendo a perguntas e a transformá-la em um livro digital para a sua família. O serviço é operado por **AHS - Arthur Henrique Silva LTDA**, CNPJ 39.148.194/0001-02, com sede em Itabira (MG), [CONFIRMAR: endereço completo e CEP, que o Decreto 7.962/2013 pede para lojas online]. Contato: ola@lavemhistoria.com.br.
 
 ## 2. O essencial em poucas linhas
 
@@ -36,7 +36,7 @@ Você pode convidar pessoas para responder perguntas que entram no seu livro. Qu
 
 - **Mensal:** R$ 29,90 por mês.
 - **Anual:** R$ 298,80 cobrados de uma vez, o que equivale a R$ 24,90 por mês.
-- **Livro extra:** R$ 9,90 por mês [CONFIRMAR: descrição do que inclui].
+- **Livro extra:** R$ 9,90 por mês para cada livro a mais, escrito ao mesmo tempo que o primeiro. A assinatura já inclui um livro em andamento.
 - **Teste grátis:** 14 dias ou 14 respostas, o que acontecer primeiro. Um teste por e-mail.
 - Os pagamentos são processados pelo Stripe [CONFIRMAR]. Não guardamos os dados do seu cartão.
 - Os planos renovam automaticamente. Antes de cobrar a renovação do plano anual, avisamos você por e-mail [CONFIRMAR].
@@ -66,10 +66,9 @@ Você pode convidar pessoas para responder perguntas que entram no seu livro. Qu
 ## 8. Seu conteúdo
 
 - O livro é seu. As histórias, fotos e áudios que você escreve continuam sendo seus.
-- Você nos autoriza apenas ao necessário para prestar o serviço: guardar o conteúdo, mostrá-lo a você e às pessoas que você escolher, montar o livro digital e enviar o livro para impressão quando você pedir.
+- Você nos autoriza apenas ao necessário para prestar o serviço: guardar o conteúdo, mostrá-lo a você e às pessoas que você escolher, e montar o livro digital.
 - Não vendemos, não publicamos e não usamos o seu conteúdo em propaganda.
 - Você é responsável pelo que publica. Não envie conteúdo ilegal nem fotos e textos de terceiros que você não tenha o direito de usar.
-- A impressão do livro físico é feita por uma gráfica parceira, que recebe apenas o necessário para imprimir e entregar [CONFIRMAR: gráfica e início da venda de livro físico].
 
 ## 9. Contato de legado
 
@@ -92,7 +91,7 @@ Se uma conta sem assinatura ativa ficar 24 meses sem login, enviamos 3 avisos po
 
 ## 12. Encerramento do serviço
 
-Se um dia encerrarmos o Lá vem história!, avisamos todas as contas por e-mail, inclusive as sem assinatura e os contatos de legado, com **90 dias de antecedência**. Nesse prazo, todos podem baixar o livro em PDF e EPUB sem custo. Devolvemos o valor proporcional de planos pagos e não usados e de cartões-presente não resgatados. Depois do prazo, os dados são excluídos com segurança. [CONFIRMAR: PDF e EPUB disponíveis no produto]
+Se um dia encerrarmos o Lá vem história!, avisamos todas as contas por e-mail, inclusive as sem assinatura e os contatos de legado, com **90 dias de antecedência**. Nesse prazo, todos podem baixar o livro em PDF e EPUB sem custo. Devolvemos o valor proporcional de planos pagos e não usados e de cartões-presente não resgatados. Depois do prazo, os dados são excluídos com segurança.
 
 ## 13. Regras de uso
 
@@ -111,7 +110,7 @@ Podemos transferir o serviço e este contrato para outra empresa que assuma o L�
 
 ## 16. Mudanças nestes Termos
 
-Se mudarmos estes Termos de forma relevante, avisamos por e-mail com antecedência [CONFIRMAR: 30 dias]. A mudança não afeta o período que você já pagou sem sua concordância.
+Se mudarmos estes Termos de forma relevante, avisamos por e-mail com 30 dias de antecedência. A mudança não afeta o período que você já pagou sem sua concordância.
 
 ## 17. Lei aplicável e foro
 
@@ -127,7 +126,7 @@ O responsável (controlador) é **AHS - Arthur Henrique Silva LTDA**, CNPJ 39.14
 
 ## 2. Quais dados coletamos
 
-- **Conta:** nome, e-mail e senha (guardada de forma protegida).
+- **Conta:** nome e e-mail. Não usamos senha: você entra com um código enviado ao seu e-mail ou com a sua conta Google. Se escolher o Google, podemos receber dele o seu nome, e-mail e foto de perfil.
 - **Suas histórias:** textos, fotos e áudios que você escreve ou envia [CONFIRMAR: armazenamento de fotos e áudios].
 - **Convidados:** nome, e-mail e as respostas que enviam para o seu livro.
 - **Pagamento:** o Stripe processa o pagamento e nos informa apenas o status, a data e o valor [CONFIRMAR]. Para a nota fiscal, podemos pedir CPF e endereço de cobrança.
@@ -158,8 +157,7 @@ Compartilhamos dados apenas com empresas que nos ajudam a prestar o serviço, e 
 - hospedagem e infraestrutura do site e do banco de dados;
 - processamento de pagamentos;
 - envio de e-mails do serviço;
-- análise de uso do site, se você aceitar os cookies;
-- gráfica parceira, quando você pedir um livro impresso.
+- análise de uso do site, se você aceitar os cookies.
 
 Também podemos compartilhar dados quando a lei ou uma ordem judicial exigir. Você pode pedir mais informações sobre esse compartilhamento pelo ola@lavemhistoria.com.br. [CONFIRMAR: lista final de fornecedores com Pedro]
 
