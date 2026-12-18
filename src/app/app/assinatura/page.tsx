@@ -6,13 +6,14 @@ export const metadata: Metadata = {
   title: 'Assinatura | Lá Vem História'
 }
 
-// ?checkout=<id> chega na volta da página do provedor; &cancelado=1 quando a pessoa desistiu lá
+// Voltas do Stripe: ?checkout=<id> do checkout (com &cancelado=1 quando a pessoa desistiu lá) e ?cartao=1 do
+// portal, depois de trocar o cartão
 export default async function AssinaturaPage({ searchParams }: PageProps<'/app/assinatura'>) {
-  const { checkout, cancelado } = await searchParams
+  const { checkout, cancelado, cartao } = await searchParams
 
   return (
     <Assinatura
-      checkoutId={typeof checkout === 'string' ? checkout : undefined}
+      returnedFrom={cartao === '1' ? 'cartao' : typeof checkout === 'string' ? 'assinatura' : undefined}
       checkoutCanceled={cancelado === '1'}
     />
   )

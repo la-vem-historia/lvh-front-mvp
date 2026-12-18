@@ -64,14 +64,14 @@ const copyOf = (access: Access): Copy => {
       return {
         eyebrow: 'Assinatura',
         title: 'Continue escrevendo depois do teste.',
-        line: `Assine agora e não perca nenhum dia do teste: a primeira cobrança é só em ${formatDay(access.endsAt)}.`
+        line: 'Assinando, o teste acaba e o livro fica aberto sem limite de respostas, a partir de hoje.'
       }
 
     case 'presente':
       return {
         eyebrow: 'Assinatura',
         title: 'Continue escrevendo depois do presente.',
-        line: `O presente paga a assinatura até ${formatDay(access.until)}. Assine agora e a primeira cobrança só acontece quando ele acabar.`
+        line: `O presente paga a assinatura até ${formatDay(access.until)}. A cobrança começa no dia em que você assinar, então vale assinar perto do fim dele.`
       }
 
     case 'trial-encerrado':
@@ -179,8 +179,7 @@ const AtualizarPagamento = ({
         </p>
       )}
       <p className='text-muted-foreground text-xs text-pretty'>
-        Se preferir esperar, tentamos cobrar de novo no mesmo cartão nos próximos dias. Protótipo: nenhuma cobrança é
-        feita.
+        Se preferir esperar, tentamos cobrar de novo no mesmo cartão nos próximos dias.
       </p>
     </div>
   )
@@ -191,12 +190,11 @@ export const Assinar = ({ access, actions }: { access: Access; actions: Assinatu
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Assinar cobra na hora, em qualquer estado: no teste, ele acaba e a assinatura já vale
   const chargeNote =
-    access.kind === 'trial' || access.kind === 'trial-acabando'
-      ? `A primeira cobrança é em ${formatDay(access.endsAt)}, quando o teste acabar.`
-      : access.kind === 'presente'
-        ? `A primeira cobrança é em ${formatDay(access.until)}, quando o presente acabar.`
-        : 'A cobrança é feita hoje.'
+    access.kind === 'presente'
+      ? `A cobrança é feita hoje, mesmo com o presente valendo até ${formatDay(access.until)}.`
+      : 'A cobrança é feita hoje, e a assinatura já vale.'
 
   return (
     <div className='flex flex-col gap-3'>

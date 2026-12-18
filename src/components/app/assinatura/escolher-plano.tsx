@@ -41,7 +41,7 @@ const EscolherPlano = ({
   pending
 }: {
   onChoose: (interval: PlanInterval) => void
-  // Quando cai a primeira cobrança: muda se a pessoa ainda está no teste
+  // Quando cai a cobrança (hoje, ao assinar)
   chargeNote: string
   pending?: boolean
 }) => {
@@ -115,8 +115,8 @@ const EscolherPlano = ({
               : 'Escolha um plano'}
         </Button>
         <p className='text-muted-foreground text-xs text-pretty'>
-          {chargeNote} Livros a mais ao mesmo tempo: + {formatPrice(subscription.extra)}/mês cada.{' '}
-          <span className='whitespace-nowrap'>Protótipo: nenhuma cobrança é feita.</span>
+          {chargeNote} Livros a mais ao mesmo tempo: + {formatPrice(subscription.extra)}/mês cada. Pagamento seguro
+          pelo Stripe.
         </p>
       </div>
     </div>
