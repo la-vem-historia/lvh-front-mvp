@@ -6,7 +6,7 @@ import { CircleCheckIcon, InfoIcon, LoaderCircleIcon } from 'lucide-react'
 
 import { useAccess } from '@/components/app/assinatura/acesso'
 
-import { isSubscriber, reloadAccess, type Access } from '@/lib/lvh/assinatura'
+import { checkCheckout, isSubscriber, reloadAccess, type Access } from '@/lib/lvh/assinatura'
 import { cn } from '@/lib/utils'
 
 type Status = 'confirmando' | 'confirmado' | 'demorando' | 'cancelado'
@@ -14,51 +14,82 @@ type Status = 'confirmando' | 'confirmado' | 'demorando' | 'cancelado'
 // assinatura: voltou do checkout do Stripe. cartao: voltou do portal, depois de trocar o cartão
 export type RetornoKind = 'assinatura' | 'cartao'
 
-// Depois de 20 segundos sem webhook, para de esperar na tela: o e-mail avisa quando o pagamento entrar
-const GIVE_UP_MS = 20_000
+// Depois de 30 segundos sem confirmação, para de esperar na tela: o e-mail avisa quando o pagamento entrar
+const GIVE_UP_MS = 30_000
+const INTERVAL_MS = 1500
 
-// O que conta como "o Stripe confirmou": assinou e está em dia. No cartão, a renovação pendente foi paga
+// O que conta como confirmado: assinou e está em dia. No cartão, a renovação pendente foi paga
 const confirmed = (access: Access) => isSubscriber(access) && access.kind !== 'pagamento-recusado'
 
-// Na volta do Stripe. A volta não prova nada: o estado só muda quando o webhook chega na API, então a tela mostra
-// "confirmando" e relê a conta (GET /me) até a confirmação aparecer
-const RetornoCheckout = ({ kind, canceled }: { kind: RetornoKind; canceled: boolean }) => {
+// Na volta do Stripe. Com o id da sessão, a API pergunta ao próprio Stripe se foi pago e, se foi, já grava a
+// assinatura (sem depender do webhook). Sem id (desistiu no checkout, ou voltou do portal), relê a conta.
+// Enquanto confirma, avisa a página (onBusyChange) para travar a escolha de plano
+const RetornoCheckout = ({
+  kind,
+  checkoutId,
+  canceled,
+  onBusyChange
+}: {
+  kind: RetornoKind
+  checkoutId?: string
+  canceled: boolean
+  onBusyChange?: (busy: boolean) => void
+}) => {
   const { set } = useAccess()
-  const [status, setStatus] = useState<Status>(canceled ? 'cancelado' : 'confirmando')
+  const [status, setStatus] = useState<Status>('confirmando')
 
   useEffect(() => {
-    if (canceled) return
+    onBusyChange?.(status === 'confirmando')
+  }, [status, onBusyChange])
 
+  useEffect(() => {
     const started = Date.now()
     let timer: number | undefined
     // Saiu da tela no meio de uma verificação: ela termina, mas não agenda outra nem mexe no estado
     let cancelled = false
 
-    // Tira ?checkout / ?cartao do endereço: recarregar a página não mostra a confirmação de novo
+    // Tira ?checkout / ?cartao do endereço: recarregar a página não mostra a mensagem de novo
     const cleanUrl = () => window.history.replaceState(null, '', window.location.pathname)
 
+    const finish = (next: Status) => {
+      setStatus(next)
+      cleanUrl()
+    }
+
     const check = async () => {
-      const access = await reloadAccess().catch(() => null)
+      // Desistiu no checkout: confere uma vez (pode ter pago em outra aba) e mostra o resultado
+      if (canceled) {
+        const access = await reloadAccess().catch(() => null)
 
-      if (cancelled) return
+        if (cancelled) return
+        if (access) set(access)
 
-      if (access) set(access)
-
-      if (access && confirmed(access)) {
-        setStatus('confirmado')
-        cleanUrl()
-
-        return
+        return finish(access && confirmed(access) ? 'confirmado' : 'cancelado')
       }
 
-      if (Date.now() - started > GIVE_UP_MS) {
-        setStatus('demorando')
-        cleanUrl()
+      if (kind === 'assinatura' && checkoutId) {
+        const result = await checkCheckout(checkoutId).catch(() => null)
 
-        return
+        if (cancelled) return
+
+        if (result) {
+          set(result.access)
+
+          if (result.status === 'complete' && confirmed(result.access)) return finish('confirmado')
+          // Voltou sem pagar, ou a sessão venceu: nada foi cobrado
+          if (result.status !== 'complete') return finish('cancelado')
+        }
+      } else {
+        const access = await reloadAccess().catch(() => null)
+
+        if (cancelled) return
+        if (access) set(access)
+        if (access && confirmed(access)) return finish('confirmado')
       }
 
-      timer = window.setTimeout(check, 1500)
+      if (Date.now() - started > GIVE_UP_MS) return finish('demorando')
+
+      timer = window.setTimeout(check, INTERVAL_MS)
     }
 
     timer = window.setTimeout(check, 300)
@@ -67,15 +98,25 @@ const RetornoCheckout = ({ kind, canceled }: { kind: RetornoKind; canceled: bool
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [canceled, set])
+  }, [kind, checkoutId, canceled, set])
 
-  const content: Record<Status, { Icon: typeof InfoIcon; text: string; className: string; spin?: boolean }> = {
-    confirmando: {
-      Icon: LoaderCircleIcon,
-      text: kind === 'cartao' ? 'Confirmando o cartão novo…' : 'Confirmando o pagamento…',
-      className: 'bg-sand',
-      spin: true
-    },
+  if (status === 'confirmando') {
+    return (
+      <div role='status' aria-live='polite' className='bg-sand flex items-start gap-4 rounded-2xl p-6 max-md:p-5'>
+        <LoaderCircleIcon aria-hidden='true' className='text-moss mt-0.5 size-6 shrink-0 animate-spin' />
+        <div className='flex flex-col gap-1'>
+          <p className='text-base font-medium'>
+            {kind === 'cartao' ? 'Confirmando o cartão novo…' : canceled ? 'Conferindo o pagamento…' : 'Confirmando o seu pagamento…'}
+          </p>
+          <p className='text-muted-foreground text-sm text-pretty'>
+            Leva só alguns segundos. Não feche nem recarregue esta página.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  const content: Record<Exclude<Status, 'confirmando'>, { Icon: typeof InfoIcon; text: string; className: string }> = {
     confirmado: {
       Icon: CircleCheckIcon,
       text:
@@ -99,11 +140,11 @@ const RetornoCheckout = ({ kind, canceled }: { kind: RetornoKind; canceled: bool
     }
   }
 
-  const { Icon, text, className, spin } = content[status]
+  const { Icon, text, className } = content[status]
 
   return (
     <p role='status' className={cn('flex items-start gap-3 rounded-2xl p-5 text-sm text-pretty', className)}>
-      <Icon aria-hidden='true' className={cn('mt-0.5 size-4 shrink-0', spin && 'animate-spin')} />
+      <Icon aria-hidden='true' className='mt-0.5 size-4 shrink-0' />
       {text}
     </p>
   )
