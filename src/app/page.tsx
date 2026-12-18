@@ -57,7 +57,8 @@ const jsonLd = [
     description:
       'Perguntas semanais sobre a sua vida que viram um livro digital para filhos e netos, com fotos, a sua voz gravada, EPUB para Kindle e PDF para imprimir.',
     image: `${SITE}/opengraph-image.jpg`,
-    brand: { '@id': `${SITE}/#organizacao` },
+    // O Google espera o tipo Brand aqui: apontar para a Organization gerou aviso no Search Console
+    brand: { '@type': 'Brand', name: 'Lá Vem História' },
     offers: [
       { '@type': 'Offer', name: 'Plano mensal', price: MONTHLY_PRICE.toFixed(2), priceCurrency: 'BRL', url: `${SITE}/#planos` },
       { '@type': 'Offer', name: 'Plano anual', price: ANNUAL_PRICE.toFixed(2), priceCurrency: 'BRL', url: `${SITE}/#planos` }
