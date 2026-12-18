@@ -19,6 +19,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Rascunho das páginas legais (aviso e marcadores em amarelo). Passa também para o navegador, que mostra o
+  // endereço pendente no rodapé. Na publicação final, LEGAL_DRAFT=false na Vercel
+  env: { LEGAL_DRAFT: process.env.LEGAL_DRAFT ?? "true" },
   turbopack: { root },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
