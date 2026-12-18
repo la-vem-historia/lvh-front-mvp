@@ -1,9 +1,10 @@
 // Cartão-presente: alguém compra meses de Lá Vem História para outra pessoa contar a própria história.
-// Protótipo: os cartões ficam no navegador de quem comprou (localStorage), nenhum pagamento é cobrado
-// e nenhum e-mail é enviado; com o backend, a compra e o resgate passam a ser de verdade
+// O resgate é de verdade (API: POST /gift-codes/redeem), e os códigos criados pela equipe já valem.
+// A compra pelo site ainda é protótipo: os cartões comprados ficam no navegador de quem comprou (localStorage),
+// nenhum pagamento é cobrado e nenhum e-mail é enviado
 
-import { getCurrentUser, updateUser } from './api'
-import { addMonths, extendPaidPeriod } from './assinatura'
+import { applyApiUser } from './api'
+import { apiFetch, type ApiUser } from './backend'
 import { PLAN_PRICES } from './precos'
 import {
   checkoutUrl,
@@ -127,29 +128,36 @@ export async function getGiftCard(code: string): Promise<GiftCard | null> {
   return read()[normalizeCode(code)] ?? null
 }
 
-export async function redeemGiftCard(code: string): Promise<{ gift: GiftCard; until: string }> {
+// O que o resgate devolve: o código, os meses e até quando a conta ficou paga
+export type RedeemedGift = { code: string; months: GiftMonths; until: string | null }
+
+// Resgate pela API. Quem já assina no cartão: os meses empurram a próxima cobrança. Quem não assina: os meses
+// somam ao presente que já vale (um segundo código começa quando o primeiro acaba)
+export async function redeemGiftCard(code: string): Promise<{ gift: RedeemedGift; until: string | null }> {
+  const { user, gift } = await apiFetch<{ user: ApiUser; gift: RedeemedGift }>('/gift-codes/redeem', {
+    method: 'POST',
+    body: { code: normalizeCode(code) }
+  })
+
+  applyApiUser(user)
+
+  // O cartão comprado neste navegador (protótipo da compra) também fica marcado como usado
   const gifts = read()
-  const gift = gifts[normalizeCode(code)]
 
-  if (!gift) throw new Error('Não encontramos este código. Confira as letras e os números.')
-  if (gift.redeemedAt) throw new Error('Este presente já foi resgatado.')
+  if (gifts[gift.code]) write({ ...gifts, [gift.code]: { ...gifts[gift.code], redeemedAt: new Date().toISOString() } })
 
-  const user = await getCurrentUser()
+  return { gift, until: gift.until }
+}
 
-  if (!user) throw new Error('Entre na sua conta para resgatar o presente.')
+export type GiftLookup = { code: string; months: GiftMonths; available: boolean }
 
-  const now = new Date()
-
-  // Quem já assina: os meses empurram a próxima cobrança. Quem não assina: os meses somam ao que a pessoa já tem
-  // de presente (um segundo cartão começa quando o primeiro acaba)
-  const extended = await extendPaidPeriod(gift.months)
-  const current = user.giftUntil && new Date(user.giftUntil) > now ? new Date(user.giftUntil) : now
-  const until = extended ?? addMonths(current, gift.months).toISOString()
-
-  if (!extended) await updateUser({ giftUntil: until })
-  write({ ...gifts, [gift.code]: { ...gift, redeemedAt: now.toISOString() } })
-
-  return { gift, until }
+// Consulta sem conta (página /presente): se o código existe, de quantos meses é e se ainda está livre
+export async function lookupGiftCode(code: string): Promise<GiftLookup | null> {
+  try {
+    return await apiFetch<GiftLookup>(`/gift-codes/${encodeURIComponent(normalizeCode(code))}`)
+  } catch {
+    return null
+  }
 }
 
 // Comprar: o pagamento é único e acontece na página do provedor (aceita cartão e Pix).

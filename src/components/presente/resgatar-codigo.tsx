@@ -12,7 +12,14 @@ import { Label } from '@/components/ui/label'
 import { pageTitleClassName } from '@/components/app/page-heading'
 import CartaoDuplo from '@/components/presente/cartao-duplo'
 
-import { getGiftCard, monthsLabel, savePendingGift, type GiftCard } from '@/lib/lvh/presente'
+import {
+  getGiftCard,
+  lookupGiftCode,
+  monthsLabel,
+  savePendingGift,
+  type GiftCard,
+  type GiftLookup
+} from '@/lib/lvh/presente'
 
 // Quem ganhou digita o código, vê o presente e cria a conta. O código fica guardado e vale assim que a pessoa entra.
 // Quem já tem conta também pode resgatar em Meus livros
@@ -20,26 +27,60 @@ const ResgatarCodigo = ({ initialCode }: { initialCode: string }) => {
   const router = useRouter()
   const [code, setCode] = useState(initialCode)
   const [gift, setGift] = useState<GiftCard | null>(null)
+  // Código que existe na API sem um cartão comprado neste navegador (ex.: criado pela equipe): sem quem deu
+  const [simpleGift, setSimpleGift] = useState<GiftLookup | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const check = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError(null)
 
-    const found = await getGiftCard(code)
+    // A API decide se o código vale. O cartão comprado neste navegador (protótipo) só traz quem deu e a mensagem
+    const [remote, card] = await Promise.all([lookupGiftCode(code), getGiftCard(code)])
 
-    if (!found) return setError('Não encontramos este código. Confira as letras e os números.')
-    if (found.redeemedAt) return setError('Este presente já foi resgatado.')
+    if (!remote && !card) return setError('Não encontramos este código. Confira as letras e os números.')
+    if (remote ? !remote.available : card?.redeemedAt) return setError('Este presente já foi resgatado.')
 
-    setGift(found)
+    if (card) setGift(card)
+    else setSimpleGift(remote)
   }
 
   const start = (mode: 'criar' | 'entrar') => {
-    if (!gift) return
+    const found = gift?.code ?? simpleGift?.code
 
-    savePendingGift(gift.code)
+    if (!found) return
+
+    savePendingGift(found)
     router.push(mode === 'criar' ? '/entrar?modo=criar' : '/entrar')
   }
+
+  const buttons = (
+    <div className='flex flex-col gap-3 sm:flex-row'>
+      <Button type='button' variant='honey' size='cta' onClick={() => start('criar')}>
+        Criar conta e começar
+      </Button>
+      <Button type='button' variant='outline' size='cta' onClick={() => start('entrar')}>
+        Já tenho conta
+      </Button>
+    </div>
+  )
+
+  if (simpleGift)
+    return (
+      <div className='flex flex-col gap-8'>
+        <div className='flex flex-col gap-3'>
+          <GiftIcon aria-hidden='true' className='text-earth size-8' strokeWidth={1.5} />
+          <p className='text-sm font-medium uppercase'>Você ganhou um presente</p>
+          <h1 className={pageTitleClassName}>
+            {monthsLabel(simpleGift.months)} de Lá Vem História para você contar a sua história.
+          </h1>
+          <p className='text-muted-foreground text-base text-pretty'>
+            Crie a sua conta e comece. Os meses do presente entram sozinhos assim que você entrar.
+          </p>
+        </div>
+        {buttons}
+      </div>
+    )
 
   if (gift)
     return (
@@ -62,14 +103,7 @@ const ResgatarCodigo = ({ initialCode }: { initialCode: string }) => {
           code={gift.code}
         />
 
-        <div className='flex flex-col gap-3 sm:flex-row'>
-          <Button type='button' variant='honey' size='cta' onClick={() => start('criar')}>
-            Criar conta e começar
-          </Button>
-          <Button type='button' variant='outline' size='cta' onClick={() => start('entrar')}>
-            Já tenho conta
-          </Button>
-        </div>
+        {buttons}
       </div>
     )
 

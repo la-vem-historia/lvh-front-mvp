@@ -246,7 +246,9 @@ const adoptRemoteUser = (remote: ApiUser, books?: ApiBook[]): User => {
     extraSlots: Math.max(0, remote.slots.total - 1),
     createdAt: remote.createdAt,
     // Ausente: API antiga, ainda sem pagamento (mantém o que havia)
-    subscription: remote.subscription !== undefined ? remote.subscription : local?.subscription
+    subscription: remote.subscription !== undefined ? remote.subscription : local?.subscription,
+    // Presente: vem do servidor (resgate pela API). Ausente: API antiga, mantém o que havia
+    giftUntil: remote.giftUntil !== undefined ? (remote.giftUntil ?? undefined) : local?.giftUntil
   }
 
   saveUser(user)
