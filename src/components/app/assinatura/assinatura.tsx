@@ -135,10 +135,20 @@ const CodigoPresente = ({ onChange }: { onChange: () => void }) => {
 // assina (teste, encerrada) só vê a situação e os planos; os valores são de quem assina. Vaga a mais não se pede
 // aqui: ela aparece no Novo livro, quando todas estão em uso. O código de presente é um link discreto no fim, para todos.
 // A nota fiscal não tem seção: o CPF é pedido no pagamento. Os avisos do topo trazem para cá
-const Assinatura = ({ returnedFrom, checkoutCanceled }: { returnedFrom?: RetornoKind; checkoutCanceled?: boolean }) => {
+const Assinatura = ({
+  returnedFrom,
+  checkoutId,
+  checkoutCanceled
+}: {
+  returnedFrom?: RetornoKind
+  checkoutId?: string
+  checkoutCanceled?: boolean
+}) => {
   const { access, refresh } = useAccess()
   const actions = useAssinaturaActions()
   const [billing, setBilling] = useState<Billing | null>(null)
+  // Voltando do Stripe: a escolha de plano fica travada até o pagamento ser confirmado (ou não)
+  const [confirming, setConfirming] = useState(Boolean(returnedFrom))
 
   const load = useCallback(() => {
     getBilling().then(setBilling)
@@ -161,7 +171,14 @@ const Assinatura = ({ returnedFrom, checkoutCanceled }: { returnedFrom?: Retorno
     <div className='mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-10 max-md:gap-8 max-md:py-8 sm:px-6 lg:px-16 lg:py-16'>
       <h1 className={pageTitleClassName}>Assinatura</h1>
 
-      {returnedFrom && <RetornoCheckout kind={returnedFrom} canceled={Boolean(checkoutCanceled)} />}
+      {returnedFrom && (
+        <RetornoCheckout
+          kind={returnedFrom}
+          checkoutId={checkoutId}
+          canceled={Boolean(checkoutCanceled)}
+          onBusyChange={setConfirming}
+        />
+      )}
 
       <Section
         id='plano'
@@ -172,11 +189,19 @@ const Assinatura = ({ returnedFrom, checkoutCanceled }: { returnedFrom?: Retorno
             : 'Assine para continuar escrevendo o seu livro. Dá para cancelar quando quiser.'
         }
       >
-        <div className='flex flex-col gap-6'>
+        {/* fieldset desabilitado trava todos os botões e campos de dentro enquanto o pagamento é confirmado */}
+        <fieldset
+          disabled={confirming}
+          aria-busy={confirming}
+          className={cn(
+            'flex min-w-0 flex-col gap-6 transition-opacity duration-300',
+            confirming && 'pointer-events-none opacity-40 select-none'
+          )}
+        >
           <PlanoAtual access={access} actions={actions} />
           {subscriber && <Valores billing={billing} access={access} />}
           <CodigoPresente onChange={reload} />
-        </div>
+        </fieldset>
       </Section>
     </div>
   )

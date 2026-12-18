@@ -359,6 +359,20 @@ export async function reloadAccess(): Promise<Access> {
   return getAccess()
 }
 
+// Volta do checkout: a API pergunta ao Stripe se a sessão foi paga e, se foi, grava a assinatura na hora (sem
+// esperar o webhook). status: open (não pagou), complete (pago) ou expired
+export async function checkCheckout(
+  sessionId: string
+): Promise<{ status: 'open' | 'complete' | 'expired'; paid: boolean; access: Access }> {
+  const { status, paid, user } = await apiFetch<{ status: 'open' | 'complete' | 'expired'; paid: boolean; user: ApiUser }>(
+    `/billing/checkout/${encodeURIComponent(sessionId)}`
+  )
+
+  applyApiUser(user)
+
+  return { status, paid, access: await getAccess() }
+}
+
 // Escrever, gravar, trocar fotos e mudar a capa. Ler, compartilhar e baixar continuam liberados em qualquer estado
 export const canEdit = (access: Access) => access.kind !== 'trial-encerrado' && access.kind !== 'expirada'
 
