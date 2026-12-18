@@ -38,6 +38,8 @@ export type ApiUser = {
   slots: { total: number; inProgress: number }
   // Assinatura no Stripe (null = nunca assinou). Opcional até a API em produção passar a mandar
   subscription?: ApiSubscription | null
+  // Presente resgatado sem assinatura no cartão: acesso pago até esta data. Opcional até a API mandar
+  giftUntil?: string | null
 }
 
 // Espelho da assinatura no Stripe que a API manda no user (lvh-services: PublicSubscription)
