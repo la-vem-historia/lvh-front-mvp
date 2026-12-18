@@ -48,7 +48,7 @@ const examplesFrom = (now: number): Example[] => {
       id: 'trial-acabando-dias',
       label: 'Teste acabando (dias)',
       when: 'Faltam 3 dias ou menos.',
-      provider: 'Nada ainda. Assinar agora vai ao checkout com R$ 0,00 hoje e a primeira cobrança no fim do teste.',
+      provider: 'Nada ainda. Assinar agora vai ao checkout e cobra hoje: o teste acaba e a assinatura já vale.',
       access: { kind: 'trial-acabando', daysLeft: 2, answersLeft: 8, endsAt: ahead(2), answered: 6, reason: 'dias' },
       simulate: 'trial-acabando'
     },
@@ -56,7 +56,7 @@ const examplesFrom = (now: number): Example[] => {
       id: 'trial-acabando-respostas',
       label: 'Teste acabando (respostas)',
       when: 'Faltam 3 respostas ou menos.',
-      provider: 'Nada ainda. O limite de respostas é regra nossa; o provedor só conhece a data do fim do teste.',
+      provider: 'Nada ainda. O teste (dias e respostas) é regra só nossa; o Stripe não tem período de teste.',
       access: { kind: 'trial-acabando', daysLeft: 9, answersLeft: 2, endsAt: ahead(9), answered: 12, reason: 'respostas' }
     },
     {
@@ -71,14 +71,14 @@ const examplesFrom = (now: number): Example[] => {
       id: 'presente',
       label: 'Presente acabando',
       when: 'Ganhou meses de presente e faltam 7 dias ou menos.',
-      provider: 'O presente foi um pagamento único de quem deu. Assinar agora agenda a primeira cobrança para o fim do presente.',
+      provider: 'O presente foi um pagamento único de quem deu. Assinar agora cobra hoje (o Stripe ainda não sabe do presente).',
       access: { kind: 'presente', until: ahead(5), daysLeft: 5, ending: true, answered: 31 }
     },
     {
       id: 'ativa-mensal',
       label: 'Ativa · mensal',
       when: 'Assina o mensal e vê o convite para o anual. Clique em “Mudar para o anual” para ver a troca agendada.',
-      provider: 'Assinatura criada no checkout; chegou o evento de pagamento aprovado. Mudar para o anual é uma chamada à API, sem sair do app.',
+      provider: 'Assinatura criada no checkout; o webhook do Stripe confirmou o pagamento. Trocar para o anual ainda não existe na API.',
       access: { kind: 'ativa', interval: 'mensal', renewsAt: ahead(18), card, answered: 42 },
       simulate: 'ativa-mensal'
     },

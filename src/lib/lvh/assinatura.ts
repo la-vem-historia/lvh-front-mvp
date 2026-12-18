@@ -1,17 +1,26 @@
 // Assinatura: em que pé está a conta (teste, ativa, cartão recusado, encerrada) e o que a pessoa pode fazer.
-// Simulada no localStorage, como o resto do app; quando o backend existir, o estado vem do provedor de pagamento
-// e só o miolo de readSubscription / writeSubscription muda. A tela nunca lê o registro cru: lê getAccess()
+// O estado de verdade vem da API (user.subscription no GET /me), que espelha o Stripe pelo webhook. A tela nunca
+// lê o registro cru: lê getAccess().
+//
+// Regras (dez/2026):
+// - Teste grátis: 14 dias ou 14 respostas, o que vier primeiro, contados da criação da conta. Sem cartão
+// - Assinar cobra na hora: o teste acaba e a assinatura já vale (sem período de teste no Stripe)
+// - Cartão recusado: o livro continua aberto por GRACE_DAYS enquanto o Stripe tenta cobrar de novo
+//
+// A página de estados (/app/assinatura/estados) ainda simula qualquer estado no localStorage, para revisar as
+// telas sem mexer na conta. Enquanto uma simulação está ligada, ela vale no lugar do estado da API
 
-import { countAnsweredByBook, getCurrentUser } from './api'
-import { readFiscalData, saveFiscalCpf } from './nota-fiscal'
-import { checkoutUrl, createCheckoutSession, settleSession, takeDueEvents, type CheckoutSession } from './pagamento'
+import { applyApiUser, countAnsweredByBook, getCurrentUser, syncSession } from './api'
+import { apiFetch, type ApiUser } from './backend'
 import { ANNUAL_SAVINGS, PLAN_PRICES, TRIAL_ANSWERS, TRIAL_DAYS } from './precos'
+import type { User } from './types'
 
 export { ANNUAL_SAVINGS, PLAN_PRICES }
 
 export type PlanInterval = 'mensal' | 'anual'
 
-// Quantos dias o livro continua aberto depois de um cartão recusado, enquanto tentamos cobrar de novo
+// Quantos dias o livro continua aberto depois de um cartão recusado, enquanto tentamos cobrar de novo.
+// O mesmo prazo das tentativas no Stripe (Revenue recovery: 1 semana, depois cancela a assinatura)
 export const GRACE_DAYS = 7
 
 // A partir de quando o teste "está acabando": faltam 3 dias ou 3 respostas
@@ -23,14 +32,14 @@ const GIFT_ENDING_DAYS = 7
 
 export type Card = { brand: string; last4: string }
 
-// O registro como o provedor de pagamento guardaria
+// O registro da assinatura, no formato que as regras abaixo usam
 type Subscription = {
   trialStartedAt: string
   // Sem plano enquanto a pessoa não assina
   interval?: PlanInterval
   // Fim do período já pago: próxima cobrança, ou o último dia de acesso se a renovação foi cancelada
   currentPeriodEnd?: string
-  // Pediu para mudar de plano: vale na próxima renovação
+  // Pediu para mudar de plano: vale na próxima renovação (só na simulação, por enquanto)
   nextInterval?: PlanInterval
   cancelAtPeriodEnd?: boolean
   // Cobrança recusada: o livro continua aberto até paymentFailedAt + GRACE_DAYS
@@ -39,9 +48,9 @@ type Subscription = {
   endedAt?: string
   endedReason?: EndedReason
   card?: Card
-  // Dia do mês em que a cobrança cai (o da primeira). Renovações voltam a ele: 31/jan → 28/fev → 31/mar
+  // Dia do mês em que a cobrança cai. Só a simulação usa, para renovar sozinha
   anchorDay?: number
-  // Posto pela página de estados: ignora um presente da conta, para o estado simulado aparecer
+  // Posto pela página de estados: ignora a assinatura de verdade e um presente da conta
   simulated?: boolean
 }
 
@@ -108,32 +117,83 @@ const periodOf = (interval: PlanInterval) => (interval === 'anual' ? 12 : 1)
 // Dias que faltam, arredondando para cima: falta 1 dia até o último minuto
 const daysUntil = (iso: string, now: Date) => Math.max(0, Math.ceil((new Date(iso).getTime() - now.getTime()) / DAY))
 
+// ─── Estado de verdade (API) ─────────────────────────────────────────────────
+
+// O Stripe manda a bandeira em minúsculas ("visa", "mastercard")
+const BRANDS: Record<string, string> = {
+  visa: 'Visa',
+  mastercard: 'Mastercard',
+  amex: 'American Express',
+  elo: 'Elo',
+  hipercard: 'Hipercard',
+  diners: 'Diners',
+  discover: 'Discover',
+  jcb: 'JCB'
+}
+
+const cardOf = (card: Card | null | undefined): Card | undefined =>
+  card ? { brand: BRANDS[card.brand] ?? card.brand.charAt(0).toUpperCase() + card.brand.slice(1), last4: card.last4 } : undefined
+
+// user.subscription (API) → registro. O teste conta da criação da conta
+const fromServer = (user: User, now: Date): Subscription => {
+  const trialStartedAt = user.createdAt ?? now.toISOString()
+  const remote = user.subscription
+
+  if (!remote) return { trialStartedAt }
+
+  const base: Subscription = {
+    trialStartedAt,
+    interval: remote.interval ?? 'mensal',
+    currentPeriodEnd: remote.currentPeriodEnd ?? undefined,
+    cancelAtPeriodEnd: remote.cancelAtPeriodEnd,
+    card: cardOf(remote.card)
+  }
+
+  if (remote.status === 'canceled' || remote.status === 'paused') {
+    return {
+      ...base,
+      endedAt: remote.endedAt ?? remote.currentPeriodEnd ?? now.toISOString(),
+      endedReason: remote.endedReason ?? 'cancelou'
+    }
+  }
+
+  if (remote.status === 'past_due' || remote.status === 'unpaid') {
+    return { ...base, paymentFailedAt: remote.paymentFailedAt ?? now.toISOString() }
+  }
+
+  return base
+}
+
+// ─── Simulação (página de estados) ───────────────────────────────────────────
+
 const storageKey = (email: string) => `lvh:assinatura:${email}`
 
-// Cópia do registro de verdade, guardada na primeira simulação para poder voltar a ele
-const backupKey = (email: string) => `lvh:assinatura-real:${email}`
+// Chave da época em que a assinatura era só simulada: some na primeira leitura
+const legacyBackupKey = (email: string) => `lvh:assinatura-real:${email}`
 
-const readSubscription = (email: string): Subscription => {
+const readSimulation = (email: string): Subscription | null => {
   try {
     const value = window.localStorage.getItem(storageKey(email))
 
-    if (value) return JSON.parse(value) as Subscription
+    if (!value) return null
+
+    const record = JSON.parse(value) as Subscription
+
+    if (record.simulated) return record
+
+    // Registro antigo do protótipo (sem simulated): não vale mais, o estado vem da API
+    window.localStorage.removeItem(storageKey(email))
+    window.localStorage.removeItem(legacyBackupKey(email))
   } catch {
-    // Registro corrompido: recomeça o teste, como numa conta nova
+    // Registro corrompido: ignora
   }
 
-  // Primeira vez: o teste começa agora
-  const fresh: Subscription = { trialStartedAt: new Date().toISOString() }
-
-  writeSubscription(email, fresh)
-
-  return fresh
+  return null
 }
 
-// Devolve se gravou. Sem espaço no navegador, quem lê continua com o estado calculado; quem muda algo avisa a pessoa
-const writeSubscription = (email: string, subscription: Subscription) => {
+const writeSimulation = (email: string, subscription: Subscription) => {
   try {
-    window.localStorage.setItem(storageKey(email), JSON.stringify(subscription))
+    window.localStorage.setItem(storageKey(email), JSON.stringify({ ...subscription, simulated: true }))
 
     return true
   } catch {
@@ -141,18 +201,8 @@ const writeSubscription = (email: string, subscription: Subscription) => {
   }
 }
 
-const currentEmail = async () => {
-  const user = await getCurrentUser()
-
-  if (!user) throw new Error('Sessão expirada. Entre de novo.')
-
-  return user.email
-}
-
-const countAnswered = async () => Object.values(await countAnsweredByBook()).reduce((sum, count) => sum + count, 0)
-
-// Avança o registro até agora: renova o que venceu, encerra o que tinha de encerrar.
-// No backend isso é o webhook do provedor; aqui roda a cada leitura
+// Avança a simulação até agora: renova o que venceu, encerra o que tinha de encerrar. No estado de verdade quem faz
+// isso é o Stripe (e o webhook avisa a API)
 const settle = (subscription: Subscription, now: Date): Subscription => {
   const next = { ...subscription }
 
@@ -167,8 +217,6 @@ const settle = (subscription: Subscription, now: Date): Subscription => {
     return next
   }
 
-  // Período pago acabou: ou encerra (renovação cancelada, ou pago com Pix, que não renova sozinho), ou renova
-  // (já no plano novo, se pediu a troca)
   while (new Date(next.currentPeriodEnd!) <= now) {
     if (next.cancelAtPeriodEnd || !next.card) {
       next.endedAt = next.currentPeriodEnd
@@ -191,17 +239,14 @@ const settle = (subscription: Subscription, now: Date): Subscription => {
   return next
 }
 
-// Ainda no teste: nunca assinou, não passou dos 14 dias nem das 14 respostas. Simulado, quem decide são as datas:
-// numa conta com mais respostas do que o teste permite, a conta das respostas encerraria qualquer teste simulado,
-// então ela para antes do aviso de "acabando"
+// ─── Regras: registro → estado da tela ───────────────────────────────────────
+
+const countAnswered = async () => Object.values(await countAnsweredByBook()).reduce((sum, count) => sum + count, 0)
+
+// Na simulação, quem decide são as datas: numa conta com mais respostas do que o teste permite, a conta das respostas
+// encerraria qualquer teste simulado, então ela para antes do aviso de "acabando"
 const trialAnsweredOf = (subscription: Subscription, answered: number) =>
   subscription.simulated ? Math.min(answered, TRIAL_ANSWERS - ENDING_ANSWERS - 1) : answered
-
-const inTrial = (subscription: Subscription, answered: number, now: Date) =>
-  !subscription.interval &&
-  !subscription.endedAt &&
-  addDays(new Date(subscription.trialStartedAt), TRIAL_DAYS) > now &&
-  trialAnsweredOf(subscription, answered) < TRIAL_ANSWERS
 
 const accessOf = (subscription: Subscription, answered: number, giftUntil: string | undefined, now: Date): Access => {
   const { interval, currentPeriodEnd } = subscription
@@ -283,19 +328,35 @@ const accessOf = (subscription: Subscription, answered: number, giftUntil: strin
   return { kind: 'trial', daysLeft, answersLeft, endsAt, answered }
 }
 
+const sessionExpired = () => new Error('Sessão expirada. Entre de novo.')
+
+// Estado da assinatura a partir da conta guardada no navegador (o GET /me de quando o app abriu)
 export async function getAccess(now = new Date()): Promise<Access> {
   const user = await getCurrentUser()
 
-  if (!user) throw new Error('Sessão expirada. Entre de novo.')
+  if (!user) throw sessionExpired()
 
-  // Primeiro o que o provedor avisou (webhook), depois o que o tempo mudou (renovações, prazos)
   const answered = await countAnswered()
-  const stored = readSubscription(user.email)
-  const settled = settle(receiveProviderEvents(user.email, stored, user.giftUntil, answered, now), now)
+  const simulation = readSimulation(user.email)
 
-  if (JSON.stringify(settled) !== JSON.stringify(stored)) writeSubscription(user.email, settled)
+  if (simulation) {
+    const settled = settle(simulation, now)
 
-  return accessOf(settled, answered, user.giftUntil, now)
+    if (JSON.stringify(settled) !== JSON.stringify(simulation)) writeSimulation(user.email, settled)
+
+    return accessOf(settled, answered, user.giftUntil, now)
+  }
+
+  return accessOf(fromServer(user, now), answered, user.giftUntil, now)
+}
+
+// Relê a conta na API antes (depois do checkout, do portal ou de um webhook que acabou de chegar)
+export async function reloadAccess(): Promise<Access> {
+  const user = await syncSession()
+
+  if (!user) throw sessionExpired()
+
+  return getAccess()
 }
 
 // Escrever, gravar, trocar fotos e mudar a capa. Ler, compartilhar e baixar continuam liberados em qualquer estado
@@ -309,186 +370,78 @@ export const isSubscriber = (access: Access) =>
   access.kind === 'cancelamento-agendado' ||
   access.kind === 'pagamento-recusado'
 
-const update = async (change: (subscription: Subscription, now: Date) => Subscription) => {
-  const email = await currentEmail()
-  const now = new Date()
+// ─── Ações (API) ─────────────────────────────────────────────────────────────
 
-  if (!writeSubscription(email, change(settle(readSubscription(email), now), now))) {
-    throw new Error('Não foi possível salvar. O espaço do navegador pode ter acabado.')
+const currentEmail = async () => {
+  const user = await getCurrentUser()
+
+  if (!user) throw sessionExpired()
+
+  return user.email
+}
+
+// Com uma simulação ligada, as ações de verdade ficariam confusas (a tela mostra um estado que não é o da conta)
+const ensureNotSimulating = async () => {
+  if (readSimulation(await currentEmail())) {
+    throw new Error('Saia da simulação de estados (em /app/assinatura/estados) antes de mexer na assinatura.')
   }
-
-  return getAccess(now)
 }
 
-// O cartão que a página do provedor "salvou". Pix não deixa cartão: a renovação pede outro pagamento
-const DEMO_CARD: Card = { brand: 'Visa', last4: '4242' }
-
-// Quando cai a primeira cobrança. No teste, no dia em que o teste acabaria, e num presente, quando ele acaba:
-// ninguém perde os dias que faltam. Depois do teste (pelos dias ou pelas respostas), ou voltando de uma
-// assinatura encerrada, hoje
-const firstChargeOf = (subscription: Subscription, giftUntil: string | undefined, answered: number, now: Date) => {
-  const trialEnd = addDays(new Date(subscription.trialStartedAt), TRIAL_DAYS)
-  const gift = giftUntil && !subscription.simulated ? new Date(giftUntil) : now
-  const free = inTrial(subscription, answered, now) ? trialEnd : now
-
-  return gift > free ? gift : free
-}
-
-const priceOf = (interval: PlanInterval) => (interval === 'anual' ? PLAN_PRICES.anual : PLAN_PRICES.mensal)
-
-// Assinar: cria a sessão no provedor e devolve o endereço do checkout. A assinatura só vale quando o
-// webhook do pagamento chega (receiveProviderEvents), nunca na volta do checkout
+// Assinar: a API abre o checkout do Stripe e devolve o endereço. A assinatura só vale quando o webhook do Stripe
+// chega na API, nunca na volta do checkout (RetornoCheckout espera por ela)
 export async function startSubscriptionCheckout(interval: PlanInterval): Promise<string> {
-  const user = await getCurrentUser()
+  await ensureNotSimulating()
 
-  if (!user) throw new Error('Sessão expirada. Entre de novo.')
+  const { url } = await apiFetch<{ url: string }>('/billing/checkout', { method: 'POST', body: { interval } })
 
-  const now = new Date()
-  const answered = await countAnswered()
-  const subscription = settle(readSubscription(user.email), now)
-  const firstCharge = firstChargeOf(subscription, user.giftUntil, answered, now)
-  const later = firstCharge > now
-
-  const session = await createCheckoutSession({
-    email: user.email,
-    item: { kind: 'assinatura', interval },
-    description: interval === 'anual' ? 'Lá Vem História · plano anual' : 'Lá Vem História · plano mensal',
-    amountToday: later ? 0 : priceOf(interval),
-    freeBecause: later ? (inTrial(subscription, answered, now) ? 'teste' : 'presente') : undefined,
-    // No provedor, é o fim do período de teste da assinatura (trial_end no Stripe)
-    nextCharge: {
-      amount: priceOf(interval),
-      date: (later ? firstCharge : addMonths(now, periodOf(interval))).toISOString()
-    },
-    // Mensal é recorrente: só cartão. O anual pago hoje também aceita Pix
-    methods: interval === 'anual' && !later ? ['cartao', 'pix'] : ['cartao'],
-    cpf: readFiscalData(user.email).cpf,
-    returnPath: '/app/assinatura'
-  })
-
-  return checkoutUrl(session)
+  return url
 }
 
-// Cartão recusado: o portal do provedor troca o cartão e cobra o que ficou pendente
+// Trocar o cartão (e, com o cartão recusado, pagar a renovação pendente): portal do Stripe
 export async function startCardUpdate(): Promise<string> {
-  const user = await getCurrentUser()
+  await ensureNotSimulating()
 
-  if (!user) throw new Error('Sessão expirada. Entre de novo.')
+  const { url } = await apiFetch<{ url: string }>('/billing/portal', { method: 'POST' })
 
-  const interval = readSubscription(user.email).interval ?? 'mensal'
-  const session = await createCheckoutSession({
-    email: user.email,
-    item: { kind: 'cartao', interval },
-    description: 'Lá Vem História · trocar o cartão e pagar a renovação',
-    amountToday: priceOf(interval),
-    nextCharge: { amount: priceOf(interval), date: addMonths(new Date(), periodOf(interval)).toISOString() },
-    methods: ['cartao'],
-    cpf: readFiscalData(user.email).cpf,
-    returnPath: '/app/assinatura'
-  })
-
-  return checkoutUrl(session)
+  return url
 }
 
-// O webhook do provedor: aplica os pagamentos confirmados desta conta
-const receiveProviderEvents = (
-  email: string,
-  subscription: Subscription,
-  giftUntil: string | undefined,
-  answered: number,
-  now: Date
-): Subscription => {
-  const events = takeDueEvents(
-    (session: CheckoutSession) =>
-      session.email === email && (session.item.kind === 'assinatura' || session.item.kind === 'cartao')
-  )
+const accountAction = async (path: string) => {
+  await ensureNotSimulating()
 
-  if (!events.length) return subscription
+  const { user } = await apiFetch<{ user: ApiUser }>(path, { method: 'POST' })
 
-  let next = settle(subscription, now)
+  applyApiUser(user)
 
-  for (const { session } of events) {
-    // O CPF confirmado no checkout vira o da conta: é para ele que sai a nota fiscal
-    if (session.cpf) saveFiscalCpf(email, session.cpf)
-
-    const card = session.method === 'pix' ? undefined : DEMO_CARD
-
-    if (session.item.kind === 'assinatura') {
-      const interval = session.item.interval
-      const firstCharge = firstChargeOf(next, giftUntil, answered, now)
-      const periodEnd = firstCharge > now ? firstCharge : addMonths(now, periodOf(interval))
-
-      next = {
-        trialStartedAt: next.trialStartedAt,
-        interval,
-        currentPeriodEnd: periodEnd.toISOString(),
-        anchorDay: periodEnd.getDate(),
-        card
-      }
-    } else {
-      // Cartão novo: a cobrança pendente passou e o período recomeça hoje
-      next = {
-        ...next,
-        paymentFailedAt: undefined,
-        endedAt: undefined,
-        endedReason: undefined,
-        card: { brand: 'Mastercard', last4: '5100' },
-        currentPeriodEnd: addMonths(now, periodOf(next.interval ?? 'mensal')).toISOString(),
-        anchorDay: now.getDate()
-      }
-    }
-
-    settleSession(session.id)
-  }
-
-  writeSubscription(email, next)
-
-  return next
-}
-
-// Presente resgatado por quem já assina: os meses do presente empurram a próxima cobrança, em vez de ficarem
-// parados enquanto a assinatura cobra igual. Um cartão recusado fica pago pelo presente. Devolve a data nova do fim
-// do período, ou nada quando não há assinatura em curso (aí o presente vale por conta própria, como giftUntil)
-export async function extendPaidPeriod(months: number): Promise<string | null> {
-  const email = await currentEmail()
-  const now = new Date()
-  const subscription = settle(readSubscription(email), now)
-
-  if (!subscription.interval || !subscription.currentPeriodEnd || subscription.endedAt) return null
-
-  const from = new Date(subscription.currentPeriodEnd) > now ? new Date(subscription.currentPeriodEnd) : now
-  const until = addMonths(from, months, subscription.anchorDay)
-  const next: Subscription = {
-    ...subscription,
-    currentPeriodEnd: until.toISOString(),
-    paymentFailedAt: undefined
-  }
-
-  if (!writeSubscription(email, next)) throw new Error('Não foi possível salvar. O espaço do navegador pode ter acabado.')
-
-  return next.currentPeriodEnd!
-}
-
-// Mensal → anual (ou o contrário): vale na próxima renovação, sem cobrar de novo o mês que já foi pago
-export async function changeInterval(interval: PlanInterval) {
-  return update(subscription => ({
-    ...subscription,
-    nextInterval: interval === subscription.interval ? undefined : interval
-  }))
+  return getAccess()
 }
 
 // Cancelar a renovação: o acesso continua até o fim do período pago
-export async function cancelRenewal() {
-  return update(subscription => ({ ...subscription, cancelAtPeriodEnd: true, nextInterval: undefined }))
-}
+export const cancelRenewal = () => accountAction('/billing/cancel')
 
 // Desistir de cancelar
-export async function keepSubscription() {
-  return update(subscription => ({ ...subscription, cancelAtPeriodEnd: false }))
+export const keepSubscription = () => accountAction('/billing/keep')
+
+// Mensal ↔ anual na próxima renovação: ainda não existe na API (precisa de um agendamento no Stripe)
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function changeInterval(_interval: PlanInterval): Promise<Access> {
+  throw new Error(
+    'A troca de plano chega em breve. Por enquanto, cancele a renovação e assine o outro plano quando este acabar.'
+  )
 }
 
+// Presente resgatado por quem já assina: os meses empurrariam a próxima cobrança. Os presentes ainda não passam pela
+// API (o resgate vira giftUntil, na conta), então não há período para estender. Volta quando os presentes forem reais
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function extendPaidPeriod(_months: number): Promise<string | null> {
+  return null
+}
 
-// Só para a página de estados: põe a conta num estado qualquer, com datas que fazem sentido
+// ─── Página de estados ───────────────────────────────────────────────────────
+
+const DEMO_CARD: Card = { brand: 'Visa', last4: '4242' }
+
+// Só para a página de estados: põe a conta num estado qualquer, com datas que fazem sentido. Fica só neste navegador
 export type SimulatedState =
   | 'trial'
   | 'trial-acabando'
@@ -535,28 +488,21 @@ export async function simulate(state: SimulatedState) {
     }
   }
 
-  if (window.localStorage.getItem(backupKey(email)) === null) {
-    window.localStorage.setItem(backupKey(email), JSON.stringify(readSubscription(email)))
-  }
-
-  writeSubscription(email, { ...records[state], simulated: true })
+  if (!writeSimulation(email, records[state])) throw new Error('Não foi possível salvar a simulação neste navegador.')
 
   return getAccess(now)
 }
 
 export async function isSimulating() {
-  return window.localStorage.getItem(backupKey(await currentEmail())) !== null
+  return readSimulation(await currentEmail()) !== null
 }
 
-// Sai da simulação: a conta volta ao registro que tinha antes
+// Sai da simulação: volta ao estado de verdade, da API
 export async function stopSimulating() {
   const email = await currentEmail()
-  const backup = window.localStorage.getItem(backupKey(email))
 
-  if (backup !== null) {
-    window.localStorage.setItem(storageKey(email), backup)
-    window.localStorage.removeItem(backupKey(email))
-  }
+  window.localStorage.removeItem(storageKey(email))
+  window.localStorage.removeItem(legacyBackupKey(email))
 
   return getAccess()
 }

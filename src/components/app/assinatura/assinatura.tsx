@@ -10,7 +10,7 @@ import ResgatarPresente from '@/components/app/resgatar-presente'
 import { useAccess, useAssinaturaActions, type AssinaturaActions } from '@/components/app/assinatura/acesso'
 import CartaoAssinatura from '@/components/app/assinatura/cartao-assinatura'
 import { Assinar } from '@/components/app/assinatura/paywall'
-import RetornoCheckout from '@/components/app/assinatura/retorno-checkout'
+import RetornoCheckout, { type RetornoKind } from '@/components/app/assinatura/retorno-checkout'
 
 import { getBilling } from '@/lib/lvh/api'
 import { PLAN_PRICES, isSubscriber, type Access } from '@/lib/lvh/assinatura'
@@ -29,7 +29,8 @@ const presenteValendo = (access: Access, billing: Billing) =>
   access.kind === 'presente' ? access.until : isSubscriber(access) ? billing.giftUntil : undefined
 
 // O plano: o cartão com a situação e a escolha do plano para quem não assina (teste, encerrada). No presente, a
-// mesma escolha serve para continuar depois dele: a primeira cobrança só cai quando o presente acaba
+// mesma escolha serve para continuar depois dele. Assinar cobra na hora (os presentes ainda não passam pela API,
+// então o Stripe não sabe esperar o fim do presente)
 export const PlanoAtual = ({ access, actions }: { access: Access; actions: AssinaturaActions }) => (
   <div className='flex flex-col gap-6'>
     <CartaoAssinatura access={access} actions={actions} />
@@ -37,7 +38,8 @@ export const PlanoAtual = ({ access, actions }: { access: Access; actions: Assin
       <div className='flex flex-col gap-1'>
         <h3 className='text-base font-medium'>Continuar depois do presente</h3>
         <p className='text-muted-foreground text-sm text-pretty'>
-          Escolha um plano para a assinatura seguir sem parar. Nada é cobrado antes do fim do presente.
+          Escolha um plano para a assinatura seguir sem parar. A cobrança começa no dia em que você assinar, então vale
+          assinar perto do fim do presente.
         </p>
       </div>
     )}
@@ -93,7 +95,6 @@ const Valores = ({ billing, access }: { billing: Billing; access: Access }) => {
           No anual, os {formatPrice(PLAN_PRICES.anual)} da assinatura são cobrados de uma vez, na renovação.
         </p>
       )}
-      <p className='text-muted-foreground text-xs'>Protótipo: nenhuma cobrança é feita.</p>
     </div>
   )
 }
@@ -134,7 +135,7 @@ const CodigoPresente = ({ onChange }: { onChange: () => void }) => {
 // assina (teste, encerrada) só vê a situação e os planos; os valores são de quem assina. Vaga a mais não se pede
 // aqui: ela aparece no Novo livro, quando todas estão em uso. O código de presente é um link discreto no fim, para todos.
 // A nota fiscal não tem seção: o CPF é pedido no pagamento. Os avisos do topo trazem para cá
-const Assinatura = ({ checkoutId, checkoutCanceled }: { checkoutId?: string; checkoutCanceled?: boolean }) => {
+const Assinatura = ({ returnedFrom, checkoutCanceled }: { returnedFrom?: RetornoKind; checkoutCanceled?: boolean }) => {
   const { access, refresh } = useAccess()
   const actions = useAssinaturaActions()
   const [billing, setBilling] = useState<Billing | null>(null)
@@ -160,7 +161,7 @@ const Assinatura = ({ checkoutId, checkoutCanceled }: { checkoutId?: string; che
     <div className='mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 py-10 max-md:gap-8 max-md:py-8 sm:px-6 lg:px-16 lg:py-16'>
       <h1 className={pageTitleClassName}>Assinatura</h1>
 
-      {checkoutId && <RetornoCheckout checkoutId={checkoutId} canceled={Boolean(checkoutCanceled)} />}
+      {returnedFrom && <RetornoCheckout kind={returnedFrom} canceled={Boolean(checkoutCanceled)} />}
 
       <Section
         id='plano'

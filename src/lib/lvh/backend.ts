@@ -36,6 +36,21 @@ export type ApiUser = {
   createdAt: string
   activeBookId: string | null
   slots: { total: number; inProgress: number }
+  // Assinatura no Stripe (null = nunca assinou). Opcional até a API em produção passar a mandar
+  subscription?: ApiSubscription | null
+}
+
+// Espelho da assinatura no Stripe que a API manda no user (lvh-services: PublicSubscription)
+export type ApiSubscription = {
+  // Status do Stripe: active, trialing, past_due, unpaid, canceled, paused
+  status: string
+  interval: 'mensal' | 'anual' | null
+  currentPeriodEnd: string | null
+  cancelAtPeriodEnd: boolean
+  paymentFailedAt: string | null
+  endedAt: string | null
+  endedReason: 'cancelou' | 'pagamento' | 'pix' | null
+  card: { brand: string; last4: string } | null
 }
 
 export type ApiBook = {

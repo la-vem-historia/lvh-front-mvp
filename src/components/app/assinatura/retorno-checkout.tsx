@@ -6,20 +6,25 @@ import { CircleCheckIcon, InfoIcon, LoaderCircleIcon } from 'lucide-react'
 
 import { useAccess } from '@/components/app/assinatura/acesso'
 
-import { getCheckoutSession, type CheckoutSession } from '@/lib/lvh/pagamento'
+import { isSubscriber, reloadAccess, type Access } from '@/lib/lvh/assinatura'
 import { cn } from '@/lib/utils'
 
 type Status = 'confirmando' | 'confirmado' | 'demorando' | 'cancelado'
 
+// assinatura: voltou do checkout do Stripe. cartao: voltou do portal, depois de trocar o cartão
+export type RetornoKind = 'assinatura' | 'cartao'
+
 // Depois de 20 segundos sem webhook, para de esperar na tela: o e-mail avisa quando o pagamento entrar
 const GIVE_UP_MS = 20_000
 
-// Na volta da página do provedor. A volta não prova nada: o estado só muda quando o webhook chega,
-// então a tela mostra "confirmando" e relê a assinatura até a confirmação aparecer
-const RetornoCheckout = ({ checkoutId, canceled }: { checkoutId: string; canceled: boolean }) => {
-  const { refresh } = useAccess()
+// O que conta como "o Stripe confirmou": assinou e está em dia. No cartão, a renovação pendente foi paga
+const confirmed = (access: Access) => isSubscriber(access) && access.kind !== 'pagamento-recusado'
+
+// Na volta do Stripe. A volta não prova nada: o estado só muda quando o webhook chega na API, então a tela mostra
+// "confirmando" e relê a conta (GET /me) até a confirmação aparecer
+const RetornoCheckout = ({ kind, canceled }: { kind: RetornoKind; canceled: boolean }) => {
+  const { set } = useAccess()
   const [status, setStatus] = useState<Status>(canceled ? 'cancelado' : 'confirmando')
-  const [kind, setKind] = useState<CheckoutSession['item']['kind'] | null>(null)
 
   useEffect(() => {
     if (canceled) return
@@ -29,31 +34,31 @@ const RetornoCheckout = ({ checkoutId, canceled }: { checkoutId: string; cancele
     // Saiu da tela no meio de uma verificação: ela termina, mas não agenda outra nem mexe no estado
     let cancelled = false
 
-    const check = async () => {
-      // Relê a assinatura: é aqui que o app processa os eventos do provedor que já chegaram
-      await refresh().catch(() => null)
+    // Tira ?checkout / ?cartao do endereço: recarregar a página não mostra a confirmação de novo
+    const cleanUrl = () => window.history.replaceState(null, '', window.location.pathname)
 
-      const session = await getCheckoutSession(checkoutId)
+    const check = async () => {
+      const access = await reloadAccess().catch(() => null)
 
       if (cancelled) return
 
-      setKind(session?.item.kind ?? null)
+      if (access) set(access)
 
-      if (session?.settledAt) {
+      if (access && confirmed(access)) {
         setStatus('confirmado')
-        // Tira o ?checkout do endereço: recarregar a página não mostra a confirmação de novo
-        window.history.replaceState(null, '', window.location.pathname)
+        cleanUrl()
 
         return
       }
 
       if (Date.now() - started > GIVE_UP_MS) {
         setStatus('demorando')
+        cleanUrl()
 
         return
       }
 
-      timer = window.setTimeout(check, 1000)
+      timer = window.setTimeout(check, 1500)
     }
 
     timer = window.setTimeout(check, 300)
@@ -62,12 +67,12 @@ const RetornoCheckout = ({ checkoutId, canceled }: { checkoutId: string; cancele
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [checkoutId, canceled, refresh])
+  }, [canceled, set])
 
   const content: Record<Status, { Icon: typeof InfoIcon; text: string; className: string; spin?: boolean }> = {
     confirmando: {
       Icon: LoaderCircleIcon,
-      text: 'Confirmando o pagamento com o provedor…',
+      text: kind === 'cartao' ? 'Confirmando o cartão novo…' : 'Confirmando o pagamento…',
       className: 'bg-sand',
       spin: true
     },
@@ -75,13 +80,16 @@ const RetornoCheckout = ({ checkoutId, canceled }: { checkoutId: string; cancele
       Icon: CircleCheckIcon,
       text:
         kind === 'cartao'
-          ? 'Cartão atualizado e renovação paga. Pode voltar a escrever.'
+          ? 'Cartão atualizado. A assinatura está em dia.'
           : 'Pagamento confirmado. Bom saber que essa história vai até o fim.',
       className: 'bg-olive/15'
     },
     demorando: {
       Icon: InfoIcon,
-      text: 'O provedor ainda não confirmou. Às vezes leva alguns minutos; avisamos por e-mail quando entrar.',
+      text:
+        kind === 'cartao'
+          ? 'O cartão novo foi salvo. Se havia uma cobrança pendente, ela é feita nas próximas horas e esta página se atualiza sozinha.'
+          : 'O pagamento ainda não foi confirmado. Às vezes leva alguns minutos; avisamos por e-mail quando entrar.',
       className: 'bg-sand'
     },
     cancelado: {
