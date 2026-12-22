@@ -12,8 +12,9 @@ import { canEdit } from '@/lib/lvh/assinatura'
 import MedirPaywall from '@/components/analytics/medir-paywall'
 
 // Em volta das telas de escrever: sem assinatura (teste acabou ou assinatura encerrada), mostra o paywall no lugar.
-// Ler o livro, compartilhar e baixar ficam fora da trava
-const TravaEdicao = ({ children }: { children: ReactNode }) => {
+// Ler o livro, compartilhar e baixar ficam fora da trava.
+// saida: nas telas sem o cabeçalho do app (Novo livro), o caminho de volta, que aparece acima do paywall
+const TravaEdicao = ({ children, saida }: { children: ReactNode; saida?: ReactNode }) => {
   const { access, error } = useAccess()
   const actions = useAssinaturaActions()
 
@@ -32,6 +33,7 @@ const TravaEdicao = ({ children }: { children: ReactNode }) => {
   return (
     <div className='mx-auto flex w-full max-w-7xl flex-col px-4 py-10 max-md:py-8 sm:px-6 lg:px-16 lg:py-16'>
       <MedirPaywall access={access} />
+      {saida && <div className='mb-8 max-md:mb-6'>{saida}</div>}
       <PaywallView access={access} actions={actions} />
     </div>
   )

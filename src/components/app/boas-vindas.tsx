@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import AvisePapeis from '@/components/app/avise-papeis'
+import VoltarAoInicio from '@/components/app/voltar-ao-inicio'
 import { eyebrowClassName, overlayDescriptionClassName, overlayTitleClassName, pageTitleClassName, textLinkClassName } from '@/components/app/page-heading'
 import { useRefreshUser, useUser } from '@/components/app/session'
 
@@ -205,12 +206,14 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
     }
   }
 
-  // Sem vaga livre: antes do formulário, as duas saídas. Concluir o livro atual ou pagar uma vaga a mais
+  // Sem vaga livre: antes do formulário, as duas saídas. Concluir o livro atual ou pagar uma vaga a mais.
+  // Sem o cabeçalho do app, o link de volta ao início fica no alto e ocupa o respiro que compensava o cabeçalho
   if (newBook && billing && billing.inProgress >= billing.slots) {
     const current = inProgress.map(book => bookTitleInline(book)).join(' e o ')
 
     return (
-      <div className='mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-4 pt-30 pb-10 max-md:gap-8 max-md:pt-8 sm:px-6 lg:pt-36 lg:pb-16'>
+      <div className='mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-4 pt-10 pb-10 max-md:gap-8 max-md:pt-8 sm:px-6 lg:pt-16 lg:pb-16'>
+        <VoltarAoInicio />
         <div className='flex flex-col gap-3'>
           <span className={eyebrowClassName}>Novo livro</span>
           <h1 className={pageTitleClassName}>Você já está escrevendo o {current}.</h1>
