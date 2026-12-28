@@ -4,12 +4,11 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRightIcon, BookCopyIcon, CircleCheckIcon } from 'lucide-react'
+import { ArrowRightIcon, BookCopyIcon, CircleCheckIcon, LightbulbIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import AvisePapeis from '@/components/app/avise-papeis'
 import { eyebrowClassName, overlayDescriptionClassName, overlayTitleClassName, pageTitleClassName, textLinkClassName } from '@/components/app/page-heading'
 import { useRefreshUser, useUser } from '@/components/app/session'
 
@@ -90,6 +89,7 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
   const firstName = name.trim().split(/\s+/)[0]
   const feminine = chosen?.gender === 'menina'
   const who = firstName || 'Essa pessoa'
+  const userFirstName = user.name?.trim().split(/\s+/)[0]
 
   useEffect(() => {
     getBooks().then(list => {
@@ -258,7 +258,7 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
     )
   }
 
-  const questions: Record<StepId, { title: string; hint?: string; content: ReactNode }> = {
+  const questions: Record<StepId, { title: string; hint?: string; tip?: { title: string; text: string }; content: ReactNode }> = {
     nome: {
       title: `Qual é o nome ${feminine ? 'dela' : 'dele'}?`,
       hint: `Vai na capa e nas perguntas, como se ${feminine ? 'ela' : 'ele'} estivesse perguntando.\nÉ possível alterar depois em “Personalizar livro”.`,
@@ -281,9 +281,13 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
     },
     relacao: {
       title: 'Para quem você está contando a sua história?',
-      hint: 'Pense em quem vai ler. Como se a pessoa estivesse te perguntando.',
+      tip: {
+        title: 'Pense em quem vai ler.',
+        text: 'O livro faz as perguntas como se essa pessoa estivesse falando diretamente com você.'
+      },
       content: (
-        <div className='flex flex-col gap-10'>
+        // O mesmo respiro do fieldset, para as pílulas ficarem à mesma distância da dica e do botão de baixo
+        <div className='flex flex-col gap-10 max-md:gap-8 lg:gap-14'>
           <div className='flex flex-wrap gap-3'>
             {relations.map(option => (
               <Choice
@@ -300,7 +304,6 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
               </Choice>
             ))}
           </div>
-          {!newBook && <AvisePapeis />}
           {/* Quem tem mais filhos ou netos costuma perguntar isso aqui: a resposta abre num modal, sem tirar do passo */}
           {!newBook && (
             <button
@@ -373,11 +376,11 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
 
   return (
     <div className='mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-4 pt-16 pb-40 max-md:gap-8 max-md:pt-8 sm:px-6 sm:pt-30 lg:pt-36'>
-      {/* Onde a pessoa está: o nome da etapa e uma barra com um traço por pergunta */}
+      {/* Onde a pessoa está: o passo e uma barra com um traço por pergunta */}
       <div className='flex flex-col gap-3'>
         <div className='flex items-baseline justify-between gap-4'>
-          <span className={eyebrowClassName}>{newBook ? 'Novo livro' : `Boas-vindas, ${user.name}`}</span>
-          <span className='text-muted-foreground text-sm tabular-nums'>
+          {newBook && <span className={eyebrowClassName}>Novo livro</span>}
+          <span className='text-muted-foreground ml-auto text-sm tabular-nums'>
             Passo {index + 1} de {steps.length}
           </span>
         </div>
@@ -402,9 +405,25 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
         >
           <div className='flex flex-col gap-4'>
             <h1 id='passo-titulo' ref={heading} tabIndex={-1} className={cn(pageTitleClassName, 'outline-none')}>
+              {/* A saudação abre a conversa: só na primeira pergunta do primeiro livro */}
+              {!newBook && step === 'relacao' && (
+                <span className='block'>{userFirstName ? `Olá, ${userFirstName}!` : 'Olá!'}</span>
+              )}
               {question.title}
             </h1>
             {question.hint && <p className='text-muted-foreground text-base text-pretty whitespace-pre-line'>{question.hint}</p>}
+            {/* Cartão fixo com a lâmpada, no estilo das dicas da página inicial (dicas.tsx) */}
+            {question.tip && (
+              <div className='bg-sand mt-2 flex w-fit items-start gap-4 rounded-2xl p-4 sm:items-center sm:pr-6'>
+                <span className='bg-background text-clay flex size-10 shrink-0 items-center justify-center rounded-full'>
+                  <LightbulbIcon className='size-[1.125rem]' aria-hidden='true' />
+                </span>
+                <div className='flex min-w-0 flex-col gap-0.5'>
+                  <p className='text-base font-medium text-pretty'>{question.tip.title}</p>
+                  <p className='text-muted-foreground text-sm text-pretty'>{question.tip.text}</p>
+                </div>
+              </div>
+            )}
           </div>
           {question.content}
         </fieldset>
