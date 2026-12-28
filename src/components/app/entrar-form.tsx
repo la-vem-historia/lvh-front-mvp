@@ -390,9 +390,10 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
         {/* Entrar também cria conta quando o e-mail é novo: o aceite fica dito aqui */}
         {!isCreating && (
           <p className='text-muted-foreground text-pretty'>
-            Ao continuar, você confirma que tem 18 anos ou mais e concorda com os{' '}
+            Ao continuar, você confirma que tem 18 anos ou mais, concorda com os{' '}
             <LinkLegal href='/termos'>Termos de Uso</LinkLegal> e a{' '}
-            <LinkLegal href='/privacidade'>Política de Privacidade</LinkLegal>.
+            <LinkLegal href='/privacidade'>Política de Privacidade</LinkLegal> e autoriza guardar o que você contar no
+            livro, inclusive sobre saúde e religião.
           </p>
         )}
         <Note>Apple e Facebook chegam em breve. Por enquanto, entre com o Google ou com o código por e-mail.</Note>
