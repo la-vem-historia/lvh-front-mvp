@@ -11,7 +11,7 @@ import { MotionPreset } from '@/components/ui/motion-preset'
 import { eyebrowClassName, pageTitleClassName } from '@/components/app/page-heading'
 import { AppleIcon, FacebookIcon, GoogleIcon } from '@/components/app/social-icons'
 
-import { sendLoginCode, signInWithProvider, updateUser, verifyLoginCode, type LoginProvider } from '@/lib/lvh/api'
+import { sendLoginCode, signInWithProvider, verifyLoginCode, type LoginProvider } from '@/lib/lvh/api'
 import { CADASTRO_EMAIL_KEY } from '@/lib/lvh/cadastro'
 import { lerContaSalva } from '@/lib/lvh/conta-salva'
 import { marcarLoginGoogle, medir } from '@/lib/medir'
@@ -28,7 +28,7 @@ const reveal = {
 const RESEND_SECONDS = 30
 
 type Mode = 'entrar' | 'criar'
-type Step = 'email' | 'codigo' | 'nome'
+type Step = 'email' | 'codigo'
 
 const Heading = ({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) => (
   <div className='flex flex-col gap-4'>
@@ -50,7 +50,7 @@ const socialProviders = [
 ] satisfies { provider: LoginProvider; label: string; Icon: typeof GoogleIcon }[]
 
 // Login sem senha: a pessoa informa o e-mail (ou usa Google, Apple, Facebook) e recebe um código.
-// Nós decidimos se é conta nova ou existente; conta nova só pede o nome depois do código
+// Nós decidimos se é conta nova ou existente; o nome é a primeira pergunta das boas-vindas
 // Motivos que a API devolve em /entrar?erro=... quando o login social não dá certo
 const socialErrors: Record<string, string> = {
   google: 'Não conseguimos entrar com o Google. Tente de novo.',
@@ -65,7 +65,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
   const [step, setStep] = useState<Step>('email')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
-  const [pending, setPending] = useState<'email' | 'codigo' | 'nome' | LoginProvider | null>(null)
+  const [pending, setPending] = useState<'email' | 'codigo' | LoginProvider | null>(null)
   const [error, setError] = useState<string | null>(initialError ? (socialErrors[initialError] ?? null) : null)
   const [resendIn, setResendIn] = useState(0)
 
@@ -107,11 +107,6 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
     return () => clearTimeout(timer)
   }, [resendIn])
 
-  const finish = (isNew: boolean) => {
-    if (isNew) setStep('nome')
-    else router.push('/app')
-  }
-
   const requestCode = async (address: string) => {
     await sendLoginCode(address)
     setResendIn(RESEND_SECONDS)
@@ -148,7 +143,8 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
       const { isNew } = await verifyLoginCode(email, value)
 
       medir(isNew ? 'sign_up' : 'login', { method: 'email' })
-      finish(isNew)
+      // Conta nova cai nas boas-vindas pelo próprio /app, que começam pelo nome
+      router.push('/app')
     } catch (reason) {
       setError((reason as Error).message)
       setPending(null)
@@ -167,7 +163,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
     setPending(provider)
     setError(null)
 
-    // A conta do Google, Apple ou Facebook já traz o nome, então não passa pela etapa do nome;
+    // A conta do Google, Apple ou Facebook já traz o nome, e as boas-vindas só pedem para conferir;
     // conta nova cai no onboarding pelo próprio /app. Com backend, a página sai para o Google
     try {
       // A conta nova ou não só se sabe na volta, dentro do app (SessionProvider)
@@ -178,21 +174,6 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
       setError((reason as Error).message)
       setPending(null)
     }
-  }
-
-  const handleName = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setPending('nome')
-
-    try {
-      await updateUser({ name: String(new FormData(event.currentTarget).get('name') ?? '').trim() })
-    } catch (reason) {
-      setError((reason as Error).message)
-      setPending(null)
-      return
-    }
-
-    router.push('/app')
   }
 
   if (step === 'codigo') {
@@ -267,34 +248,6 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
             </button>
           </div>
         </div>
-      </MotionPreset>
-    )
-  }
-
-  if (step === 'nome') {
-    return (
-      <MotionPreset key='nome' {...reveal} className='flex w-full max-w-md flex-col gap-10 max-md:gap-8'>
-        <Heading eyebrow='Conta criada' title='Qual é o seu nome?'>
-          Você pode mudar depois, mas esse é o nome que aparece como autor do livro e também para quem você convidar.
-        </Heading>
-
-        <form onSubmit={handleName} className='flex flex-col gap-5'>
-          <div className='flex flex-col gap-2'>
-            <Label htmlFor='entrar-nome'>Nome</Label>
-            <Input
-              id='entrar-nome'
-              name='name'
-              autoComplete='given-name'
-              autoFocus
-              required
-              maxLength={80}
-            />
-          </div>
-          {error && <p className='text-destructive text-sm'>{error}</p>}
-          <Button type='submit' variant='honey' size='cta' disabled={pending === 'nome'} className='mt-2 w-full'>
-            Começar a minha história
-          </Button>
-        </form>
       </MotionPreset>
     )
   }

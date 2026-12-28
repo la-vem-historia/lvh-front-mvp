@@ -10,9 +10,9 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { eyebrowClassName, overlayDescriptionClassName, overlayTitleClassName, pageTitleClassName, textLinkClassName } from '@/components/app/page-heading'
-import { useRefreshUser, useUser } from '@/components/app/session'
+import { useRefreshUser, useUpdateUser, useUser } from '@/components/app/session'
 
-import { countCopyableAnswers, createBook, getBilling, getBooks, setExtraSlots } from '@/lib/lvh/api'
+import { countCopyableAnswers, createBook, getBilling, getBooks, informedName, setExtraSlots } from '@/lib/lvh/api'
 import { formatPrice, bookTitleInline } from '@/lib/lvh/livros'
 import type { Billing, RecipientGender, Role, UserBook } from '@/lib/lvh/types'
 import { medir } from '@/lib/medir'
@@ -60,16 +60,20 @@ const Choice = ({
   </label>
 )
 
-type StepId = 'nome' | 'relacao' | 'papel' | 'pai' | 'aproveitar'
+type StepId = 'voce' | 'nome' | 'relacao' | 'papel' | 'pai' | 'aproveitar'
 
-// Cria um livro: para quem é, a relação e, se já houver outro livro, de onde aproveitar respostas.
+// Cria um livro: na conta nova, primeiro o nome de quem escreve; depois para quem é, a relação e,
+// se já houver outro livro, de onde aproveitar respostas.
 // É o onboarding da conta nova e também a página de novo livro
 // Sem o cabeçalho do app nessas telas, o respiro de cima soma os 80px que ele ocupava
 const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFromId?: string }) => {
   const user = useUser()
   const refreshUser = useRefreshUser()
+  const updateUser = useUpdateUser()
   const router = useRouter()
   const [books, setBooks] = useState<UserBook[]>([])
+  // O nome da conta Google já vem preenchido, mas nem sempre é o nome que a pessoa quer no livro
+  const [authorName, setAuthorName] = useState(() => informedName(user))
   const [name, setName] = useState('')
   const [relation, setRelation] = useState<Relation | null>(null)
   const [role, setRole] = useState<Role | null>(null)
@@ -125,8 +129,10 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
   const copySources = books.filter(book => (copyable[book.id] ?? 0) > 0)
 
   // Uma pergunta por tela. Avós ganham a pergunta do pai ou da mãe do neto. O onboarding só configura o primeiro
-  // livro; em Novo livro, a pergunta de aproveitar respostas aparece só quando há o que aproveitar
+  // livro e é o único que pergunta o nome de quem escreve; em Novo livro, a pergunta de aproveitar
+  // respostas aparece só quando há o que aproveitar
   const steps: StepId[] = [
+    ...(newBook ? [] : (['voce'] as const)),
     'relacao',
     'nome',
     'papel',
@@ -137,6 +143,7 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
   const step = steps[index]
   const isLast = index === steps.length - 1
   const answered = {
+    voce: Boolean(authorName.trim()),
     nome: Boolean(name.trim()),
     relacao: Boolean(chosen),
     papel: Boolean(role),
@@ -146,8 +153,8 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
 
   // A cada passo, o foco vai para a pergunta, para quem usa leitor de tela ouvir o que mudou
   useEffect(() => {
-    // No passo do nome, o foco fica no campo (autoFocus), para já digitar
-    if (stepIndex > 0 && steps[Math.min(stepIndex, steps.length - 1)] !== 'nome') heading.current?.focus()
+    // Nos passos de nome, o foco fica no campo (autoFocus), para já digitar
+    if (stepIndex > 0 && !['voce', 'nome'].includes(steps[Math.min(stepIndex, steps.length - 1)])) heading.current?.focus()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepIndex])
 
@@ -158,7 +165,23 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (!answered) return
+    if (!answered || pending) return
+
+    // Só grava se mudou: quem confirma o nome que já está na conta segue direto
+    if (step === 'voce' && authorName.trim() !== informedName(user)) {
+      setPending(true)
+      setError(null)
+
+      try {
+        await updateUser({ name: authorName.trim() })
+      } catch (reason) {
+        setError((reason as Error).message)
+
+        return
+      } finally {
+        setPending(false)
+      }
+    }
 
     if (!isLast) {
       next()
@@ -259,6 +282,26 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
   }
 
   const questions: Record<StepId, { title: string; hint?: string; tip?: { title: string; text: string }; content: ReactNode }> = {
+    voce: {
+      title: 'Qual é o seu nome?',
+      hint: 'É o nome que aparece como autor do livro e também para quem você convidar. Você pode mudar depois.',
+      content: (
+        <div className='flex flex-col gap-2'>
+          <label htmlFor='autor-nome' className='text-sm font-medium'>
+            Nome
+          </label>
+          <Input
+            id='autor-nome'
+            value={authorName}
+            onChange={event => setAuthorName(event.target.value)}
+            autoComplete='name'
+            autoFocus
+            maxLength={80}
+            className='max-w-sm'
+          />
+        </div>
+      )
+    },
     nome: {
       title: `Qual é o nome ${feminine ? 'dela' : 'dele'}?`,
       hint: `Vai na capa e nas perguntas, como se ${feminine ? 'ela' : 'ele'} estivesse perguntando.\nÉ possível alterar depois em “Personalizar livro”.`,
@@ -405,7 +448,7 @@ const BoasVindas = ({ newBook = false, copyFromId }: { newBook?: boolean; copyFr
         >
           <div className='flex flex-col gap-4'>
             <h1 id='passo-titulo' ref={heading} tabIndex={-1} className={cn(pageTitleClassName, 'outline-none')}>
-              {/* A saudação abre a conversa: só na primeira pergunta do primeiro livro */}
+              {/* A saudação abre a conversa: só no primeiro livro, logo depois de perguntar o nome */}
               {!newBook && step === 'relacao' && (
                 <span className='block'>{userFirstName ? `Olá, ${userFirstName}!` : 'Olá!'}</span>
               )}
