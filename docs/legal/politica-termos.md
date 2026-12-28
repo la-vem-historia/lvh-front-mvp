@@ -29,7 +29,7 @@ O Lá vem história! ajuda você a registrar a história da sua vida respondendo
 
 ## 4. Convidados
 
-Você pode convidar pessoas para responder perguntas que entram no seu livro. Quando alguém responde, a resposta passa a fazer parte do livro de quem convidou, que decide o que manter. Na tela de envio, o convidado vê um aviso curto, como "Ao enviar, sua resposta entra no livro de [nome]", com links para estes Termos e para a Política de Privacidade. Depois de enviada, a resposta funciona como uma mensagem entregue: quem convidou pode editá-la ou removê-la do livro, e o convidado pode pedir ajuda pelo ola@lavemhistoria.com.br.
+Você pode convidar pessoas para responder perguntas que entram no seu livro. Quando alguém responde, a resposta passa a fazer parte do livro de quem convidou, que decide o que manter. Na tela de resposta, o convidado confirma que tem 18 anos ou mais e autoriza guardar o que responder, inclusive sobre temas sensíveis, por um aviso com links para estes Termos e para a Política de Privacidade. Depois de enviada, a resposta funciona como uma mensagem entregue: quem convidou pode editá-la ou removê-la do livro, e o convidado pode pedir ajuda pelo ola@lavemhistoria.com.br.
 
 ## 5. Planos e pagamento
 
@@ -58,7 +58,7 @@ Você pode convidar pessoas para responder perguntas que entram no seu livro. Qu
 
 - Você pode presentear alguém com 1, 3, 6 ou 12 meses de uso. O presente vale em meses de uso, não em reais.
 - **Validade:** 24 meses a partir da compra. Mostramos a data de validade na compra, no e-mail enviado e na tela de resgate. Enviamos um lembrete ao destinatário cerca de 60 dias antes de vencer.
-- **Arrependimento:** quem comprou pode desistir em até 7 dias corridos depois da compra e receber o valor pago de volta, mesmo que o código já tenha sido resgatado. Nesse caso, encerramos os meses do presente. Quem ganhou mantém a conta e pode ler e baixar o que já escreveu, conforme a seção 6. [ADVOGADO: validar]
+- **Arrependimento:** quem comprou pode desistir em até 7 dias corridos depois da compra e receber o valor pago de volta, mesmo que o código já tenha sido resgatado. Nesse caso, encerramos os meses do presente. Quem ganhou mantém a conta e pode ler e baixar o que já escreveu, conforme a seção 6.
 - Depois dos 7 dias, ou depois do vencimento, não há reembolso.
 - O destinatário cria a própria conta para usar o presente. Os dados dele que você informa ao presentear (nome e e-mail) são usados só para entregar o presente.
 
@@ -73,7 +73,7 @@ Você pode convidar pessoas para responder perguntas que entram no seu livro. Qu
 
 Se quem escreve o livro falecer, o inventariante, que é quem representa o espólio, pode escrever para ola@lavemhistoria.com.br e pedir uma cópia do livro (PDF e EPUB), a exclusão dele ou o reembolso previsto na seção 6.
 
-- **Documentos:** o pedido deve vir com a certidão de óbito, o documento de identidade do inventariante e a nomeação dele no inventário. Também atendemos ordens judiciais. Ser herdeiro ou aparecer no inventário, sem essa nomeação, não basta. Guardamos esses documentos apenas pelo tempo necessário para a verificação e depois os apagamos. [ADVOGADO: validar, e dizer se a cópia do livro exige ordem judicial]
+- **Documentos:** o pedido deve vir com a certidão de óbito, o documento de identidade do inventariante e a nomeação dele no inventário. Também atendemos ordens judiciais. Ser herdeiro ou aparecer no inventário, sem essa nomeação, não basta. Guardamos esses documentos apenas pelo tempo necessário para a verificação e depois os apagamos.
 - **Assinatura:** ao recebermos a comunicação de falecimento, a assinatura é cancelada sem nova cobrança.
 - **Limites:** estas regras não substituem testamento nem os direitos dos herdeiros. Cumprimos ordens judiciais.
 
@@ -83,7 +83,7 @@ Uma conta é inativa quando está sem assinatura e sem presente em uso e ningué
 
 - **Avisos:** enviamos um lembrete por e-mail depois de 24 meses e mais 3 avisos nos últimos 90 dias do prazo, sempre com um link para baixar o livro em PDF e EPUB.
 - **Para manter o livro:** basta entrar na conta. O prazo de 5 anos recomeça.
-- **Fim do prazo:** apagamos a conta e o livro, com os textos, as fotos e os áudios, inclusive para quem foi convidado a ler. Depois disso, não é possível recuperar. Guardamos só o que a lei exige. [ADVOGADO: validar o prazo e os avisos]
+- **Fim do prazo:** apagamos a conta e o livro, com os textos, as fotos e os áudios, inclusive para quem foi convidado a ler. Depois disso, não é possível recuperar. Guardamos só o que a lei exige.
 
 ## 11. Encerramento do serviço
 
@@ -136,6 +136,9 @@ As perguntas do Lá vem história! podem levar você a falar de fé, saúde, per
 
 **Ao criar a conta, você autoriza, de forma específica, que o Lá vem história! guarde o que você contar sobre temas sensíveis, como saúde e religião, só para montar o seu livro.**
 
+- **Convidados:** quem responde a um convite dá a mesma autorização para as próprias respostas, no aviso da tela de resposta.
+- **Outras pessoas nas histórias:** ao escrever sobre alguém, conte só o que você tem o direito de contar. Quem aparece em uma história pode pedir correção ou exclusão pelo ola@lavemhistoria.com.br. Analisamos cada caso, levando em conta os direitos dessa pessoa e os de quem escreveu.
+
 ## 4. Para que usamos seus dados
 
 - **Prestar o serviço** (criar a conta, guardar e montar o livro, entregar o presente): execução do contrato.
@@ -143,7 +146,7 @@ As perguntas do Lá vem história! podem levar você a falar de fé, saúde, per
 - **Atender seus pedidos e responder mensagens:** execução do contrato e legítimo interesse.
 - **Segurança e prevenção de fraude:** legítimo interesse.
 - **Entender como o site é usado:** consentimento, pelo banner de cookies.
-- **Conteúdo sensível das histórias:** tratado só para guardar e montar o seu livro, com o seu consentimento específico, que pedimos ao criar a conta e explicamos na seção 3. Você pode retirar esse consentimento quando quiser, pelo ola@lavemhistoria.com.br. Como não dá para montar o livro sem guardar o que você conta, nesse caso combinamos com você a exclusão das histórias ou da conta. [ADVOGADO: validar o aceite em um check só, e dizer como tratar as respostas de convidados e as histórias sobre outras pessoas]
+- **Conteúdo sensível das histórias:** tratado só para guardar e montar o seu livro, com o seu consentimento específico, que pedimos ao criar a conta e explicamos na seção 3. Você pode retirar esse consentimento quando quiser, pelo ola@lavemhistoria.com.br. Como não dá para montar o livro sem guardar o que você conta, nesse caso combinamos com você a exclusão das histórias ou da conta.
 
 Não vendemos seus dados e não os usamos para publicidade.
 
@@ -156,6 +159,8 @@ Compartilhamos dados apenas com empresas que nos ajudam a prestar o serviço, e 
 - envio de e-mails do serviço;
 - análise de uso do site, se você aceitar os cookies.
 
+**Ditado por voz.** Se você usar o botão de ditar, quem transforma a fala em texto é o seu navegador, que pode enviar o áudio para a empresa responsável por ele (no Chrome, o Google), inclusive fora do Brasil. Nós recebemos só o texto e não guardamos esse áudio. Se preferir, escreva em vez de ditar.
+
 Também podemos compartilhar dados quando a lei ou uma ordem judicial exigir. Você pode pedir mais informações sobre esse compartilhamento pelo ola@lavemhistoria.com.br. [CONFIRMAR: lista final de fornecedores com Pedro]
 
 ## 6. Dados fora do Brasil
@@ -167,7 +172,7 @@ Alguns desses fornecedores processam dados fora do Brasil. Quando isso acontece,
 - **Conta e livro:** enquanto a conta existir. Depois de cancelar a assinatura, o livro continua disponível para ler e baixar. Contas inativas são apagadas depois de 5 anos, com avisos antes, como explicam os Termos (seção 10).
 - **Exclusão:** quando você pede, apagamos a conta e o livro, salvo o que a lei exige guardar.
 - **Mensagens de contato:** 12 meses.
-- **Pedidos sobre seus dados e as nossas respostas:** 5 anos depois da resposta, para comprovar que atendemos o pedido. Guardamos só o pedido e a resposta, não o conteúdo que foi apagado. [ADVOGADO: validar]
+- **Pedidos sobre seus dados e as nossas respostas:** 5 anos depois da resposta, para comprovar que atendemos o pedido. Guardamos só o pedido e a resposta, não o conteúdo que foi apagado.
 - **Documentos de falecimento e de espólio:** apagados logo depois da verificação.
 - **Registros de acesso:** 6 meses, como a lei determina.
 - **Google Analytics:** 14 meses, só se você aceitar os cookies.

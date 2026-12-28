@@ -133,7 +133,8 @@ const Colaborar = ({ token }: { token: string }) => {
               </p>
               {/* Aceite do convidado (Termos, seção 4). Não há botão de enviar: cada resposta se salva sozinha */}
               <p className='text-muted-foreground text-xs text-pretty'>
-                Ao responder, sua resposta entra no livro de {view.ownerName}.{' '}
+                Ao responder, você confirma que tem 18 anos ou mais e autoriza guardar a sua resposta para o livro de{' '}
+                {view.ownerName}, inclusive sobre saúde e religião.{' '}
                 <Link href='/termos' target='_blank' className='underline underline-offset-4'>
                   Termos
                 </Link>{' '}

@@ -50,7 +50,7 @@ const PaginaLegal = ({ titulo, texto, outra }: PaginaLegalProps) => (
         <div role='note' className='bg-honey/35 flex flex-col gap-1 rounded-2xl p-5 text-base'>
           <p className='font-medium'>Rascunho em revisão</p>
           <p className='text-muted-foreground text-pretty'>
-            Este texto ainda passa por revisão jurídica e pode mudar. Os trechos em amarelo são pontos que ainda estamos
+            Este texto ainda está em revisão e pode mudar. Os trechos em amarelo são pontos que ainda estamos
             confirmando.
           </p>
         </div>
