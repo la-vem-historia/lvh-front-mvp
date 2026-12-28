@@ -142,6 +142,24 @@ const Cancelar = ({ access, actions }: { access: Extract<Access, { kind: 'ativa'
   )
 }
 
+const TrocarCartao = ({ actions }: { actions: AssinaturaActions }) => {
+  const { run, pending, errorLine } = useAcao()
+
+  return (
+    <div className='flex flex-col gap-2'>
+      <button
+        type='button'
+        disabled={pending}
+        onClick={() => run(actions.updatePaymentMethod, { leaves: true })}
+        className={cn(textLinkClassName, 'w-fit')}
+      >
+        Trocar o cartão
+      </button>
+      {errorLine}
+    </div>
+  )
+}
+
 // No mensal: o convite para o anual. Mostra a conta em reais e quando a troca vale
 const ConviteAnual = ({ access, actions }: { access: Extract<Access, { kind: 'ativa' }>; actions: AssinaturaActions }) => {
   const { run, pending, errorLine } = useAcao()
@@ -244,6 +262,7 @@ const CartaoAssinatura = ({ access, actions }: { access: Access; actions: Assina
             </span>
             <CardLine card={access.card} />
           </Detail>
+          <TrocarCartao actions={actions} />
           {access.interval === 'mensal' && <ConviteAnual access={access} actions={actions} />}
           {access.interval === 'anual' && access.nextInterval === 'mensal' && (
             <p className='text-muted-foreground text-sm'>
