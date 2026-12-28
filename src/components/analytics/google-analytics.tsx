@@ -42,6 +42,15 @@ function campanha(search: string) {
   return texto ? `?${texto}` : ''
 }
 
+// _ga e _ga_<ID>, gravados pelo Google no domínio principal
+function apagarCookiesDoAnalytics() {
+  const dominio = window.location.hostname.replace(/^www\./, '')
+  for (const nome of ['_ga', `_ga_${GA_ID.replace(/^G-/, '')}`]) {
+    document.cookie = `${nome}=; Max-Age=0; path=/`
+    document.cookie = `${nome}=; Max-Age=0; path=/; domain=.${dominio}`
+  }
+}
+
 declare global {
   interface Window {
     dataLayer?: unknown[]
@@ -62,6 +71,16 @@ export default function GoogleAnalytics() {
 
   const medir = ativo && escolha === 'aceito'
 
+  // Mudou de ideia: recusar desliga o Analytics nesta visita (sem isso ele ainda mandaria sinais sem cookie) e
+  // apaga os cookies que ele deixou. Vem antes dos outros efeitos para a visita só ser enviada já com a escolha nova
+  useEffect(() => {
+    if (!ativo || !escolha) return
+    const aceito = escolha === 'aceito'
+    ;(window as unknown as Record<string, boolean>)[`ga-disable-${GA_ID}`] = !aceito
+    window.gtag?.('consent', 'update', { analytics_storage: aceito ? 'granted' : 'denied' })
+    if (!aceito) apagarCookiesDoAnalytics()
+  }, [ativo, escolha])
+
   useEffect(() => {
     if (!medir || !window.gtag) return
     const caminho = caminhoSeguro(pathname)
@@ -81,12 +100,6 @@ export default function GoogleAnalytics() {
 
   // Cliques nos botões de criar conta e de presente, e nas perguntas das dúvidas
   useEffect(() => (medir ? ouvirCliques() : undefined), [medir])
-
-  // Mudou de ideia com o Analytics já carregado nesta visita: só atualiza o consentimento
-  useEffect(() => {
-    if (!ativo || !escolha || !window.gtag) return
-    window.gtag('consent', 'update', { analytics_storage: escolha === 'aceito' ? 'granted' : 'denied' })
-  }, [ativo, escolha])
 
   if (!medir) return null
 

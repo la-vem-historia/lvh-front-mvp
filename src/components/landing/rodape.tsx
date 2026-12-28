@@ -7,6 +7,7 @@ import Link from 'next/link'
 import Logo from '@/components/shadcn-studio/logo'
 import Simbolo from '@/components/landing/simbolo'
 
+import { reabrirAviso } from '@/lib/cookies'
 import { EMPRESA, LEGAL_DRAFT } from '@/lib/legal'
 
 const email = EMPRESA.email
@@ -49,6 +50,16 @@ const Rodape = () => {
                   </Link>
                 </li>
               ))}
+              {/* Mudar a escolha dos cookies a qualquer momento, como promete a Política de Privacidade */}
+              <li>
+                <button
+                  type='button'
+                  onClick={reabrirAviso}
+                  className='cursor-pointer hover:text-earth transition-colors max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center'
+                >
+                  Preferências de cookies
+                </button>
+              </li>
             </ul>
           </nav>
           <div className='flex flex-col gap-1 max-sm:items-center sm:items-end'>

@@ -202,7 +202,7 @@ Usamos medidas técnicas e organizacionais para proteger seus dados, como conex�
 
 ## 10. Cookies e análise de uso
 
-Usamos o Google Analytics para entender como o site é usado, **somente depois que você aceita** no aviso de cookies. Recusar é tão fácil quanto aceitar, e você pode mudar de ideia a qualquer momento. Os dados de uso ficam guardados por 14 meses.
+Usamos o Google Analytics para entender como o site é usado, **somente depois que você aceita** no aviso de cookies. Recusar é tão fácil quanto aceitar, e você pode mudar de ideia a qualquer momento, no link "Preferências de cookies", no rodapé do site. Se recusar depois de aceitar, desligamos a análise e apagamos esses cookies do seu navegador. Os dados de uso ficam guardados por 14 meses.
 
 ## 11. Crianças e adolescentes
 
