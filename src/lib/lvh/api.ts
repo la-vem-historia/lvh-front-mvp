@@ -116,6 +116,9 @@ const nameFromEmail = (email: string) => {
   return first ? first.charAt(0).toUpperCase() + first.slice(1) : 'Você'
 }
 
+// O nome que a pessoa (ou a conta Google) informou. Vazio quando só temos o palpite tirado do e-mail
+export const informedName = (user: User) => (user.name === nameFromEmail(user.email) ? '' : user.name)
+
 // Campos que vêm do livro ativo: nunca ficam guardados no usuário
 const BOOK_FIELDS = [
   'activeBook',
