@@ -8,6 +8,8 @@ export type EscolhaCookies = 'aceito' | 'recusado'
 const KEY = 'lvh:cookies'
 // Avisa os componentes da mesma aba quando a escolha muda
 const EVENTO = 'lvh:cookies'
+// Pede para mostrar o aviso de novo, a quem já escolheu
+const EVENTO_REABRIR = 'lvh:cookies:reabrir'
 
 export function lerEscolha(): EscolhaCookies | null {
   try {
@@ -25,6 +27,16 @@ export function salvarEscolha(escolha: EscolhaCookies) {
     // Sem espaço ou em modo privado: vale só para esta visita
   }
   window.dispatchEvent(new CustomEvent<EscolhaCookies>(EVENTO, { detail: escolha }))
+}
+
+// Mostra o aviso de novo. A escolha atual continua valendo até a pessoa escolher outra
+export function reabrirAviso() {
+  window.dispatchEvent(new Event(EVENTO_REABRIR))
+}
+
+export function ouvirReabrir(callback: () => void) {
+  window.addEventListener(EVENTO_REABRIR, callback)
+  return () => window.removeEventListener(EVENTO_REABRIR, callback)
 }
 
 export function ouvirEscolha(callback: (escolha: EscolhaCookies | null) => void) {

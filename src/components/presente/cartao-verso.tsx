@@ -1,7 +1,7 @@
 import Simbolo from '@/components/landing/simbolo'
 
 import { cn } from '@/lib/utils'
-import { monthsLabel } from '@/lib/lvh/presente'
+import { formatGiftShortDate, monthsLabel } from '@/lib/lvh/presente'
 
 type CartaoVersoProps = {
   recipientName?: string
@@ -9,12 +9,14 @@ type CartaoVersoProps = {
   message?: string
   buyerName?: string
   code?: string
+  // Último dia para resgatar, no cartão já comprado
+  validUntil?: string
   className?: string
 }
 
 // Verso do cartão-presente: todo verde-musgo, o mesmo verde da estampa da frente, com os detalhes em mel da faixa.
 // É aqui que fica o que a pessoa preenche: para quem, a mensagem, quem dá e o código
-const CartaoVerso = ({ recipientName, months, message, buyerName, code, className }: CartaoVersoProps) => (
+const CartaoVerso = ({ recipientName, months, message, buyerName, code, validUntil, className }: CartaoVersoProps) => (
   <div
     className={cn(
       '@container bg-moss text-cream relative aspect-[85.6/54] w-full overflow-hidden rounded-[5%/8%] text-left [print-color-adjust:exact]',
@@ -50,7 +52,7 @@ const CartaoVerso = ({ recipientName, months, message, buyerName, code, classNam
           </span>
         </div>
         <span className='text-right text-[2.1cqw] leading-snug'>
-          Resgate em:
+          {validUntil ? `Resgate até ${formatGiftShortDate(validUntil)} em:` : 'Resgate em:'}
           <br />
           lavemhistoria.com.br/presente
         </span>

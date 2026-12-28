@@ -149,7 +149,8 @@ export async function redeemGiftCard(code: string): Promise<{ gift: RedeemedGift
   return { gift, until: gift.until }
 }
 
-export type GiftLookup = { code: string; months: GiftMonths; available: boolean }
+// validUntil: a API ainda não manda. Quando mandar, a tela de resgate mostra a data no lugar da regra geral
+export type GiftLookup = { code: string; months: GiftMonths; available: boolean; validUntil?: string }
 
 // Consulta sem conta (página /presente): se o código existe, de quantos meses é e se ainda está livre
 export async function lookupGiftCode(code: string): Promise<GiftLookup | null> {
@@ -212,5 +213,22 @@ export async function redeemPendingGift() {
   }
 }
 
+// Validade do código, a mesma dos Termos de Uso (seção 7): 24 meses a partir da compra
+export const GIFT_VALID_MONTHS = 24
+
+// Último dia para resgatar. Comprado em 29 de fevereiro, vence em 28 quando o ano não é bissexto
+export const giftValidUntil = (createdAt: string) => {
+  const date = new Date(createdAt)
+  const day = date.getDate()
+
+  date.setMonth(date.getMonth() + GIFT_VALID_MONTHS)
+  if (date.getDate() !== day) date.setDate(0)
+
+  return date.toISOString()
+}
+
 export const formatGiftDate = (iso: string) =>
   new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
+
+// "28/12/2028", para o verso do cartão, onde o espaço é pouco
+export const formatGiftShortDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')

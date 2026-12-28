@@ -14,6 +14,7 @@ type CartaoDuploProps = {
   message?: string
   buyerName?: string
   code?: string
+  validUntil?: string
   className?: string
 }
 

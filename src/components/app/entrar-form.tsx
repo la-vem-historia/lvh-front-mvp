@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/button'
@@ -59,6 +60,13 @@ const socialErrors: Record<string, string> = {
   'google-indisponivel': 'Entrar com o Google ainda não está disponível. Use o código por e-mail.'
 }
 
+// Abre em outra aba para não perder o que já foi preenchido
+const LinkLegal = ({ href, children }: { href: string; children: ReactNode }) => (
+  <Link href={href} target='_blank' className='underline underline-offset-4'>
+    {children}
+  </Link>
+)
+
 const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mode; initialError?: string }) => {
   const router = useRouter()
   const emailInput = useRef<HTMLInputElement>(null)
@@ -68,6 +76,9 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
   const [pending, setPending] = useState<'email' | 'codigo' | 'nome' | LoginProvider | null>(null)
   const [error, setError] = useState<string | null>(initialError ? (socialErrors[initialError] ?? null) : null)
   const [resendIn, setResendIn] = useState(0)
+  // Um check só: 18 anos, Termos, Privacidade e o consentimento para dados sensíveis. Este último precisa
+  // aparecer na frase (LGPD, art. 11: "específica e destacada"); o detalhe fica na seção 3 da Privacidade
+  const [aceite, setAceite] = useState(false)
 
   // Aviso de erro do login social já mostrado: tira o ?erro= da barra para não reaparecer ao recarregar
   useEffect(() => {
@@ -300,6 +311,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
   }
 
   const isCreating = initialMode === 'criar'
+  const faltaAceite = isCreating && !aceite
 
   return (
     <MotionPreset key='email' {...reveal} className='flex w-full max-w-md flex-col gap-10 max-md:gap-8'>
@@ -309,6 +321,23 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
       />
 
       <div className='flex flex-col gap-6'>
+        {isCreating && (
+          <label className='flex cursor-pointer items-start gap-3 text-base'>
+            <input
+              type='checkbox'
+              required
+              checked={aceite}
+              onChange={event => setAceite(event.target.checked)}
+              className='accent-foreground mt-1 size-4 shrink-0'
+            />
+            <span className='text-pretty'>
+              Tenho 18 anos ou mais, concordo com os <LinkLegal href='/termos'>Termos de Uso</LinkLegal> e a{' '}
+              <LinkLegal href='/privacidade'>Política de Privacidade</LinkLegal> e autorizo guardar o que eu contar no
+              livro, inclusive sobre saúde e religião.
+            </span>
+          </label>
+        )}
+
         {/* Botões brancos com contorno, como pedem as guidelines de Google, Apple e Facebook;
             o Google vem primeiro por ser o caminho principal */}
         <div className='flex flex-col gap-3'>
@@ -318,7 +347,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
               type='button'
               variant='outline'
               size='cta'
-              disabled={pending !== null}
+              disabled={pending !== null || faltaAceite}
               onClick={() => handleProvider(provider)}
               className='w-full justify-center gap-3 border-[#dadce0] bg-white px-6 text-[#1f1f1f] hover:bg-white hover:text-[#1f1f1f]'
             >
@@ -348,7 +377,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
             />
           </div>
           {error && <p className='text-destructive text-sm'>{error}</p>}
-          <Button type='submit' variant='honey' size='cta' disabled={pending !== null} className='w-full'>
+          <Button type='submit' variant='honey' size='cta' disabled={pending !== null || faltaAceite} className='w-full'>
             Continuar com e-mail
           </Button>
         </form>
@@ -358,6 +387,15 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
         <p className='text-muted-foreground text-pretty'>
           Sem senha: mandamos um código para o seu e-mail. Se ainda não tiver conta, criamos uma para você.
         </p>
+        {/* Entrar também cria conta quando o e-mail é novo: o aceite fica dito aqui */}
+        {!isCreating && (
+          <p className='text-muted-foreground text-pretty'>
+            Ao continuar, você confirma que tem 18 anos ou mais, concorda com os{' '}
+            <LinkLegal href='/termos'>Termos de Uso</LinkLegal> e a{' '}
+            <LinkLegal href='/privacidade'>Política de Privacidade</LinkLegal> e autoriza guardar o que você contar no
+            livro, inclusive sobre saúde e religião.
+          </p>
+        )}
         <Note>Apple e Facebook chegam em breve. Por enquanto, entre com o Google ou com o código por e-mail.</Note>
       </div>
     </MotionPreset>
