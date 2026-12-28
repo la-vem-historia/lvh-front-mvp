@@ -176,7 +176,7 @@ Alguns desses fornecedores processam dados fora do Brasil. Quando isso acontece,
 - **Documentos de falecimento e de espólio:** apagados logo depois da verificação.
 - **Registros de acesso:** 6 meses, como a lei determina.
 - **Google Analytics:** 14 meses, só se você aceitar os cookies.
-- **Dados de pagamento e notas fiscais:** pelo prazo exigido pela lei fiscal e contábil [CONFIRMAR com o contador].
+- **Dados de pagamento e notas fiscais:** 5 anos, contados a partir do ano seguinte ao do pagamento, como pede a lei tributária. Guardamos por mais tempo só se a lei exigir ou se houver cobrança ou processo em aberto.
 
 ## 8. Seus direitos
 
