@@ -76,10 +76,9 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
   const [pending, setPending] = useState<'email' | 'codigo' | 'nome' | LoginProvider | null>(null)
   const [error, setError] = useState<string | null>(initialError ? (socialErrors[initialError] ?? null) : null)
   const [resendIn, setResendIn] = useState(0)
-  // Criar conta pede a confirmação de 18 anos e o aceite dos Termos e da Privacidade
-  const [adulto, setAdulto] = useState(false)
-  // Consentimento para dados sensíveis (LGPD, art. 11): separado do aceite dos Termos, como a lei pede
-  const [sensiveis, setSensiveis] = useState(false)
+  // Um check só: 18 anos, Termos, Privacidade e o consentimento para dados sensíveis. Este último precisa
+  // aparecer na frase (LGPD, art. 11: "específica e destacada"); o detalhe fica na seção 3 da Privacidade
+  const [aceite, setAceite] = useState(false)
 
   // Aviso de erro do login social já mostrado: tira o ?erro= da barra para não reaparecer ao recarregar
   useEffect(() => {
@@ -312,7 +311,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
   }
 
   const isCreating = initialMode === 'criar'
-  const faltaAceite = isCreating && !(adulto && sensiveis)
+  const faltaAceite = isCreating && !aceite
 
   return (
     <MotionPreset key='email' {...reveal} className='flex w-full max-w-md flex-col gap-10 max-md:gap-8'>
@@ -327,28 +326,14 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
             <input
               type='checkbox'
               required
-              checked={adulto}
-              onChange={event => setAdulto(event.target.checked)}
+              checked={aceite}
+              onChange={event => setAceite(event.target.checked)}
               className='accent-foreground mt-1 size-4 shrink-0'
             />
             <span className='text-pretty'>
-              Tenho 18 anos ou mais e concordo com os <LinkLegal href='/termos'>Termos de Uso</LinkLegal> e a{' '}
-              <LinkLegal href='/privacidade'>Política de Privacidade</LinkLegal>.
-            </span>
-          </label>
-        )}
-        {isCreating && (
-          <label className='flex cursor-pointer items-start gap-3 text-base'>
-            <input
-              type='checkbox'
-              required
-              checked={sensiveis}
-              onChange={event => setSensiveis(event.target.checked)}
-              className='accent-foreground mt-1 size-4 shrink-0'
-            />
-            <span className='text-pretty'>
-              Concordo que o Lá vem história! guarde o que eu contar sobre temas sensíveis, como saúde e religião, só
-              para montar o meu livro.
+              Tenho 18 anos ou mais, concordo com os <LinkLegal href='/termos'>Termos de Uso</LinkLegal> e a{' '}
+              <LinkLegal href='/privacidade'>Política de Privacidade</LinkLegal> e autorizo guardar o que eu contar no
+              livro, inclusive sobre saúde e religião.
             </span>
           </label>
         )}

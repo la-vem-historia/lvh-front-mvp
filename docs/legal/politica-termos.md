@@ -134,6 +134,8 @@ O responsável (controlador) é **AHS - Arthur Henrique Silva LTDA**, CNPJ 39.14
 
 As perguntas do Lá vem história! podem levar você a falar de fé, saúde, perdas e momentos difíceis, que são dados pessoais sensíveis. Você decide o que escrever e pode deixar de responder qualquer pergunta. Tratamos tudo com o mesmo cuidado: o livro é privado por padrão, só é visto por quem você convidar, e usamos o conteúdo apenas para prestar o serviço que você contratou.
 
+**Ao criar a conta, você autoriza, de forma específica, que o Lá vem história! guarde o que você contar sobre temas sensíveis, como saúde e religião, só para montar o seu livro.**
+
 ## 4. Para que usamos seus dados
 
 - **Prestar o serviço** (criar a conta, guardar e montar o livro, entregar o presente): execução do contrato.
@@ -141,7 +143,7 @@ As perguntas do Lá vem história! podem levar você a falar de fé, saúde, per
 - **Atender seus pedidos e responder mensagens:** execução do contrato e legítimo interesse.
 - **Segurança e prevenção de fraude:** legítimo interesse.
 - **Entender como o site é usado:** consentimento, pelo banner de cookies.
-- **Conteúdo sensível das histórias:** tratado só para guardar e montar o seu livro, com o seu consentimento específico, que pedimos em separado ao criar a conta. Você pode retirar esse consentimento quando quiser, pelo ola@lavemhistoria.com.br. Como não dá para montar o livro sem guardar o que você conta, nesse caso combinamos com você a exclusão das histórias ou da conta. [ADVOGADO: validar, e dizer como tratar as respostas de convidados e as histórias sobre outras pessoas]
+- **Conteúdo sensível das histórias:** tratado só para guardar e montar o seu livro, com o seu consentimento específico, que pedimos ao criar a conta e explicamos na seção 3. Você pode retirar esse consentimento quando quiser, pelo ola@lavemhistoria.com.br. Como não dá para montar o livro sem guardar o que você conta, nesse caso combinamos com você a exclusão das histórias ou da conta. [ADVOGADO: validar o aceite em um check só, e dizer como tratar as respostas de convidados e as histórias sobre outras pessoas]
 
 Não vendemos seus dados e não os usamos para publicidade.
 
