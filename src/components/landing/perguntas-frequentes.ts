@@ -75,7 +75,7 @@ export const questions: PerguntaFrequente[] = [
   {
     question: 'O que acontece se eu cancelar minha assinatura?',
     answer:
-      'O livro fica fechado para edição: não dá mais para escrever, corrigir respostas, trocar fotos, gravar ou mudar a capa. Mas as histórias continuam suas. Você pode baixar tudo o que escreveu quando quiser, e as respostas, fotos e gravações só são apagadas se você decidir excluir a conta.'
+      'O livro fica fechado para edição: não dá mais para escrever, corrigir respostas, trocar fotos, gravar ou mudar a capa. Mas as histórias continuam suas. Você pode entrar e baixar tudo o que escreveu. As respostas, fotos e gravações só são apagadas se você excluir a conta ou se ela ficar 5 anos sem assinatura e sem nenhum acesso, e avisamos por e-mail antes.'
   },
   {
     question: 'Funciona no celular?',

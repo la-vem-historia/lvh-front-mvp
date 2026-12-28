@@ -52,13 +52,13 @@ Você pode convidar pessoas para responder perguntas que entram no seu livro. Qu
 - **Plano anual:** não há reembolso.
 - **Falecimento de quem escreve o livro:** devolvemos o valor do período que não foi usado a quem pagou. O pedido segue as regras de verificação da seção 9.
 
-**O que acontece com o livro quando a assinatura acaba.** Ele continua disponível para ler e baixar, mas fica fechado para edição. Se você assinar de novo, a edição volta. O mesmo vale para quem fez o teste grátis e não assinou.
+**O que acontece com o livro quando a assinatura acaba.** Ele continua disponível para ler e baixar, pelo prazo da seção 10, mas fica fechado para edição. Se você assinar de novo, a edição volta. O mesmo vale para quem fez o teste grátis e não assinou.
 
 ## 7. Cartão-presente
 
 - Você pode presentear alguém com 1, 3, 6 ou 12 meses de uso. O presente vale em meses de uso, não em reais.
 - **Validade:** 24 meses a partir da compra. Mostramos a data de validade na compra, no e-mail enviado e na tela de resgate. Enviamos um lembrete ao destinatário cerca de 60 dias antes de vencer.
-- **Arrependimento:** quem comprou pode desistir em até 7 dias, desde que o código ainda não tenha sido resgatado. [ADVOGADO: confirmar o tratamento de um código já resgatado dentro dos 7 dias]
+- **Arrependimento:** quem comprou pode desistir em até 7 dias corridos depois da compra e receber o valor pago de volta, mesmo que o código já tenha sido resgatado. Nesse caso, encerramos os meses do presente. Quem ganhou mantém a conta e pode ler e baixar o que já escreveu, conforme a seção 6. [ADVOGADO: validar]
 - Depois dos 7 dias, ou depois do vencimento, não há reembolso.
 - O destinatário cria a própria conta para usar o presente. Os dados dele que você informa ao presentear (nome e e-mail) são usados só para entregar o presente.
 
@@ -71,15 +71,19 @@ Você pode convidar pessoas para responder perguntas que entram no seu livro. Qu
 
 ## 9. Em caso de falecimento
 
-Se quem escreve o livro falecer, a família pode escrever para ola@lavemhistoria.com.br e pedir uma cópia do livro (PDF e EPUB), a exclusão dele ou o reembolso previsto na seção 6.
+Se quem escreve o livro falecer, o inventariante, que é quem representa o espólio, pode escrever para ola@lavemhistoria.com.br e pedir uma cópia do livro (PDF e EPUB), a exclusão dele ou o reembolso previsto na seção 6.
 
-- **Documentos:** o pedido deve vir com certidão de óbito, documento de identidade de quem pede e prova de que essa pessoa representa o espólio (por exemplo, nomeação de inventariante, alvará ou decisão judicial), ou com uma ordem judicial. Guardamos esses documentos apenas pelo tempo necessário para a verificação e depois os apagamos. [ADVOGADO: confirmar quem pode pedir e quais documentos exigir]
+- **Documentos:** o pedido deve vir com a certidão de óbito, o documento de identidade do inventariante e a nomeação dele no inventário. Também atendemos ordens judiciais. Ser herdeiro ou aparecer no inventário, sem essa nomeação, não basta. Guardamos esses documentos apenas pelo tempo necessário para a verificação e depois os apagamos. [ADVOGADO: validar, e dizer se a cópia do livro exige ordem judicial]
 - **Assinatura:** ao recebermos a comunicação de falecimento, a assinatura é cancelada sem nova cobrança.
 - **Limites:** estas regras não substituem testamento nem os direitos dos herdeiros. Cumprimos ordens judiciais.
 
 ## 10. Contas inativas
 
-Se uma conta sem assinatura ativa ficar 24 meses sem login, enviamos 3 avisos por e-mail ao longo de cerca de 90 dias, sempre com um link para baixar o livro em PDF e EPUB. Sem resposta, o livro passa para arquivamento: continua disponível para ler e baixar, mas sem edição. Não apagamos o livro por inatividade. Ele só é excluído a pedido do titular ou, em caso de falecimento, pelas regras da seção 9. [ADVOGADO: confirmar se o arquivamento sem prazo final é defensável]
+Uma conta é inativa quando está sem assinatura e sem presente em uso e ninguém entra nela. Guardamos a conta inativa e o livro por **5 anos**, contados do último acesso ou do fim da assinatura ou do presente, o que acontecer por último.
+
+- **Avisos:** enviamos um lembrete por e-mail depois de 24 meses e mais 3 avisos nos últimos 90 dias do prazo, sempre com um link para baixar o livro em PDF e EPUB.
+- **Para manter o livro:** basta entrar na conta. O prazo de 5 anos recomeça.
+- **Fim do prazo:** apagamos a conta e o livro, com os textos, as fotos e os áudios, inclusive para quem foi convidado a ler. Depois disso, não é possível recuperar. Guardamos só o que a lei exige. [ADVOGADO: validar o prazo e os avisos]
 
 ## 11. Encerramento do serviço
 
@@ -94,7 +98,7 @@ Se um dia encerrarmos o Lá vem história!, avisamos todas as contas por e-mail,
 ## 13. Disponibilidade e responsabilidade
 
 - Trabalhamos para manter o serviço no ar e o seu conteúdo seguro, mas não garantimos que ele nunca ficará fora do ar. Recomendamos baixar o seu livro de tempos em tempos.
-- Nossa responsabilidade segue o que a lei brasileira determina. Nada nestes Termos limita direitos que o Código de Defesa do Consumidor garante a você. [ADVOGADO: redigir e revisar qualquer limitação de responsabilidade]
+- Nossa responsabilidade segue o que a lei brasileira determina. Nada nestes Termos limita direitos que o Código de Defesa do Consumidor garante a você.
 
 ## 14. Cessão do contrato
 
@@ -137,7 +141,7 @@ As perguntas do Lá vem história! podem levar você a falar de fé, saúde, per
 - **Atender seus pedidos e responder mensagens:** execução do contrato e legítimo interesse.
 - **Segurança e prevenção de fraude:** legítimo interesse.
 - **Entender como o site é usado:** consentimento, pelo banner de cookies.
-- **Conteúdo sensível das histórias:** tratado só para prestar o serviço, com a base legal definida pela revisão jurídica. [ADVOGADO]
+- **Conteúdo sensível das histórias:** tratado só para guardar e montar o seu livro, com o seu consentimento específico, que pedimos em separado ao criar a conta. Você pode retirar esse consentimento quando quiser, pelo ola@lavemhistoria.com.br. Como não dá para montar o livro sem guardar o que você conta, nesse caso combinamos com você a exclusão das histórias ou da conta. [ADVOGADO: validar, e dizer como tratar as respostas de convidados e as histórias sobre outras pessoas]
 
 Não vendemos seus dados e não os usamos para publicidade.
 
@@ -158,10 +162,10 @@ Alguns desses fornecedores processam dados fora do Brasil. Quando isso acontece,
 
 ## 7. Por quanto tempo guardamos
 
-- **Conta e livro:** enquanto a conta existir. Depois de cancelar a assinatura, o livro continua disponível para ler e baixar. Contas sem assinatura e sem login por 24 meses seguem o fluxo de arquivamento dos Termos (seção 10).
+- **Conta e livro:** enquanto a conta existir. Depois de cancelar a assinatura, o livro continua disponível para ler e baixar. Contas inativas são apagadas depois de 5 anos, com avisos antes, como explicam os Termos (seção 10).
 - **Exclusão:** quando você pede, apagamos a conta e o livro, salvo o que a lei exige guardar.
 - **Mensagens de contato:** 12 meses.
-- **Pedidos sobre seus dados e as nossas respostas:** guardamos por mais tempo, para comprovar que atendemos o pedido [ADVOGADO: definir o prazo].
+- **Pedidos sobre seus dados e as nossas respostas:** 5 anos depois da resposta, para comprovar que atendemos o pedido. Guardamos só o pedido e a resposta, não o conteúdo que foi apagado. [ADVOGADO: validar]
 - **Documentos de falecimento e de espólio:** apagados logo depois da verificação.
 - **Registros de acesso:** 6 meses, como a lei determina.
 - **Google Analytics:** 14 meses, só se você aceitar os cookies.

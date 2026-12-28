@@ -78,6 +78,8 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
   const [resendIn, setResendIn] = useState(0)
   // Criar conta pede a confirmação de 18 anos e o aceite dos Termos e da Privacidade
   const [adulto, setAdulto] = useState(false)
+  // Consentimento para dados sensíveis (LGPD, art. 11): separado do aceite dos Termos, como a lei pede
+  const [sensiveis, setSensiveis] = useState(false)
 
   // Aviso de erro do login social já mostrado: tira o ?erro= da barra para não reaparecer ao recarregar
   useEffect(() => {
@@ -310,7 +312,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
   }
 
   const isCreating = initialMode === 'criar'
-  const falta18 = isCreating && !adulto
+  const faltaAceite = isCreating && !(adulto && sensiveis)
 
   return (
     <MotionPreset key='email' {...reveal} className='flex w-full max-w-md flex-col gap-10 max-md:gap-8'>
@@ -335,6 +337,21 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
             </span>
           </label>
         )}
+        {isCreating && (
+          <label className='flex cursor-pointer items-start gap-3 text-base'>
+            <input
+              type='checkbox'
+              required
+              checked={sensiveis}
+              onChange={event => setSensiveis(event.target.checked)}
+              className='accent-foreground mt-1 size-4 shrink-0'
+            />
+            <span className='text-pretty'>
+              Concordo que o Lá vem história! guarde o que eu contar sobre temas sensíveis, como saúde e religião, só
+              para montar o meu livro.
+            </span>
+          </label>
+        )}
 
         {/* Botões brancos com contorno, como pedem as guidelines de Google, Apple e Facebook;
             o Google vem primeiro por ser o caminho principal */}
@@ -345,7 +362,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
               type='button'
               variant='outline'
               size='cta'
-              disabled={pending !== null || falta18}
+              disabled={pending !== null || faltaAceite}
               onClick={() => handleProvider(provider)}
               className='w-full justify-center gap-3 border-[#dadce0] bg-white px-6 text-[#1f1f1f] hover:bg-white hover:text-[#1f1f1f]'
             >
@@ -375,7 +392,7 @@ const EntrarForm = ({ initialMode = 'entrar', initialError }: { initialMode?: Mo
             />
           </div>
           {error && <p className='text-destructive text-sm'>{error}</p>}
-          <Button type='submit' variant='honey' size='cta' disabled={pending !== null || falta18} className='w-full'>
+          <Button type='submit' variant='honey' size='cta' disabled={pending !== null || faltaAceite} className='w-full'>
             Continuar com e-mail
           </Button>
         </form>
