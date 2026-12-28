@@ -10,7 +10,7 @@ import CartaoFrente from '@/components/presente/cartao-frente'
 import CartaoVerso from '@/components/presente/cartao-verso'
 
 import { alvoDeToqueClassName } from '@/lib/alvo-de-toque'
-import { getGiftCard, type GiftCard } from '@/lib/lvh/presente'
+import { getGiftCard, giftValidUntil, type GiftCard } from '@/lib/lvh/presente'
 import { cn } from '@/lib/utils'
 
 // Frente e verso do cartão numa folha A4, um embaixo do outro, com uma linha pontilhada em volta para recortar.
@@ -59,6 +59,7 @@ const CartaoParaImprimir = ({ code }: { code: string }) => {
                   message={gift.message}
                   buyerName={gift.buyerName}
                   code={gift.code}
+                  validUntil={giftValidUntil(gift.createdAt)}
                 />
               )}
             </div>

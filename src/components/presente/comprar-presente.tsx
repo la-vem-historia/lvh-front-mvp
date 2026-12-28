@@ -17,9 +17,12 @@ import { formatPrice } from '@/lib/lvh/livros'
 import { getCheckoutSession } from '@/lib/lvh/pagamento'
 import {
   FEATURED_MONTHS,
+  formatGiftDate,
+  giftValidUntil,
   receiveGiftPayment,
   startGiftCheckout,
   GIFT_OPTIONS,
+  GIFT_VALID_MONTHS,
   monthsLabel,
   pricePerMonth,
   savingsOf,
@@ -60,7 +63,13 @@ const Comprado = ({ gift }: { gift: GiftCard }) => (
       message={gift.message}
       buyerName={gift.buyerName}
       code={gift.code}
+      validUntil={giftValidUntil(gift.createdAt)}
     />
+
+    <p className='text-base text-pretty'>
+      O código vale até <span className='font-medium'>{formatGiftDate(giftValidUntil(gift.createdAt))}</span>. Depois
+      dessa data, não dá mais para resgatar.
+    </p>
 
     <div className='flex flex-col gap-3 sm:flex-row'>
       <Button
@@ -399,6 +408,9 @@ const ComprarPresente = ({
                 </div>
                 <span className='text-muted-foreground'>
                   {delivery === 'email' ? `Enviado para ${recipientEmail}` : 'PDF no seu e-mail, para imprimir'}
+                </span>
+                <span className='text-muted-foreground'>
+                  O código vale por {GIFT_VALID_MONTHS} meses a partir da compra.
                 </span>
               </div>
             </div>

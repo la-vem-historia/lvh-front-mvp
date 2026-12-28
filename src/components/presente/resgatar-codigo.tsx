@@ -13,7 +13,10 @@ import { pageTitleClassName } from '@/components/app/page-heading'
 import CartaoDuplo from '@/components/presente/cartao-duplo'
 
 import {
+  formatGiftDate,
   getGiftCard,
+  giftValidUntil,
+  GIFT_VALID_MONTHS,
   lookupGiftCode,
   monthsLabel,
   savePendingGift,
@@ -77,6 +80,11 @@ const ResgatarCodigo = ({ initialCode }: { initialCode: string }) => {
           <p className='text-muted-foreground text-base text-pretty'>
             Crie a sua conta e comece. Os meses do presente entram sozinhos assim que você entrar.
           </p>
+          <p className='text-base text-pretty'>
+            {simpleGift.validUntil
+              ? `Resgate até ${formatGiftDate(simpleGift.validUntil)}.`
+              : `Códigos comprados no site valem por ${GIFT_VALID_MONTHS} meses a partir da compra.`}
+          </p>
         </div>
         {buttons}
       </div>
@@ -93,6 +101,7 @@ const ResgatarCodigo = ({ initialCode }: { initialCode: string }) => {
           <p className='text-muted-foreground text-base text-pretty'>
             Crie a sua conta e comece. Os meses do presente entram sozinhos, e a assinatura só é cobrada depois deles.
           </p>
+          <p className='text-base text-pretty'>Resgate até {formatGiftDate(giftValidUntil(gift.createdAt))}.</p>
         </div>
 
         <CartaoDuplo
@@ -101,6 +110,7 @@ const ResgatarCodigo = ({ initialCode }: { initialCode: string }) => {
           message={gift.message}
           buyerName={gift.buyerName}
           code={gift.code}
+          validUntil={giftValidUntil(gift.createdAt)}
         />
 
         {buttons}
