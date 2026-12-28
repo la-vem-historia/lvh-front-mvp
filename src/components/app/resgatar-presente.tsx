@@ -45,7 +45,9 @@ const ResgatarPresente = ({
       onChange()
       setCode('')
       setSuccess(
-        `${gift.buyerName} deu ${monthsLabel(gift.months)} para você. A assinatura está paga até ${formatGiftDate(until)}.`
+        until
+          ? `Presente de ${monthsLabel(gift.months)} resgatado. A sua conta está paga até ${formatGiftDate(until)}.`
+          : `Presente de ${monthsLabel(gift.months)} resgatado.`
       )
     } catch (reason) {
       setError((reason as Error).message)

@@ -243,13 +243,21 @@ const adoptRemoteUser = (remote: ApiUser, books?: ApiBook[]): User => {
     socialAvatar: remote.avatarUrl || undefined,
     providers: remote.providers.length ? remote.providers : local?.providers,
     activeBookId: remote.activeBookId ?? undefined,
-    extraSlots: Math.max(0, remote.slots.total - 1)
+    extraSlots: Math.max(0, remote.slots.total - 1),
+    createdAt: remote.createdAt,
+    // Ausente: API antiga, ainda sem pagamento (mantém o que havia)
+    subscription: remote.subscription !== undefined ? remote.subscription : local?.subscription,
+    // Presente: vem do servidor (resgate pela API). Ausente: API antiga, mantém o que havia
+    giftUntil: remote.giftUntil !== undefined ? (remote.giftUntil ?? undefined) : local?.giftUntil
   }
 
   saveUser(user)
 
   return withActiveBook(user)
 }
+
+// Conta que veio numa resposta da API (ex.: depois de cancelar a renovação): substitui a do navegador
+export const applyApiUser = (remote: ApiUser): User => adoptRemoteUser(remote)
 
 // Campos opcionais do livro: ausente/vazio no app vira null na API (volta ao padrão)
 const BOOK_API_FIELDS = [

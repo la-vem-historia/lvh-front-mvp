@@ -1,3 +1,5 @@
+import type { ApiSubscription } from './backend'
+
 export type Question = {
   id: number
   text: string
@@ -119,6 +121,10 @@ export type User = {
   emailReminder?: EmailReminder
   // Meses ganhos de presente: a assinatura fica grátis até esta data (ISO)
   giftUntil?: string
+  // Quando a conta foi criada (ISO, vem da API): o teste grátis conta daqui
+  createdAt?: string
+  // Assinatura no Stripe, como a API manda no GET /me (null = nunca assinou). Vem sempre do servidor
+  subscription?: ApiSubscription | null
 }
 
 // Dia da semana (0 = domingo) e horário (HH:MM) em que a pergunta da semana chega por e-mail

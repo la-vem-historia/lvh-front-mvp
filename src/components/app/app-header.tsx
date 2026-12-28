@@ -11,6 +11,7 @@ import {
   ChevronDownIcon,
   CircleHelpIcon,
   CreditCardIcon,
+  GiftIcon,
   HouseIcon,
   LogOutIcon,
   MessageCircleIcon,
@@ -33,6 +34,7 @@ import Avatar from '@/components/app/avatar'
 import { useRefreshUser, useUser } from '@/components/app/session'
 
 import { getAnswers, getBooks, getChapters, isAnswered, setActiveBook, signOut } from '@/lib/lvh/api'
+import { forgetAdmin, isAdmin } from '@/lib/lvh/equipe'
 import { bookTitle } from '@/lib/lvh/livros'
 import type { UserBook } from '@/lib/lvh/types'
 import { cn } from '@/lib/utils'
@@ -111,11 +113,32 @@ const BookSelector = ({ active }: { active: boolean }) => {
 }
 
 // Conta, assinatura e configurações: no menu da foto (computador) e na gaveta (celular)
-const accountLinks = [
+const baseAccountLinks = [
   { label: 'Minha conta', href: '/app/conta', Icon: UserIcon },
   { label: 'Assinatura', href: '/app/assinatura', Icon: CreditCardIcon },
   { label: 'Configurações', href: '/app/configuracoes', Icon: SettingsIcon }
 ]
+
+// Só para a equipe (a API confirma em GET /admin/me)
+const adminLink = { label: 'Códigos de presente', href: '/app/equipe/presentes', Icon: GiftIcon }
+
+const useAccountLinks = () => {
+  const [admin, setAdmin] = useState(false)
+
+  useEffect(() => {
+    let active = true
+
+    isAdmin().then(value => {
+      if (active) setAdmin(value)
+    })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  return admin ? [...baseAccountLinks, adminLink] : baseAccountLinks
+}
 
 // Ajuda: a central de dúvidas e o formulário de contato, numa aba nova, para quem está no meio do livro não sair dele
 const AjudaConteudo = () => (
@@ -132,6 +155,7 @@ const useLeave = () => {
 
   return async () => {
     await signOut()
+    forgetAdmin()
     router.replace('/entrar')
   }
 }
@@ -142,6 +166,7 @@ const AccountMenu = ({ active }: { active: boolean }) => {
   const user = useUser()
   const router = useRouter()
   const leave = useLeave()
+  const accountLinks = useAccountLinks()
 
   return (
     <DropdownMenu>
@@ -249,6 +274,7 @@ const MobileMenu = ({ pathname }: { pathname: string }) => {
   const views = useViews(pathname)
   const { books, open } = useBooks()
   const leave = useLeave()
+  const accountLinks = useAccountLinks()
   const [isOpen, setOpen] = useState(false)
 
   // Os itens são os mesmos do menu da foto: letra de 14px, ícone de 16px, a linha atual realçada

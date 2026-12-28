@@ -74,8 +74,8 @@ const ResumoPagamento = () => (
     <Block Icon={ShieldCheckIcon} title='Cuidados'>
       <ul className='flex flex-col gap-3'>
         <Item label='Teste sem cartão'>
-          A assinatura no provedor só nasce no Assinar. Assinou no teste: primeira cobrança no dia em que o teste
-          acabaria (trial_end). As 14 respostas são regra só nossa.
+          A assinatura no Stripe só nasce no Assinar, e cobra na hora: o teste acaba e a assinatura já vale (sem
+          trial_end). Os 14 dias e as 14 respostas são regra só nossa.
         </Item>
         <Item label='Checkout hospedado'>
           O cartão é digitado na página do provedor e nunca passa pelo nosso servidor. Quase nada de PCI do nosso lado.
